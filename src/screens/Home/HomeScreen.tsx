@@ -4,7 +4,7 @@ import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 'react-native
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
-import { Sparkles, Mic, Zap, ArrowUpRight, Plus, Route, Heart, History, ChevronDown, ChevronUp } from '../../components/sf/icons';
+import { Sparkles, Mic, Zap, ArrowUpRight, Plus, Route, Heart, History, ChevronDown, ChevronUp, ScanLine } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { Tile, Eyebrow, BigNumber, IconDot, Pill, useBento } from '../../components/bento/Bento';
 import { useAppTheme } from '../../hooks/useAppTheme';
@@ -88,7 +88,7 @@ export default function HomeScreen({ navigation }: any) {
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <ScrollView
-                contentContainerStyle={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: insets.bottom + 96 }}
+                contentContainerStyle={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: insets.bottom + 40 }}
                 showsVerticalScrollIndicator={false}
             >
                 {/* Header */}
@@ -342,6 +342,32 @@ export default function HomeScreen({ navigation }: any) {
                         </View>
                     </Tile>
                 </View>
+
+                {/* Scan to charge button placed below */}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED' ? `Charging ${Math.round(activeSession.currentSoc ?? 0)} percent. Open live charge` : 'Scan QR to charge'}
+                    onPress={() => {
+                        if (activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED') {
+                            navigation.navigate('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId });
+                        } else {
+                            navigation.navigate('Main', { screen: 'Scan' });
+                        }
+                    }}
+                    style={({ pressed }) => [styles.scanBtn, { backgroundColor: blue.bg, opacity: pressed ? 0.88 : 1, marginTop: gap }]}
+                >
+                    {activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED' ? (
+                        <>
+                            <Zap size={20} color="#0B0B0F" fill="#0B0B0F" />
+                            <ThemedText style={styles.scanBtnText}>Charging {Math.round(activeSession.currentSoc ?? 0)}% · View Session</ThemedText>
+                        </>
+                    ) : (
+                        <>
+                            <ScanLine size={20} color="#0B0B0F" strokeWidth={2.3} />
+                            <ThemedText style={styles.scanBtnText}>Scan QR to Charge</ThemedText>
+                        </>
+                    )}
+                </Pressable>
             </ScrollView>
         </View>
     );
@@ -388,7 +414,7 @@ const styles = StyleSheet.create({
     liveRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     livePct: { fontSize: 28, fontWeight: '800' },
     aroundHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingBottom: 8 },
-    mapWrap: { height: 220, marginHorizontal: 8, marginBottom: 8, borderRadius: 20, overflow: 'hidden' },
+    mapWrap: { height: 224, marginHorizontal: 8, marginBottom: 8, borderRadius: 20, overflow: 'hidden' },
     rankPin: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
     rankPinText: { fontSize: 12, fontWeight: '800' },
     mapDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: '#FFFFFF' },
@@ -396,4 +422,6 @@ const styles = StyleSheet.create({
     planRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     planTitle: { fontSize: 15, fontWeight: '800' },
     planSub: { fontSize: 12, fontWeight: '500', marginTop: 1 },
+    scanBtn: { height: 54, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+    scanBtnText: { fontSize: 16, fontWeight: '800', color: '#0B0B0F' },
 });

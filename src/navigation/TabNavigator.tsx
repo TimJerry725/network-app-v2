@@ -50,31 +50,30 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
     const goRoot = (name: string, params?: object) =>
         (navigation as any).getParent()?.navigate(name, params) ?? (navigation as any).navigate(name, params);
 
-    const onScanScreen = focusedName === 'Scan';
+    const hideFloatingScan = focusedName === 'Scan' || focusedName === 'Map';
+    if (hideFloatingScan) return null;
     return (
         <View style={[styles.outer, { bottom: Math.max(16, insets.bottom + 4) }]} pointerEvents="box-none">
             <View />
-            {!onScanScreen ? (
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={live ? `Charging ${Math.round(activeSession?.currentSoc ?? 0)} percent. Open live charge` : 'Scan to charge'}
-                    onPress={() => {
-                        tap();
-                        if (live && activeSession) goRoot('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId });
-                        else goTab('Scan');
-                    }}
-                    style={({ pressed }) => [styles.scan, { backgroundColor: BENTO.light.blue.bg, opacity: pressed ? 0.88 : 1 }]}
-                >
-                    {live ? (
-                        <View style={{ alignItems: 'center' }}>
-                            <Zap size={20} color="#0B0B0F" fill="#0B0B0F" />
-                            <ThemedText style={styles.scanLabel}>{Math.round(activeSession?.currentSoc ?? 0)}%</ThemedText>
-                        </View>
-                    ) : (
-                        <ScanLine size={30} color="#0B0B0F" strokeWidth={2.2} />
-                    )}
-                </Pressable>
-            ) : null}
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={live ? `Charging ${Math.round(activeSession?.currentSoc ?? 0)} percent. Open live charge` : 'Scan to charge'}
+                onPress={() => {
+                    tap();
+                    if (live && activeSession) goRoot('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId });
+                    else goTab('Scan');
+                }}
+                style={({ pressed }) => [styles.scan, { backgroundColor: BENTO.light.blue.bg, opacity: pressed ? 0.88 : 1 }]}
+            >
+                {live ? (
+                    <View style={{ alignItems: 'center' }}>
+                        <Zap size={20} color="#0B0B0F" fill="#0B0B0F" />
+                        <ThemedText style={styles.scanLabel}>{Math.round(activeSession?.currentSoc ?? 0)}%</ThemedText>
+                    </View>
+                ) : (
+                    <ScanLine size={30} color="#0B0B0F" strokeWidth={2.2} />
+                )}
+            </Pressable>
         </View>
     );
 }
