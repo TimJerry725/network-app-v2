@@ -30,16 +30,13 @@ function tap() {
 }
 
 function AppTabBar({ state, navigation }: BottomTabBarProps) {
-    const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
-    const { activeSession } = useCharging();
 
     const current = state.routes[state.index];
     const hide = Boolean((current.params as { hideTabBar?: boolean } | undefined)?.hideTabBar);
     if (hide) return null;
 
     const focusedName = current.name;
-    const live = !!activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED';
 
     const goTab = (name: string) => {
         const route = state.routes.find((r) => r.name === name);
@@ -47,8 +44,6 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
         const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
         if (focusedName !== name && !event.defaultPrevented) navigation.navigate(name);
     };
-    const goRoot = (name: string, params?: object) =>
-        (navigation as any).getParent()?.navigate(name, params) ?? (navigation as any).navigate(name, params);
 
     const hideFloatingScan = focusedName === 'Scan' || focusedName === 'Map';
     if (hideFloatingScan) return null;
@@ -57,22 +52,14 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
             <View />
             <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={live ? `Charging ${Math.round(activeSession?.currentSoc ?? 0)} percent. Open live charge` : 'Scan to charge'}
+                accessibilityLabel="Scan QR to charge"
                 onPress={() => {
                     tap();
-                    if (live && activeSession) goRoot('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId });
-                    else goTab('Scan');
+                    goTab('Scan');
                 }}
                 style={({ pressed }) => [styles.scan, { backgroundColor: BENTO.light.blue.bg, opacity: pressed ? 0.88 : 1 }]}
             >
-                {live ? (
-                    <View style={{ alignItems: 'center' }}>
-                        <Zap size={20} color="#0B0B0F" fill="#0B0B0F" />
-                        <ThemedText style={styles.scanLabel}>{Math.round(activeSession?.currentSoc ?? 0)}%</ThemedText>
-                    </View>
-                ) : (
-                    <ScanLine size={30} color="#0B0B0F" strokeWidth={2.2} />
-                )}
+                <ScanLine size={30} color="#0B0B0F" strokeWidth={2.2} />
             </Pressable>
         </View>
     );

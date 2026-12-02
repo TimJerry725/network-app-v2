@@ -1,19 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ArrowLeftRight, Navigation, Plus, Minus, X, Ticket } from '../../components/sf/icons';
+import { ArrowLeftRight, Bookmark, Clock3, MapPin, Navigation, Plus, Minus, Route as RouteIcon, Trash2, X } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { useSavedTrips, SavedTrip } from '../../context/SavedTripsContext';
 import { POPULAR_ROUTES, TRIP_LOCATIONS } from '../../constants/TripPlanner';
 import { FONT_FAMILIES } from '../../constants/Tokens';
-import { CardField, CardSkin, Chip, FanStack, IconBtn, SkinCard, SKINS, StackHeader, stackStyles } from '../../components/stack/StackKit';
+import { Chip, IconBtn, StackHeader } from '../../components/stack/StackKit';
 import { PulseButton } from '../../components/pulse/PulseKit';
-
-const SAVED_SKINS: CardSkin[] = ['violet', 'ink', 'violet', 'ink', 'violet', 'ink'];
 
 function tap(s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) {
     if (Platform.OS !== 'web') Haptics.impactAsync(s).catch(() => {});
@@ -53,10 +51,10 @@ function Stepper({ label, value, unit, onChange, step, min, max }: { label: stri
  * "Plan my trip" opens the trip page with the map and the full plan.
  */
 export default function TripPlannerScreen({ navigation, route: navRoute }: any) {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
     const { vehicles, selectedVehicle } = useVehicles();
-    const { savedTrips } = useSavedTrips();
+    const { savedTrips, removeTrip } = useSavedTrips();
 
     const fallback: Vehicle = selectedVehicle ?? vehicles[0] ?? {
         id: 'fallback-v1', nickname: 'Primary EV', make: 'Hyundai', model: 'IONIQ 5', year: '2024',
@@ -107,7 +105,7 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                     title="Plan a trip"
                     right={
                         <IconBtn label={`Saved trips, ${savedTrips.length}`} onPress={() => setShowSaved(true)}>
-                            <Ticket size={18} color={colors.text} />
+                            <Bookmark size={18} color={colors.text} />
                         </IconBtn>
                     }
                 />
@@ -206,57 +204,82 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                 </View>
             </Modal>
 
-            {/* Saved trips: a wallet of boarding passes */}
+            {/* Saved trips: bento cards matching Favourites */}
             <Modal visible={showSaved} transparent animationType="slide" onRequestClose={() => setShowSaved(false)}>
                 <View style={styles.overlay}>
                     <View style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 16, maxHeight: '85%' }]}>
                         <View style={styles.sheetHead}>
                             <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Saved trips · {savedTrips.length}</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setShowSaved(false)} hitSlop={10}>
-                                <X size={20} color={colors.text} />
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Close"
+                                onPress={() => setShowSaved(false)}
+                                style={[styles.closeBtn, { backgroundColor: colors.surface }]}
+                            >
+                                <X size={18} color={colors.text} />
                             </Pressable>
                         </View>
-                        <ScrollView showsVerticalScrollIndicator={false}>
-                            <FanStack
-                                items={savedTrips}
-                                keyExtractor={(t: SavedTrip) => String(t.id)}
-                                cardHeight={170}
-                                peekHeight={62}
-                                renderCard={(t: SavedTrip) => {
-                                    const idx = savedTrips.indexOf(t);
-                                    const skin = SAVED_SKINS[idx % SAVED_SKINS.length];
-                                    const s = SKINS[skin];
-                                    return (
-                                        <SkinCard skin={skin}>
-                                            <View style={stackStyles.cardPad}>
-                                                <View style={stackStyles.cardTopRow}>
-                                                    <ThemedText style={[styles.savedRoute, { color: s.fg }]} numberOfLines={1}>
-                                                        {code3(t.origin?.name ?? '')} → {code3(t.destination?.name ?? '')}
-                                                    </ThemedText>
-                                                    <ThemedText style={[styles.savedTag, { color: s.sub }]}>{t.routeTag ?? 'Trip'}</ThemedText>
-                                                </View>
-                                                <ThemedText style={[stackStyles.cardSub, { color: s.sub }]} numberOfLines={1}>
-                                                    {t.origin?.name} to {t.destination?.name}
-                                                </ThemedText>
-                                                <View style={stackStyles.cardBottomRow}>
-                                                    <CardField label="Distance" value={`${t.distanceKm ?? '—'} km`} fg={s.fg} sub={s.sub} />
-                                                    <CardField label="Drive" value={fmtDur(t.durationMins)} fg={s.fg} sub={s.sub} align="right" />
-                                                </View>
-                                            </View>
-                                        </SkinCard>
-                                    );
-                                }}
-                                renderDetail={(t: SavedTrip) => (
-                                    <PulseButton
-                                        title="Open this trip"
-                                        size="md"
+                        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+                            {savedTrips.length === 0 ? (
+                                <View style={styles.emptySaved}>
+                                    <View style={[styles.emptySavedIcon, { backgroundColor: colors.surface }]}>
+                                        <RouteIcon size={30} color={colors.textMuted} />
+                                    </View>
+                                    <ThemedText style={[styles.emptySavedTitle, { color: colors.text }]}>No saved trips yet</ThemedText>
+                                    <ThemedText style={[styles.emptySavedBody, { color: colors.textMuted }]}>Plan a trip and tap Save Trip to keep it here.</ThemedText>
+                                </View>
+                            ) : (
+                                savedTrips.map((trip: SavedTrip) => (
+                                    <TouchableOpacity
+                                        key={trip.id}
+                                        activeOpacity={0.85}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Open trip ${trip.origin?.name} to ${trip.destination?.name}`}
                                         onPress={() => {
+                                            tap();
                                             setShowSaved(false);
-                                            if (t.origin?.id && t.destination?.id) openPlan(t.origin.id, t.destination.id);
+                                            if (trip.origin?.id && trip.destination?.id) openPlan(trip.origin.id, trip.destination.id);
                                         }}
-                                    />
-                                )}
-                            />
+                                        style={[styles.savedCard, { backgroundColor: colors.surface }]}
+                                    >
+                                        <View style={styles.savedRow}>
+                                            <View style={[styles.savedTile, { backgroundColor: isDark ? '#9886DB' : '#B9A6F2' }]}>
+                                                <RouteIcon size={20} color="#0B0B0F" />
+                                            </View>
+                                            <View style={{ flex: 1 }}>
+                                                <ThemedText style={[styles.savedName, { color: colors.text }]} numberOfLines={2}>
+                                                    {trip.origin?.name} → {trip.destination?.name}
+                                                </ThemedText>
+                                                <ThemedText style={[styles.savedMeta, { color: colors.textMuted }]}>{trip.routeTag ?? 'Trip'} route</ThemedText>
+                                            </View>
+                                            <TouchableOpacity
+                                                accessibilityRole="button"
+                                                accessibilityLabel="Remove saved trip"
+                                                hitSlop={8}
+                                                style={[styles.savedTrash, { backgroundColor: 'rgba(255,59,48,0.12)' }]}
+                                                onPress={() =>
+                                                    Alert.alert('Remove saved trip?', `${trip.origin?.name} → ${trip.destination?.name}`, [
+                                                        { text: 'Cancel', style: 'cancel' },
+                                                        { text: 'Remove', style: 'destructive', onPress: () => removeTrip(trip.id) },
+                                                    ])
+                                                }
+                                            >
+                                                <Trash2 size={16} color={colors.error} />
+                                            </TouchableOpacity>
+                                        </View>
+                                        <View style={styles.savedPills}>
+                                            <View style={[styles.savedPill, { backgroundColor: colors.background }]}>
+                                                <MapPin size={12} color={colors.textMuted} />
+                                                <ThemedText style={[styles.savedPillText, { color: colors.text }]}>{trip.distanceKm ?? '—'} km</ThemedText>
+                                            </View>
+                                            <View style={[styles.savedPill, { backgroundColor: colors.background }]}>
+                                                <Clock3 size={12} color={colors.textMuted} />
+                                                <ThemedText style={[styles.savedPillText, { color: colors.text }]}>{fmtDur(trip.durationMins)}</ThemedText>
+                                            </View>
+                                        </View>
+                                    </TouchableOpacity>
+                                ))
+                            )}
                         </ScrollView>
                     </View>
                 </View>
@@ -292,6 +315,18 @@ const styles = StyleSheet.create({
     cityCode: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, width: 44 },
     cityName: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
     citySub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12 },
-    savedRoute: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, letterSpacing: -0.4 },
-    savedTag: { fontFamily: FONT_FAMILIES.bold, fontSize: 12 },
+    closeBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+    savedCard: { borderRadius: 24, padding: 16, marginBottom: 12 },
+    savedRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    savedTile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    savedName: { fontFamily: FONT_FAMILIES.bold, fontSize: 17 },
+    savedMeta: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 2.0 },
+    savedTrash: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+    savedPills: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
+    savedPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 30, borderRadius: 15 },
+    savedPillText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13 },
+    emptySaved: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 },
+    emptySavedIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+    emptySavedTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 19, marginBottom: 6 },
+    emptySavedBody: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, textAlign: 'center', lineHeight: 20 },
 });

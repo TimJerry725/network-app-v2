@@ -168,7 +168,17 @@ export default function HomeScreen({ navigation }: any) {
                             <View style={[styles.row, { gap, alignItems: 'stretch' }]}>
                                 <Tile tone="blue" padded={false} style={{ flex: 1.15 }}>
                                     {head}
-                                    <View style={styles.sideBody}>
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel={fastList[0] ? `Open ${fastList[0].name} station details` : 'Finding chargers'}
+                                        disabled={!fastList[0]}
+                                        onPress={() => {
+                                            if (fastList[0]) {
+                                                navigation.navigate('StationDetails', { stationId: fastList[0].id, stationSnapshot: fastList[0] });
+                                            }
+                                        }}
+                                        style={({ pressed }) => [styles.sideBody, { opacity: pressed && fastList[0] ? 0.75 : 1 }]}
+                                    >
                                         <Eyebrow tone="blue">NEAREST FAST CHARGER</Eyebrow>
                                         <ThemedText style={[styles.tileTitle, { color: blue.fg }]} numberOfLines={2}>
                                             {fastList[0]?.name ?? 'Finding chargers…'}
@@ -183,8 +193,8 @@ export default function HomeScreen({ navigation }: any) {
                                                 {fastList[0] ? [...fastList[0].connectors].sort((x, y) => y.power - x.power)[0]?.power ?? '—' : '—'}
                                             </BigNumber>
                                         </View>
-                                        <ThemedText style={[styles.hint, { color: blue.sub }]}>Tap for 5 nearest</ThemedText>
-                                    </View>
+                                        <ThemedText style={[styles.hint, { color: blue.sub }]}>Tap for station details</ThemedText>
+                                    </Pressable>
                                 </Tile>
                                 <View style={{ flex: 1, gap }}>
                                     {walletTile}
@@ -290,29 +300,6 @@ export default function HomeScreen({ navigation }: any) {
                     </View>
                 </Tile>
 
-                {/* Live charge */}
-                {activeSession ? (
-                    <Tile
-                        tone="ink"
-                        style={{ marginTop: gap }}
-                        onPress={() => navigation.navigate('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId })}
-                        label="Open live charge"
-                    >
-                        <View style={styles.liveRow}>
-                            <IconDot tone="ink" size={44}>
-                                <Zap size={20} color={ink.fg} fill={ink.fg} />
-                            </IconDot>
-                            <View style={{ flex: 1 }}>
-                                <Eyebrow tone="ink">CHARGING NOW</Eyebrow>
-                                <ThemedText style={[styles.tileTitle, { color: ink.fg }]} numberOfLines={1}>
-                                    {activeSession.stationName}
-                                </ThemedText>
-                            </View>
-                            <ThemedText style={[styles.livePct, { color: ink.fg }]}>{Math.round(activeSession.currentSoc)}%</ThemedText>
-                        </View>
-                    </Tile>
-                ) : null}
-
                 {/* Row: plan a trip + favourites */}
                 <View style={[styles.row, { gap, marginTop: gap }]}>
                     <Tile tone="white" style={{ flex: 1 }} onPress={() => navigation.navigate('Main', { screen: 'Vehicles' })} label="Sessions">
@@ -343,30 +330,38 @@ export default function HomeScreen({ navigation }: any) {
                     </Tile>
                 </View>
 
+                {/* Live charge shown right above the Scan QR button */}
+                {activeSession ? (
+                    <Tile
+                        tone="ink"
+                        style={{ marginTop: gap }}
+                        onPress={() => navigation.navigate('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId })}
+                        label="Open live charge"
+                    >
+                        <View style={styles.liveRow}>
+                            <IconDot tone="ink" size={44}>
+                                <Zap size={20} color={ink.fg} fill={ink.fg} />
+                            </IconDot>
+                            <View style={{ flex: 1 }}>
+                                <Eyebrow tone="ink">CHARGING NOW</Eyebrow>
+                                <ThemedText style={[styles.tileTitle, { color: ink.fg }]} numberOfLines={1}>
+                                    {activeSession.stationName}
+                                </ThemedText>
+                            </View>
+                            <ThemedText style={[styles.livePct, { color: ink.fg }]}>{Math.round(activeSession.currentSoc)}%</ThemedText>
+                        </View>
+                    </Tile>
+                ) : null}
+
                 {/* Scan to charge button placed below */}
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED' ? `Charging ${Math.round(activeSession.currentSoc ?? 0)} percent. Open live charge` : 'Scan QR to charge'}
-                    onPress={() => {
-                        if (activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED') {
-                            navigation.navigate('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId });
-                        } else {
-                            navigation.navigate('Main', { screen: 'Scan' });
-                        }
-                    }}
+                    accessibilityLabel="Scan QR to charge"
+                    onPress={() => navigation.navigate('Main', { screen: 'Scan' })}
                     style={({ pressed }) => [styles.scanBtn, { backgroundColor: blue.bg, opacity: pressed ? 0.88 : 1, marginTop: gap }]}
                 >
-                    {activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED' ? (
-                        <>
-                            <Zap size={20} color="#0B0B0F" fill="#0B0B0F" />
-                            <ThemedText style={styles.scanBtnText}>Charging {Math.round(activeSession.currentSoc ?? 0)}% · View Session</ThemedText>
-                        </>
-                    ) : (
-                        <>
-                            <ScanLine size={20} color="#0B0B0F" strokeWidth={2.3} />
-                            <ThemedText style={styles.scanBtnText}>Scan QR to Charge</ThemedText>
-                        </>
-                    )}
+                    <ScanLine size={20} color="#0B0B0F" strokeWidth={2.3} />
+                    <ThemedText style={styles.scanBtnText}>Scan QR to Charge</ThemedText>
                 </Pressable>
             </ScrollView>
         </View>
