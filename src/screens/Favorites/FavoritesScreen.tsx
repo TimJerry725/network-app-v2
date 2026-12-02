@@ -19,8 +19,10 @@ export default function FavoritesScreen({ navigation }: any) {
     const { stations: allStations } = useIndiaChargingStations();
 
     const stationsList = useMemo(() => {
-        const pool = allStations && allStations.length > 0 ? allStations : MOCK_STATIONS;
-        const favs = pool.filter((station) => isFavorite(station.id));
+        const byId = new Map<string, (typeof MOCK_STATIONS)[number]>();
+        for (const s of MOCK_STATIONS) byId.set(s.id, s);
+        for (const s of allStations ?? []) byId.set(s.id, s);
+        const favs = Array.from(byId.values()).filter((station) => isFavorite(station.id));
         return favs.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
     }, [allStations, isFavorite]);
 
@@ -32,9 +34,9 @@ export default function FavoritesScreen({ navigation }: any) {
             >
                 <View style={styles.header}>
                     <View>
-                        <ThemedText type="title">Favorites</ThemedText>
+                        <ThemedText type="title">Favourites</ThemedText>
                         <ThemedText style={{ color: colors.textMuted, ...FONTS.body }}>
-                            Your favorite chargers and network stops
+                            Your favourite chargers and network stops
                         </ThemedText>
                     </View>
                 </View>
