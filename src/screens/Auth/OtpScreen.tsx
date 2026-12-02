@@ -19,7 +19,7 @@ export default function OtpScreen({ navigation, route }: any) {
     const { updateUser } = useVehicles();
     const phone: string = route.params?.phone ?? '';
 
-    const [code, setCode] = useState('');
+    const [code, setCode] = useState(DEMO_OTP);
     const [error, setError] = useState('');
     const [left, setLeft] = useState(RESEND_SECONDS);
     const inputRef = useRef<TextInputInstance>(null);
