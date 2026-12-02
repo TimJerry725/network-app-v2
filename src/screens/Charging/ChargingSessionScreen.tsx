@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -42,7 +43,11 @@ function SlideToStop({ onComplete, color }: { onComplete: () => void; color: str
     const pan = useRef(
         PanResponder.create({
             onStartShouldSetPanResponder: () => true,
+            onStartShouldSetPanResponderCapture: () => true,
             onMoveShouldSetPanResponder: () => true,
+            onMoveShouldSetPanResponderCapture: () => true,
+            onPanResponderTerminationRequest: () => false,
+            onShouldBlockNativeResponder: () => true,
             onPanResponderMove: (_e, g) => x.setValue(Math.max(0, Math.min(maxRef.current, g.dx))),
             onPanResponderRelease: (_e, g) => {
                 if (maxRef.current > 0 && g.dx >= maxRef.current * 0.9) {
@@ -69,15 +74,16 @@ function SlideToStop({ onComplete, color }: { onComplete: () => void; color: str
             accessibilityHint="Swipe right with one finger to stop charging"
             accessibilityActions={[{ name: 'activate', label: 'Stop charging' }]}
             onAccessibilityAction={() => onComplete()}
-            style={[styles.slideTrack, { backgroundColor: color }]}
         >
-            <Animated.View style={[styles.slideLabelWrap, { opacity: labelOpacity }]} pointerEvents="none">
-                <ThemedText style={styles.slideLabel}>Slide to stop</ThemedText>
-                <ThemedText style={styles.slideSub}>Auto-pay from wallet</ThemedText>
-            </Animated.View>
-            <Animated.View {...pan.panHandlers} style={[styles.slideThumb, { transform: [{ translateX: x }] }]}>
-                <Square size={20} color={color} fill={color} />
-            </Animated.View>
+            <Glass radius={32} interactive tint={color} style={styles.slideTrack}>
+                <Animated.View style={[styles.slideLabelWrap, { opacity: labelOpacity }]} pointerEvents="none">
+                    <ThemedText style={styles.slideLabel}>Slide to stop</ThemedText>
+                    <ThemedText style={styles.slideSub}>Auto-pay from wallet</ThemedText>
+                </Animated.View>
+                <Animated.View {...pan.panHandlers} style={[styles.slideThumb, { transform: [{ translateX: x }] }]}>
+                    <Square size={20} color={color} fill={color} />
+                </Animated.View>
+            </Glass>
         </View>
     );
 }
@@ -99,7 +105,13 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const [switchCar, setSwitchCar] = useState(false);
 
     useEffect(() => {
-        if (activeSession) return;
+        navigation.setOptions({ gestureEnabled: false });
+    }, [navigation]);
+
+    const didAutoStart = useRef(false);
+    useEffect(() => {
+        if (didAutoStart.current || activeSession) return;
+        didAutoStart.current = true;
         startChargingSession({
             stationId: station.id,
             stationName: station.name,
@@ -120,7 +132,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
             powerLimitPct: route.params?.powerLimitPct,
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeSession]);
+    }, []);
 
     const soc = activeSession ? Math.round(activeSession.currentSoc) : selectedVehicle?.currentBattery ?? 45;
     const power = activeSession?.currentPowerKw ?? 0;
@@ -199,6 +211,12 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
                 <View style={styles.topRow}>
                     <GlassButton label="Back" size={44} onPress={() => navigation.goBack()}>
@@ -221,7 +239,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                 </ThemedText>
 
                 {/* State of charge with the graph */}
-                <View style={[styles.chartCard, { backgroundColor: colors.surface, marginTop: 16 }]}>
+                <Glass radius={22} style={[styles.chartCard, { marginTop: 16 }]}>
                     <View style={styles.socHead}>
                         <View>
                             <ThemedText style={[styles.socLabel, { color: colors.textMuted }]}>State of charge</ThemedText>
@@ -237,7 +255,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                                     accessibilityRole="tab"
                                     accessibilityState={{ selected: mode === m }}
                                     onPress={() => setMode(m)}
-                                    style={[styles.segItem, mode === m && { backgroundColor: colors.background }]}
+                                    style={[styles.segItem, mode === m && { backgroundColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.85)' }]}
                                 >
                                     <ThemedText style={[styles.segText, { color: mode === m ? colors.text : colors.textMuted }]}>{m === 'speed' ? 'By battery' : 'By time'}</ThemedText>
                                 </Pressable>
@@ -290,10 +308,10 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                               ))
                             : null}
                     </Svg>
-                </View>
+                </Glass>
 
                 {/* Live numbers as an inset grouped list */}
-                <View style={[styles.group, { backgroundColor: colors.surface }]}>
+                <Glass radius={22} style={styles.group}>
                     {rows.map((r, i) => (
                         <View key={r.label} style={[styles.groupRow, i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
                             <View style={[styles.groupIcon, { backgroundColor: r.tint }]}>{r.icon}</View>
@@ -301,7 +319,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                             <ThemedText style={[styles.groupValue, { color: colors.text }]}>{r.value}</ThemedText>
                         </View>
                     ))}
-                </View>
+                </Glass>
             </ScrollView>
 
             {/* Stop: slide to confirm */}
@@ -311,12 +329,12 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
             <Modal visible={switchCar} transparent animationType="slide" onRequestClose={() => setSwitchCar(false)}>
                 <View style={styles.overlay}>
-                    <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16 }]}>
+                    <Glass radius={30} style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
                         <View style={styles.sheetHead}>
                             <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Which car?</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSwitchCar(false)} hitSlop={10}>
-                                <X size={22} color={colors.text} />
-                            </Pressable>
+                            <GlassButton label="Close" size={36} onPress={() => setSwitchCar(false)}>
+                                <X size={18} color={colors.text} />
+                            </GlassButton>
                         </View>
                         {vehicles.map((v) => (
                             <Pressable
@@ -336,7 +354,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                                 {v.id === car?.id ? <Check size={20} color={colors.primary} strokeWidth={3} /> : null}
                             </Pressable>
                         ))}
-                    </View>
+                    </Glass>
                 </View>
             </Modal>
         </View>
@@ -384,7 +402,7 @@ const styles = StyleSheet.create({
     slideSub: { fontSize: 12, fontWeight: '500', color: 'rgba(255,255,255,0.85)', marginTop: 1 },
     slideThumb: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 20 },
+    sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: 20 },
     sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
     sheetTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
     carRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth },

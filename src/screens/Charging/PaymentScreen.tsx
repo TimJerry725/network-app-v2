@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, CheckCircle2, Leaf, BatteryCharging, Receipt, Flag } from '../../components/sf/icons';
+import { X, CheckCircle2, BatteryCharging, Download, Flag } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 import { getStationById, MOCK_STATIONS, Station } from '../../constants/Stations';
 import { useAppTheme } from '../../hooks/useAppTheme';
-import { GlassButton } from '../../components/glass/Glass';
+import { Glass, GlassButton } from '../../components/glass/Glass';
 import { CompletedSessionReceipt, useCharging } from '../../context/ChargingContext';
 import { useWallet } from '../../context/WalletContext';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
@@ -31,7 +33,6 @@ export default function PaymentScreen({ route, navigation }: any) {
     const cgst = receipt?.cgstAmount ?? Number(((cost - energyCharges) / 2).toFixed(2));
     const sgst = receipt?.sgstAmount ?? Number(((cost - energyCharges) / 2).toFixed(2));
     const rate = totalEnergy > 0 ? energyCharges / totalEnergy : 0;
-    const co2 = (totalEnergy * 0.71).toFixed(1);
 
     const report = () => {
         if (ticket) return;
@@ -43,23 +44,28 @@ export default function PaymentScreen({ route, navigation }: any) {
         ]);
     };
 
-    const outline = [styles.outline, { backgroundColor: colors.surface, borderColor: colors.border }];
-
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             <View style={[styles.closeWrap, { top: insets.top + 8 }]} pointerEvents="box-none">
+                <GlassButton label="Download receipt" size={44} onPress={() => setShowFull(true)}>
+                    <Download size={20} color={colors.text} strokeWidth={2.2} />
+                </GlassButton>
                 <GlassButton label="Close" size={44} onPress={() => navigation.navigate('Main', { screen: 'Map' })}>
                     <X size={20} color={colors.text} strokeWidth={2.5} />
                 </GlassButton>
             </View>
-            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 56, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 52, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
                 <View style={styles.hero}>
-                    <View style={[styles.halo, { backgroundColor: 'rgba(52,199,89,0.12)' }]}>
-                        <View style={[styles.haloInner, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
-                            <CheckCircle2 size={56} color={colors.success} strokeWidth={2} />
-                        </View>
-                    </View>
-                    <ThemedText style={[styles.title, { color: colors.text }]}>Session Complete!</ThemedText>
+                    <Glass radius={48} tint={isDark ? 'rgba(52,199,89,0.22)' : 'rgba(52,199,89,0.16)'} style={styles.halo}>
+                        <CheckCircle2 size={46} color={colors.success} strokeWidth={2} />
+                    </Glass>
+                    <ThemedText style={[styles.title, { color: colors.text }]}>Session Complete</ThemedText>
                     <ThemedText style={[styles.sub, { color: colors.textMuted }]}>
                         {station.name} • {receipt?.chargerId ?? 'CP1233-01'}
                     </ThemedText>
@@ -69,7 +75,7 @@ export default function PaymentScreen({ route, navigation }: any) {
                     </ThemedText>
                 </View>
 
-                <View style={[styles.invoice, { backgroundColor: colors.surface }]}>
+                <Glass radius={26} style={styles.invoice}>
                     <View style={styles.invHead}>
                         <ThemedText style={[styles.invTitle, { color: colors.text }]}>Tax invoice</ThemedText>
                         <View style={[styles.gst, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
@@ -99,33 +105,21 @@ export default function PaymentScreen({ route, navigation }: any) {
                         <ThemedText style={[styles.txnLabel, { color: colors.textMuted }]}>Transaction ID</ThemedText>
                         <ThemedText style={[styles.txnVal, { color: colors.text }]}>{txnId}</ThemedText>
                     </View>
-                </View>
+                </Glass>
 
-                <View style={styles.tiles}>
-                    <View style={[styles.tile, { backgroundColor: isDark ? 'rgba(52,199,89,0.18)' : '#D6EBDF' }]}>
-                        <Leaf size={26} color={colors.success} />
-                        <ThemedText style={[styles.tileLabel, { color: colors.textMuted }]}>CO₂ offset</ThemedText>
-                        <ThemedText style={[styles.tileVal, { color: colors.text }]}>{co2} kg</ThemedText>
+                <Glass radius={24} tint={isDark ? 'rgba(0,122,255,0.22)' : 'rgba(0,122,255,0.14)'} style={styles.batteryTile}>
+                    <View style={styles.batteryRow}>
+                        <BatteryCharging size={22} color={colors.primary} />
+                        <ThemedText style={[styles.tileLabel, { color: colors.textMuted, marginTop: 0 }]}>Battery level</ThemedText>
                     </View>
-                    <View style={[styles.tile, { backgroundColor: isDark ? 'rgba(0,122,255,0.20)' : '#D3E2F6' }]}>
-                        <BatteryCharging size={26} color={colors.primary} />
-                        <ThemedText style={[styles.tileLabel, { color: colors.textMuted }]}>Battery level</ThemedText>
-                        <ThemedText style={[styles.tileVal, { color: colors.text }]}>{startSoc} → {endSoc}%</ThemedText>
-                    </View>
-                </View>
+                    <ThemedText style={[styles.tileVal, { color: colors.text }]}>{startSoc} → {endSoc}%</ThemedText>
+                </Glass>
 
-                <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'Map' })} style={({ pressed }) => [...outline, styles.full, { opacity: pressed ? 0.7 : 1 }]}>
-                    <ThemedText style={[styles.outlineText, { color: colors.text }]}>Return to Map</ThemedText>
+                <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'Map' })} style={({ pressed }) => [styles.full, { opacity: pressed ? 0.85 : 1 }]}>
+                    <Glass radius={26} interactive tint={colors.primary} style={styles.actionBtn}>
+                        <ThemedText style={[styles.actionText, { color: '#FFFFFF' }]}>Return to Map</ThemedText>
+                    </Glass>
                 </Pressable>
-                <View style={styles.row}>
-                    <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'Scan' })} style={({ pressed }) => [...outline, { flex: 1, opacity: pressed ? 0.7 : 1 }]}>
-                        <ThemedText style={[styles.outlineText, { color: colors.text }]}>New Session</ThemedText>
-                    </Pressable>
-                    <Pressable accessibilityRole="button" onPress={() => setShowFull(true)} style={({ pressed }) => [...outline, { flex: 1, opacity: pressed ? 0.7 : 1 }]}>
-                        <Receipt size={20} color={colors.text} />
-                        <ThemedText style={[styles.outlineText, { color: colors.text }]}>View Receipt</ThemedText>
-                    </Pressable>
-                </View>
 
                 <Pressable accessibilityRole="button" onPress={report} style={styles.report}>
                     <Flag size={16} color={ticket ? colors.warning : colors.textMuted} />
@@ -142,35 +136,33 @@ export default function PaymentScreen({ route, navigation }: any) {
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    closeWrap: { position: 'absolute', right: 16, zIndex: 10 },
+    closeWrap: { position: 'absolute', right: 16, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
     hero: { alignItems: 'center' },
-    halo: { width: 150, height: 150, borderRadius: 75, alignItems: 'center', justifyContent: 'center' },
-    haloInner: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center' },
-    title: { fontSize: 38, fontWeight: '800', letterSpacing: -1.2, marginTop: 16 },
-    sub: { fontSize: 17, fontWeight: '500', marginTop: 8 },
-    totalLabel: { fontSize: 18, fontWeight: '500', marginTop: 20 },
-    total: { fontSize: 62, fontWeight: '900', letterSpacing: -2, marginTop: 2.0, maxWidth: '100%' },
-    invoice: { borderRadius: 32, padding: 20, marginTop: 20 },
-    invHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-    invTitle: { fontSize: 18, fontWeight: '700' },
-    gst: { height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: 'center' },
-    gstText: { fontSize: 16, fontWeight: '700' },
+    halo: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center' },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, marginTop: 14 },
+    sub: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 4 },
+    totalLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14, marginTop: 16 },
+    total: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 44, lineHeight: 52, letterSpacing: -1.4, marginTop: 2.0, maxWidth: '100%' },
+    invoice: { padding: 18, marginTop: 18 },
+    invHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    invTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 17 },
+    gst: { height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center' },
+    gstText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12 },
     line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
-    lineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 },
-    lineMain: { fontSize: 21, fontWeight: '600' },
-    lineSub: { fontSize: 16, fontWeight: '500', marginTop: 2.0 },
-    lineVal: { fontSize: 21, fontWeight: '800' },
-    dash: { borderBottomWidth: 1.5, borderStyle: 'dashed' },
-    txnLabel: { fontSize: 19, fontWeight: '500' },
-    txnVal: { fontSize: 18, fontWeight: '800' },
-    tiles: { flexDirection: 'row', gap: 12, marginTop: 12 },
-    tile: { flex: 1, borderRadius: 28, padding: 16, minHeight: 120, justifyContent: 'space-between' },
-    tileLabel: { fontSize: 17, fontWeight: '600', marginTop: 8 },
-    tileVal: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
-    outline: { height: 64, borderRadius: 32, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    lineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
+    lineMain: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
+    lineSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 2.0 },
+    lineVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
+    dash: { borderBottomWidth: StyleSheet.hairlineWidth, opacity: 0.7 },
+    txnLabel: { fontFamily: FONT_FAMILIES.medium, fontSize: 14 },
+    txnVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
+    batteryTile: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 16, marginTop: 12 },
+    batteryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    tileLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14 },
+    tileVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, letterSpacing: -0.4 },
+    actionBtn: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
     full: { marginTop: 16 },
-    row: { flexDirection: 'row', gap: 12, marginTop: 12 },
-    outlineText: { fontSize: 20, fontWeight: '700' },
-    report: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, marginTop: 8 },
-    reportText: { fontSize: 15, fontWeight: '600' },
+    actionText: { fontFamily: FONT_FAMILIES.bold, fontSize: 16 },
+    report: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, marginTop: 8 },
+    reportText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13.5 },
 });

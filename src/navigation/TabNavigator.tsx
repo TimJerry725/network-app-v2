@@ -82,22 +82,14 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
                 {ITEMS.slice(0, 2).map(renderItem)}
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={live ? `Charging ${Math.round(activeSession?.currentSoc ?? 0)} percent. Open live charge` : 'Scan to charge'}
+                    accessibilityLabel="Scan to charge"
                     onPress={() => {
                         tap();
-                        if (live && activeSession) goRoot('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId });
-                        else goTab('Scan');
+                        goTab('Scan');
                     }}
                     style={({ pressed }) => [styles.scan, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
                 >
-                    {live ? (
-                        <View style={styles.liveCol}>
-                            <Zap size={18} color="#FFFFFF" fill="#FFFFFF" />
-                            <ThemedText style={styles.livePct}>{Math.round(activeSession?.currentSoc ?? 0)}%</ThemedText>
-                        </View>
-                    ) : (
-                        <ScanLine size={30} color="#FFFFFF" strokeWidth={2.2} />
-                    )}
+                    <ScanLine size={30} color="#FFFFFF" strokeWidth={2.2} />
                 </Pressable>
                 {ITEMS.slice(2).map(renderItem)}
             </Glass>

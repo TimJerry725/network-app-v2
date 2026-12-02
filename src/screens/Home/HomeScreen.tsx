@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { TextInput } from '../../components/ThemedTextInput';
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +20,7 @@ import {
     ShoppingBag,
     User,
     Plug,
+    Zap,
 } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
@@ -273,103 +275,192 @@ export default function HomeScreen({ navigation }: any) {
                 </GlassButton>
             </View>
 
-            {/* Nearby stations: horizontal tiles */}
+            {/* Active charging tile (replaces nearby stations while charging) OR Nearby stations */}
             <View style={[styles.strip, { bottom: NAV_H }]} pointerEvents="box-none">
-                <View style={styles.stripHead}>
-                    <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>
-                        {quick === 'CCS2' || quick === 'Type 2' ? `Nearby ${quick === 'CCS2' ? 'DC fast' : 'AC'} hubs` : 'Nearby stations'}
-                    </ThemedText>
-                    <View style={[styles.live, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
-                        <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
-                        <ThemedText style={[styles.liveText, { color: colors.success }]}>{stations.length} · {NEARBY_KM} km</ThemedText>
-                    </View>
-                </View>
-                <ScrollView
-                    ref={listRef}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    snapToInterval={TILE_W + 10}
-                    decelerationRate="fast"
-                    contentContainerStyle={styles.list}
-                >
-                    {stations.length === 0 ? (
-                        <Glass radius={24} style={[styles.card, { width: TILE_W }]}>
-                            <ThemedText style={[styles.cardName, { color: colors.text }]}>{isLoading ? 'Finding chargers…' : 'No stations match'}</ThemedText>
-                            {!isLoading ? <ThemedText style={[styles.cardSub, { color: colors.textMuted }]}>Try another filter or search.</ThemedText> : null}
-                        </Glass>
-                    ) : null}
-                    {stations.map((s) => {
-                        const free = s.connectors.filter((c) => c.status === 'Available').length;
-                        const best = [...s.connectors].sort((a, b) => b.power - a.power)[0];
-                        const minPrice = Math.min(...s.connectors.map((c) => c.pricePerKWh));
-                        const sel = s.id === selected?.id;
-                        const fits = selectedVehicle ? s.connectors.some((c) => c.type === selectedVehicle.connectorType) : true;
-                        const chipBg = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(120,120,128,0.14)';
+                {activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED' ? (
+                    (() => {
+                        const startSoc = Math.round(activeSession.startSoc ?? 20);
+                        const soc = Math.round(activeSession.currentSoc ?? startSoc);
+                        const targetSoc = Math.round(activeSession.targetSoc ?? 80);
+                        const kw = activeSession.currentPowerKw ?? 0;
+                        const chartW = Math.max(200, screenW - 56);
+                        const chartH = 44;
+                        const padX = 6;
+                        const usableW = chartW - padX * 2;
+                        const xOfSoc = (p: number) => padX + (Math.max(0, Math.min(100, p)) / 100) * usableW;
+                        const yOfSoc = (p: number) => chartH - 8 - (Math.max(0, Math.min(100, p)) / 100) * (chartH - 16);
+                        const startX = xOfSoc(startSoc);
+                        const startY = yOfSoc(startSoc);
+                        const curX = Math.max(startX + 6, xOfSoc(soc));
+                        const curY = yOfSoc(soc);
+                        const tgtX = xOfSoc(targetSoc);
+                        const tgtY = yOfSoc(targetSoc);
+                        const midX = (startX + curX) / 2;
+                        const lineD = `M${startX.toFixed(1)} ${startY.toFixed(1)} C${midX.toFixed(1)} ${startY.toFixed(1)} ${midX.toFixed(1)} ${curY.toFixed(1)} ${curX.toFixed(1)} ${curY.toFixed(1)}`;
+                        const areaD = `${lineD} L${curX.toFixed(1)} ${chartH} L${startX.toFixed(1)} ${chartH} Z`;
+                        const remMidX = (curX + tgtX) / 2;
+                        const remD = tgtX > curX + 2
+                            ? `M${curX.toFixed(1)} ${curY.toFixed(1)} C${remMidX.toFixed(1)} ${curY.toFixed(1)} ${remMidX.toFixed(1)} ${tgtY.toFixed(1)} ${tgtX.toFixed(1)} ${tgtY.toFixed(1)}`
+                            : '';
                         return (
-                            <Pressable
-                                key={s.id}
-                                accessibilityRole="button"
-                                accessibilityLabel={`${s.name}, ${free} of ${s.connectors.length} available`}
-                                onPress={() => {
-                                    if (sel) openStation(s);
-                                    else {
-                                        tap();
-                                        setSelectedId(s.id);
-                                    }
-                                }}
-                            >
-                                <Glass
-                                    radius={24}
-                                    interactive
-                                    style={[
-                                        styles.card,
-                                        { width: TILE_W },
-                                        sel ? { borderColor: colors.primary, borderWidth: 2 } : undefined,
-                                    ]}
+                            <>
+                                <View style={styles.stripHead}>
+                                    <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Charging now</ThemedText>
+                                    <View style={[styles.live, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
+                                        <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
+                                        <ThemedText style={[styles.liveText, { color: colors.success }]}>{kw} kW live</ThemedText>
+                                    </View>
+                                </View>
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Charging at ${activeSession.stationName}, ${soc} percent. Open session`}
+                                    onPress={() => navigation.navigate('ChargingSession', { stationId: activeSession.stationId, connectorId: activeSession.connectorId })}
+                                    style={({ pressed }) => [{ paddingHorizontal: 16, opacity: pressed ? 0.88 : 1 }]}
                                 >
-                                <View style={styles.cardTop}>
-                                    <View style={[styles.plugTile, { backgroundColor: 'rgba(0,122,255,0.14)' }]}>
-                                        <Plug size={20} color={colors.primary} />
-                                    </View>
-                                    <View style={{ flex: 1 }}>
-                                        <ThemedText style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{s.name}</ThemedText>
-                                        <ThemedText style={[styles.cardSub, { color: colors.textMuted }]} numberOfLines={1}>
-                                            {s.distanceKm} km · {s.etaMinutes} min · {s.openTime === '24/7' ? '24 hrs' : s.openTime}
-                                        </ThemedText>
-                                    </View>
-                                    <Pressable
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`Open ${s.name}`}
-                                        onPress={() => openStation(s)}
-                                        style={[styles.arrow, { backgroundColor: chipBg }]}
-                                    >
-                                        <ArrowUpRight size={16} color={colors.text} />
-                                    </Pressable>
-                                </View>
-                                <View style={styles.pills}>
-                                    <View style={[styles.pill, { backgroundColor: free > 0 ? 'rgba(52,199,89,0.16)' : 'rgba(255,59,48,0.14)' }]}>
-                                        <View style={[styles.pillDot, { backgroundColor: free > 0 ? colors.success : colors.error }]} />
-                                        <ThemedText style={[styles.pillText, { color: free > 0 ? colors.success : colors.error }]}>{free}/{s.connectors.length}</ThemedText>
-                                    </View>
-                                    {best ? (
-                                        <View style={[styles.pill, { backgroundColor: chipBg }]}>
-                                            <ThemedText style={[styles.pillText, { color: colors.text }]}>{best.power} kW {best.currentType ?? (best.power >= 50 ? 'DC' : 'AC')}</ThemedText>
+                                    <Glass radius={24} interactive style={styles.card}>
+                                        <View style={styles.cardTop}>
+                                            <View style={[styles.plugTile, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
+                                                <Zap size={20} color={colors.success} fill={colors.success} />
+                                            </View>
+                                            <View style={{ flex: 1 }}>
+                                                <ThemedText style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>
+                                                    {activeSession.stationName}
+                                                </ThemedText>
+                                                <ThemedText style={[styles.cardSub, { color: colors.textMuted }]} numberOfLines={1}>
+                                                    {activeSession.energyDeliveredKwh.toFixed(1)} kWh · {formatRupees(activeSession.totalCost, 0)}
+                                                </ThemedText>
+                                            </View>
+                                            <ThemedText style={[styles.liveSoc, { color: colors.success }]}>{soc}%</ThemedText>
+                                            <View style={[styles.arrow, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(120,120,128,0.14)' }]}>
+                                                <ArrowUpRight size={16} color={colors.text} />
+                                            </View>
                                         </View>
-                                    ) : null}
-                                    <View style={[styles.pill, { backgroundColor: chipBg }]}>
-                                        <ThemedText style={[styles.pillText, { color: colors.text }]}>₹{allInPrice(minPrice).toFixed(1)}/kWh</ThemedText>
-                                    </View>
-                                    {!fits ? (
-                                        <View style={[styles.pill, { backgroundColor: 'rgba(255,149,0,0.16)' }]}>
-                                            <ThemedText style={[styles.pillText, { color: colors.warning }]}>Plug mismatch</ThemedText>
+                                        <View style={styles.miniGraph}>
+                                            <Svg width={chartW} height={chartH}>
+                                                <Defs>
+                                                    <SvgGradient id="homeChargeFill" x1="0" y1="0" x2="0" y2="1">
+                                                        <Stop offset="0" stopColor={colors.success} stopOpacity="0.28" />
+                                                        <Stop offset="1" stopColor={colors.success} stopOpacity="0.02" />
+                                                    </SvgGradient>
+                                                </Defs>
+                                                {remD ? (
+                                                    <Path d={remD} fill="none" stroke={colors.border} strokeWidth={2} strokeDasharray="4 4" strokeLinecap="round" />
+                                                ) : null}
+                                                <Path d={areaD} fill="url(#homeChargeFill)" />
+                                                <Path d={lineD} fill="none" stroke={colors.success} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+                                                <Circle cx={startX} cy={startY} r={3.5} fill={colors.textMuted} />
+                                                <Circle cx={curX} cy={curY} r={7} fill={colors.success} opacity={0.22} />
+                                                <Circle cx={curX} cy={curY} r={4} fill={colors.success} />
+                                            </Svg>
+                                            <View style={styles.graphLabels}>
+                                                <ThemedText style={[styles.graphLabel, { color: colors.textMuted }]}>Start · {startSoc}%</ThemedText>
+                                                <ThemedText style={[styles.graphLabel, { color: colors.success }]}>Ongoing · {soc}%</ThemedText>
+                                            </View>
                                         </View>
-                                    ) : null}
-                                </View>
-                                </Glass>
-                            </Pressable>
+                                    </Glass>
+                                </Pressable>
+                            </>
                         );
-                    })}
-                </ScrollView>
+                    })()
+                ) : (
+                    <>
+                        <View style={styles.stripHead}>
+                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>
+                                {quick === 'CCS2' || quick === 'Type 2' ? `Nearby ${quick === 'CCS2' ? 'DC fast' : 'AC'} hubs` : 'Nearby stations'}
+                            </ThemedText>
+                            <View style={[styles.live, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
+                                <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
+                                <ThemedText style={[styles.liveText, { color: colors.success }]}>{stations.length} · {NEARBY_KM} km</ThemedText>
+                            </View>
+                        </View>
+                        <ScrollView
+                            ref={listRef}
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            snapToInterval={TILE_W + 10}
+                            decelerationRate="fast"
+                            contentContainerStyle={styles.list}
+                        >
+                            {stations.length === 0 ? (
+                                <Glass radius={24} style={[styles.card, { width: TILE_W }]}>
+                                    <ThemedText style={[styles.cardName, { color: colors.text }]}>{isLoading ? 'Finding chargers…' : 'No stations match'}</ThemedText>
+                                    {!isLoading ? <ThemedText style={[styles.cardSub, { color: colors.textMuted }]}>Try another filter or search.</ThemedText> : null}
+                                </Glass>
+                            ) : null}
+                            {stations.map((s) => {
+                                const free = s.connectors.filter((c) => c.status === 'Available').length;
+                                const best = [...s.connectors].sort((a, b) => b.power - a.power)[0];
+                                const minPrice = Math.min(...s.connectors.map((c) => c.pricePerKWh));
+                                const sel = s.id === selected?.id;
+                                const fits = selectedVehicle ? s.connectors.some((c) => c.type === selectedVehicle.connectorType) : true;
+                                const chipBg = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(120,120,128,0.14)';
+                                return (
+                                    <Pressable
+                                        key={s.id}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`${s.name}, ${free} of ${s.connectors.length} available`}
+                                        onPress={() => {
+                                            if (sel) openStation(s);
+                                            else {
+                                                tap();
+                                                setSelectedId(s.id);
+                                            }
+                                        }}
+                                    >
+                                        <Glass
+                                            radius={24}
+                                            interactive
+                                            style={[
+                                                styles.card,
+                                                { width: TILE_W },
+                                                sel ? { borderColor: colors.primary, borderWidth: 2 } : undefined,
+                                            ]}
+                                        >
+                                        <View style={styles.cardTop}>
+                                            <View style={[styles.plugTile, { backgroundColor: 'rgba(0,122,255,0.14)' }]}>
+                                                <Plug size={20} color={colors.primary} />
+                                            </View>
+                                            <View style={{ flex: 1 }}>
+                                                <ThemedText style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{s.name}</ThemedText>
+                                                <ThemedText style={[styles.cardSub, { color: colors.textMuted }]} numberOfLines={1}>
+                                                    {s.distanceKm} km · {s.etaMinutes} min · {s.openTime === '24/7' ? '24 hrs' : s.openTime}
+                                                </ThemedText>
+                                            </View>
+                                            <Pressable
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`Open ${s.name}`}
+                                                onPress={() => openStation(s)}
+                                                style={[styles.arrow, { backgroundColor: chipBg }]}
+                                            >
+                                                <ArrowUpRight size={16} color={colors.text} />
+                                            </Pressable>
+                                        </View>
+                                        <View style={styles.pills}>
+                                            <View style={[styles.pill, { backgroundColor: free > 0 ? 'rgba(52,199,89,0.16)' : 'rgba(255,59,48,0.14)' }]}>
+                                                <View style={[styles.pillDot, { backgroundColor: free > 0 ? colors.success : colors.error }]} />
+                                                <ThemedText style={[styles.pillText, { color: free > 0 ? colors.success : colors.error }]}>{free}/{s.connectors.length}</ThemedText>
+                                            </View>
+                                            {best ? (
+                                                <View style={[styles.pill, { backgroundColor: chipBg }]}>
+                                                    <ThemedText style={[styles.pillText, { color: colors.text }]}>{best.power} kW {best.currentType ?? (best.power >= 50 ? 'DC' : 'AC')}</ThemedText>
+                                                </View>
+                                            ) : null}
+                                            <View style={[styles.pill, { backgroundColor: chipBg }]}>
+                                                <ThemedText style={[styles.pillText, { color: colors.text }]}>₹{allInPrice(minPrice).toFixed(1)}/kWh</ThemedText>
+                                            </View>
+                                            {!fits ? (
+                                                <View style={[styles.pill, { backgroundColor: 'rgba(255,149,0,0.16)' }]}>
+                                                    <ThemedText style={[styles.pillText, { color: colors.warning }]}>Plug mismatch</ThemedText>
+                                                </View>
+                                            ) : null}
+                                        </View>
+                                        </Glass>
+                                    </Pressable>
+                                );
+                            })}
+                        </ScrollView>
+                    </>
+                )}
             </View>
 
             <MapFilterSheet visible={sheetOpen} criteria={criteria} onClose={() => setSheetOpen(false)} onApply={(c) => { setCriteria(c); setSheetOpen(false); }} />
@@ -400,7 +491,7 @@ const styles = StyleSheet.create({
     liveDot: { width: 6, height: 6, borderRadius: 3 },
     liveText: { fontSize: 12, fontWeight: '700' },
     list: { paddingHorizontal: 16, gap: 8 },
-    card: { borderRadius: 22, padding: 12, borderWidth: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+    card: { borderRadius: 22, padding: 12, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     plugTile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     cardName: { fontSize: 15, fontWeight: '700', letterSpacing: -0.2 },
@@ -410,4 +501,8 @@ const styles = StyleSheet.create({
     pill: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 13 },
     pillDot: { width: 6, height: 6, borderRadius: 3 },
     pillText: { fontSize: 12, fontWeight: '600' },
+    liveSoc: { fontSize: 20, fontWeight: '800', letterSpacing: -0.5, marginRight: 4 },
+    miniGraph: { marginTop: 10, alignItems: 'center' },
+    graphLabels: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+    graphLabel: { fontSize: 11, fontWeight: '700' },
 });
