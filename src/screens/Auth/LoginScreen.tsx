@@ -4,14 +4,13 @@ import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
-import { AuthShell, authStyles } from '../../components/auth/AuthShell';
-import { PulseButton } from '../../components/pulse/PulseKit';
-import { FONT_FAMILIES } from '../../constants/Tokens';
+import { AuthShell, BentoAuthButton, authStyles } from '../../components/auth/AuthShell';
+import { Eyebrow, Tile } from '../../components/bento/Bento';
 
-/** Step 1: sign in with a phone number. */
+/** Step 1: sign in with a phone number (Neo-Bento). */
 export default function LoginScreen({ navigation }: any) {
     const { colors } = useAppTheme();
-    const [phone, setPhone] = useState('');
+    const [phone, setPhone] = useState('9876543210');
     const [error, setError] = useState('');
 
     const valid = phone.length === 10;
@@ -26,50 +25,64 @@ export default function LoginScreen({ navigation }: any) {
     return (
         <AuthShell
             step={1}
+            eyebrow="WELCOME TO IRIS"
             title="Sign in"
-            subtitle="Enter your mobile number to continue."
+            subtitle="Enter your mobile number to start charging."
             footer={
-                <PulseButton
-                    variant="violet"
+                <BentoAuthButton
                     title="Get OTP"
                     onPress={getOtp}
                     disabled={!valid}
                 />
             }
         >
-            <ThemedText style={[authStyles.label, { color: colors.text, marginTop: 0.0 }]}>Phone number</ThemedText>
-            <View style={styles.row}>
-                <View style={[styles.country, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <ThemedText style={styles.flag}>🇮🇳</ThemedText>
-                    <ThemedText style={[styles.code, { color: colors.text }]}>+91</ThemedText>
+            {/* Phone number bento tile */}
+            <Tile tone="white" style={styles.formTile}>
+                <Eyebrow tone="white">PHONE NUMBER</Eyebrow>
+                <View style={styles.row}>
+                    <View style={[styles.country, { backgroundColor: colors.background }]}>
+                        <ThemedText style={styles.flag}>🇮🇳</ThemedText>
+                        <ThemedText style={[styles.code, { color: colors.text }]}>+91</ThemedText>
+                    </View>
+                    <TextInput
+                        value={phone}
+                        onChangeText={(t) => {
+                            setPhone(t.replace(/[^0-9]/g, '').slice(0, 10));
+                            setError('');
+                        }}
+                        keyboardType="number-pad"
+                        autoComplete="tel"
+                        placeholder="98765 43210"
+                        placeholderTextColor={colors.textSoft}
+                        maxLength={10}
+                        style={[
+                            authStyles.input,
+                            styles.phone,
+                            {
+                                color: colors.text,
+                                backgroundColor: colors.background,
+                                borderColor: valid ? colors.primary : 'transparent',
+                            },
+                        ]}
+                        accessibilityLabel="Phone number"
+                    />
                 </View>
-                <TextInput
-                    value={phone}
-                    onChangeText={(t) => {
-                        setPhone(t.replace(/[^0-9]/g, '').slice(0, 10));
-                        setError('');
-                    }}
-                    keyboardType="number-pad"
-                    autoComplete="tel"
-                    placeholder="98765 43210"
-                    placeholderTextColor={colors.textSoft}
-                    maxLength={10}
-                    style={[authStyles.input, styles.phone, { color: colors.text, backgroundColor: colors.surface, borderColor: phone.length > 0 && !valid ? colors.border : valid ? colors.primary : colors.border }]}
-                    accessibilityLabel="Phone number"
-                />
-            </View>
-            {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
-            <ThemedText style={[styles.hint, { color: colors.textMuted }]}>By continuing you agree to the Terms and Privacy Policy.</ThemedText>
+                {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
+                <ThemedText style={[styles.hint, { color: colors.textMuted }]}>
+                    By continuing you agree to the Terms and Privacy Policy.
+                </ThemedText>
+            </Tile>
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    row: { flexDirection: 'row', gap: 8 },
-    country: { height: 54, borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    flag: { fontSize: 20 },
-    code: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
+    formTile: { padding: 16 },
+    row: { flexDirection: 'row', gap: 8, marginTop: 10 },
+    country: { height: 54, borderRadius: 16, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    flag: { fontSize: 18 },
+    code: { fontWeight: '800', fontSize: 15 },
     phone: { flex: 1, letterSpacing: 1 },
-    error: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13, marginTop: 8 },
-    hint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 16 },
+    error: { fontWeight: '600', fontSize: 13, marginTop: 8 },
+    hint: { fontWeight: '500', fontSize: 12.5, marginTop: 12 },
 });

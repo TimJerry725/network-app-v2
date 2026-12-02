@@ -1,18 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
-import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import * as Haptics from 'expo-haptics';
-import { Car, Check, ChevronDown } from '../../components/sf/icons';
+import { Car, Check, ChevronDown, Minus, Plus } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
-import { AuthShell, authStyles } from '../../components/auth/AuthShell';
-import { PulseButton } from '../../components/pulse/PulseKit';
+import { AuthShell, BentoAuthButton, authStyles } from '../../components/auth/AuthShell';
+import { Eyebrow, IconDot, Tile, useBento } from '../../components/bento/Bento';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { EV_CATALOG } from '../../constants/EvCatalog';
 import { getCarImage } from '../../constants/EvImages';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
+const RANGE_PRESETS = [250, 350, 450, 550, 650] as const;
 const MAKES = Object.keys(EV_CATALOG);
 const PARTS = [
     { key: 'state', placeholder: 'TN', len: 2, letters: true },
@@ -48,7 +48,7 @@ function Dropdown({
     const { colors } = useAppTheme();
     return (
         <View style={{ zIndex: open ? 10 : 1 }}>
-            <ThemedText style={[authStyles.label, { color: colors.text }]}>{label}</ThemedText>
+            <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>{label}</ThemedText>
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={label}
@@ -57,7 +57,7 @@ function Dropdown({
                 onPress={onToggle}
                 style={[
                     styles.select,
-                    { backgroundColor: colors.surface, borderColor: open ? colors.primary : value ? colors.primary : colors.border, opacity: disabled ? 0.5 : 1 },
+                    { backgroundColor: colors.background, borderColor: open ? colors.primary : 'transparent', opacity: disabled ? 0.5 : 1 },
                 ]}
             >
                 <ThemedText style={[styles.selectText, { color: value ? colors.text : colors.textSoft }]} numberOfLines={1}>
@@ -165,22 +165,26 @@ export default function AddVehicleScreen({ navigation }: any) {
         navigation.reset({ index: 0, routes: [{ name: 'Main', params: { screen: 'Map', params: { showGracePeriod: true } } }] });
     };
 
-    const heroW = width - 40;
-    const heroH = heroW * 0.58;
+    const blue = useBento('blue');
+    const mint = useBento('mint');
+    const lilac = useBento('lilac');
+    const heroW = width - 48;
+    const heroH = 156;
 
     return (
         <AuthShell
             step={4}
+            eyebrow="YOUR GARAGE"
             title="Add your car"
-            subtitle="Pick your model and we will only show chargers that fit."
+            subtitle="Pick your model so we only show compatible chargers."
             onBack={() => navigation.goBack()}
-            footer={<PulseButton variant="violet" title="Finish" icon={<Check size={18} color="#FFFFFF" strokeWidth={3} />} onPress={finish} disabled={!valid} />}
+            footer={<BentoAuthButton title="Finish" icon={<Check size={18} color="#0B0B0F" strokeWidth={3} />} onPress={finish} disabled={!valid} />}
         >
-            {/* Car hero: empty until a model is chosen, then the car slides in */}
-            <View style={[styles.hero, { height: heroH, backgroundColor: model ? '#FFFFFF' : colors.surface, borderColor: colors.border, borderWidth: model ? 0 : 1.5, borderStyle: model ? 'solid' : 'dashed' }]}>
+            {/* Bento car preview tile */}
+            <Tile tone={model ? 'white' : 'blue'} padded={false} style={[styles.hero, { height: heroH }]}>
                 {model ? (
                     <>
-                        <ThemedText style={[styles.ghost, { fontSize: Math.min(88, heroW / 4.2) }]} numberOfLines={1} adjustsFontSizeToFit>
+                        <ThemedText style={[styles.ghost, { fontSize: Math.min(80, heroW / 4.2) }]} numberOfLines={1} adjustsFontSizeToFit>
                             {model.split(' ')[0].toUpperCase()}
                         </ThemedText>
                         <Animated.Image
@@ -190,7 +194,7 @@ export default function AddVehicleScreen({ navigation }: any) {
                             accessibilityLabel={`${make} ${model}`}
                             style={{
                                 width: heroW - 16,
-                                height: heroH - 28,
+                                height: heroH - 24,
                                 opacity: reveal,
                                 transform: [
                                     { translateX: reveal.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) },
@@ -205,164 +209,225 @@ export default function AddVehicleScreen({ navigation }: any) {
                     </>
                 ) : (
                     <View style={styles.empty}>
-                        <Car size={34} color={colors.textMuted} />
-                        <ThemedText style={[styles.emptyText, { color: colors.textMuted }]}>
-                            {make ? 'Now pick your model' : 'Your car will show up here'}
+                        <IconDot tone="blue" size={44}>
+                            <Car size={22} color={blue.fg} />
+                        </IconDot>
+                        <ThemedText style={[styles.emptyText, { color: blue.fg }]}>
+                            {make ? 'Now pick your model below' : 'Select your EV below'}
                         </ThemedText>
                     </View>
                 )}
-            </View>
+            </Tile>
 
+            {/* 3-column pastel Bento specs */}
             {model && cat ? (
                 <View style={styles.specs}>
-                    {[
-                        ['Battery', `${cat.defaultBattery} kWh`],
-                        ['Max DC', `${cat.defaultDcRate} kW`],
-                        ['Range', `${range} km`],
-                    ].map(([l, v]) => (
-                        <View key={l} style={[styles.spec, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                            <ThemedText style={[styles.specV, { color: colors.text }]}>{v}</ThemedText>
-                            <ThemedText style={[styles.specL, { color: colors.textMuted }]}>{l}</ThemedText>
-                        </View>
-                    ))}
+                    <Tile tone="blue" style={styles.spec}>
+                        <Eyebrow tone="blue">BATTERY</Eyebrow>
+                        <ThemedText style={[styles.specV, { color: blue.fg }]}>{cat.defaultBattery} kWh</ThemedText>
+                    </Tile>
+                    <Tile tone="mint" style={styles.spec}>
+                        <Eyebrow tone="mint">MAX DC</Eyebrow>
+                        <ThemedText style={[styles.specV, { color: mint.fg }]}>{cat.defaultDcRate} kW</ThemedText>
+                    </Tile>
+                    <Tile tone="lilac" style={styles.spec}>
+                        <Eyebrow tone="lilac">RANGE</Eyebrow>
+                        <ThemedText style={[styles.specV, { color: lilac.fg }]}>{range} km</ThemedText>
+                    </Tile>
                 </View>
             ) : null}
 
-            <Dropdown
-                label="Manufacturer *"
-                value={make}
-                placeholder="Select manufacturer"
-                options={MAKES}
-                open={openMenu === 'make'}
-                onToggle={() => setOpenMenu((m) => (m === 'make' ? null : 'make'))}
-                onSelect={pickMake}
-            />
-            <Dropdown
-                label="Model *"
-                value={model}
-                placeholder={make ? 'Select model' : 'Pick a manufacturer first'}
-                options={models}
-                disabled={!make}
-                open={openMenu === 'model'}
-                onToggle={() => setOpenMenu((m) => (m === 'model' ? null : 'model'))}
-                onSelect={(m) => {
-                    tap();
-                    setModel(m);
-                    setOpenMenu(null);
-                }}
-            />
-
-            <View style={styles.rangeHead}>
-                <ThemedText style={[authStyles.label, { color: colors.text, marginBottom: 0.0, marginTop: 0.0 }]}>Range *</ThemedText>
-                <View style={[styles.rangeTag, { backgroundColor: colors.primary }]}>
-                    <ThemedText style={styles.rangeTagText}>{range} km</ThemedText>
-                </View>
-            </View>
-            <View style={{ alignItems: 'center' }}>
-                <MultiSlider
-                    values={[range]}
-                    sliderLength={width - 40 - 16}
-                    onValuesChange={(v) => setRange(v[0])}
-                    min={100}
-                    max={700}
-                    step={5}
-                    selectedStyle={{ backgroundColor: colors.primary }}
-                    unselectedStyle={{ backgroundColor: colors.surfaceMuted }}
-                    markerStyle={{ backgroundColor: colors.primary, width: 26, height: 26, borderRadius: 13, borderWidth: 3, borderColor: isDark ? '#0B0B0F' : '#FFFFFF' }}
-                    containerStyle={{ height: 40 }}
-                    trackStyle={{ height: 6, borderRadius: 3 }}
+            {/* Model selection Bento tile */}
+            <Tile tone="white" style={styles.formTile}>
+                <Eyebrow tone="white">VEHICLE MODEL</Eyebrow>
+                <Dropdown
+                    label="Manufacturer *"
+                    value={make}
+                    placeholder="Select manufacturer"
+                    options={MAKES}
+                    open={openMenu === 'make'}
+                    onToggle={() => setOpenMenu((m) => (m === 'make' ? null : 'make'))}
+                    onSelect={pickMake}
                 />
-            </View>
-
-            <ThemedText style={[authStyles.label, { color: colors.text }]}>Registration number *</ThemedText>
-            {temp ? (
-                <TextInput
-                    value={tempReg}
-                    onChangeText={(t) => setTempReg(t.toUpperCase())}
-                    placeholder="Enter registration number"
-                    placeholderTextColor={colors.textSoft}
-                    autoCapitalize="characters"
-                    style={[authStyles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: tempReg.length >= 4 ? colors.primary : colors.border }]}
-                    accessibilityLabel="Temporary registration number"
+                <Dropdown
+                    label="Model *"
+                    value={model}
+                    placeholder={make ? 'Select model' : 'Pick a manufacturer first'}
+                    options={models}
+                    disabled={!make}
+                    open={openMenu === 'model'}
+                    onToggle={() => setOpenMenu((m) => (m === 'model' ? null : 'model'))}
+                    onSelect={(m) => {
+                        tap();
+                        setModel(m);
+                        setOpenMenu(null);
+                    }}
                 />
-            ) : (
-                <View style={[styles.plate, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <View style={styles.plateStripe}>
-                        <ThemedText style={styles.plateStripeText}>IND</ThemedText>
+            </Tile>
+
+            {/* Range & Registration Bento tile */}
+            <Tile tone="white" style={styles.formTile}>
+                <View style={styles.rangeHead}>
+                    <View>
+                        <Eyebrow tone="white">ESTIMATED RANGE</Eyebrow>
+                        <ThemedText style={[styles.rangeBig, { color: colors.text }]}>{range} km</ThemedText>
                     </View>
-                    {PARTS.map((p, i) => (
-                        <TextInput
-                            key={p.key}
-                            ref={(r) => {
-                                refs.current[i] = r;
+                    <View style={styles.stepperRow}>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Decrease range by 10 km"
+                            onPress={() => {
+                                tap();
+                                setRange((r) => Math.max(100, r - 10));
                             }}
-                            value={parts[p.key]}
-                            onChangeText={(t) => setPart(i, t)}
-                            onKeyPress={({ nativeEvent }) => {
-                                if (nativeEvent.key === 'Backspace' && parts[p.key].length === 0 && i > 0) refs.current[i - 1]?.focus();
+                            style={[styles.stepBtn, { backgroundColor: colors.background }]}
+                        >
+                            <Minus size={16} color={colors.text} strokeWidth={2.5} />
+                        </Pressable>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Increase range by 10 km"
+                            onPress={() => {
+                                tap();
+                                setRange((r) => Math.min(700, r + 10));
                             }}
-                            placeholder={p.placeholder}
-                            placeholderTextColor={colors.textSoft}
-                            autoCapitalize="characters"
-                            keyboardType={p.letters ? 'default' : 'number-pad'}
-                            maxLength={p.len}
-                            textAlign="center"
-                            style={[styles.plateInput, { flex: p.len === 4 ? 1.6 : 1, color: colors.text }]}
-                            accessibilityLabel={`Registration part ${i + 1}`}
-                        />
-                    ))}
+                            style={[styles.stepBtn, { backgroundColor: blue.bg }]}
+                        >
+                            <Plus size={16} color={blue.fg} strokeWidth={2.5} />
+                        </Pressable>
+                    </View>
                 </View>
-            )}
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: temp }} onPress={() => { tap(); setTemp((t) => !t); }} style={styles.tempRow}>
-                <View style={[styles.box, { borderColor: colors.border, backgroundColor: temp ? colors.primary : 'transparent' }]}>
-                    {temp ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
-                </View>
-                <ThemedText style={[styles.tempText, { color: colors.textMuted }]}>Temporary or Bharat (BH) registration</ThemedText>
-            </Pressable>
 
-            <Pressable accessibilityRole="switch" accessibilityState={{ checked: isDefault }} onPress={() => { tap(); setIsDefault((d) => !d); }} style={[styles.defaultRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <View style={{ flex: 1 }}>
-                    <ThemedText style={[styles.defaultText, { color: colors.text }]}>Make this my default car</ThemedText>
-                    <ThemedText style={[styles.defaultSub, { color: colors.textMuted }]}>Used to match chargers and plan trips</ThemedText>
+                <View style={[styles.rangeTrack, { backgroundColor: colors.background }]}>
+                    <View style={[styles.rangeFill, { backgroundColor: blue.bg, width: `${Math.max(4, Math.min(100, ((range - 100) / 600) * 100))}%` }]} />
                 </View>
-                <View style={[styles.toggle, { backgroundColor: isDefault ? colors.primary : colors.surfaceMuted }]}>
-                    <View style={[styles.knob, { backgroundColor: '#FFFFFF', transform: [{ translateX: isDefault ? 20 : 0 }] }]} />
+
+                <View style={styles.presetRow}>
+                    {RANGE_PRESETS.map((p) => {
+                        const active = range === p;
+                        return (
+                            <Pressable
+                                key={p}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: active }}
+                                onPress={() => {
+                                    tap();
+                                    setRange(p);
+                                }}
+                                style={[
+                                    styles.presetChip,
+                                    { backgroundColor: active ? blue.bg : colors.background },
+                                ]}
+                            >
+                                <ThemedText style={[styles.presetText, { color: active ? blue.fg : colors.textMuted }]}>
+                                    {p}
+                                </ThemedText>
+                            </Pressable>
+                        );
+                    })}
                 </View>
-            </Pressable>
+
+                <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>Registration number *</ThemedText>
+                {temp ? (
+                    <TextInput
+                        value={tempReg}
+                        onChangeText={(t) => setTempReg(t.toUpperCase())}
+                        placeholder="Enter registration number"
+                        placeholderTextColor={colors.textSoft}
+                        autoCapitalize="characters"
+                        style={[authStyles.input, { color: colors.text, backgroundColor: colors.background, borderColor: tempReg.length >= 4 ? colors.primary : 'transparent' }]}
+                        accessibilityLabel="Temporary registration number"
+                    />
+                ) : (
+                    <View style={[styles.plate, { backgroundColor: colors.background, borderColor: 'transparent' }]}>
+                        <View style={styles.plateStripe}>
+                            <ThemedText style={styles.plateStripeText}>IND</ThemedText>
+                        </View>
+                        {PARTS.map((p, i) => (
+                            <TextInput
+                                key={p.key}
+                                ref={(r) => {
+                                    refs.current[i] = r;
+                                }}
+                                value={parts[p.key]}
+                                onChangeText={(t) => setPart(i, t)}
+                                onKeyPress={({ nativeEvent }) => {
+                                    if (nativeEvent.key === 'Backspace' && parts[p.key].length === 0 && i > 0) refs.current[i - 1]?.focus();
+                                }}
+                                placeholder={p.placeholder}
+                                placeholderTextColor={colors.textSoft}
+                                autoCapitalize="characters"
+                                keyboardType={p.letters ? 'default' : 'number-pad'}
+                                maxLength={p.len}
+                                textAlign="center"
+                                style={[styles.plateInput, { flex: p.len === 4 ? 1.6 : 1, color: colors.text }]}
+                                accessibilityLabel={`Registration part ${i + 1}`}
+                            />
+                        ))}
+                    </View>
+                )}
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: temp }} onPress={() => { tap(); setTemp((t) => !t); }} style={styles.tempRow}>
+                    <View style={[styles.box, { borderColor: colors.border, backgroundColor: temp ? colors.primary : 'transparent' }]}>
+                        {temp ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
+                    </View>
+                    <ThemedText style={[styles.tempText, { color: colors.textMuted }]}>Temporary or Bharat (BH) registration</ThemedText>
+                </Pressable>
+            </Tile>
+
+            {/* Default car Bento tile */}
+            <Tile tone="white" style={styles.defaultTile} onPress={() => { tap(); setIsDefault((d) => !d); }} label="Make this my default car">
+                <View style={styles.defaultRow}>
+                    <View style={{ flex: 1 }}>
+                        <ThemedText style={[styles.defaultText, { color: colors.text }]}>Make this my default car</ThemedText>
+                        <ThemedText style={[styles.defaultSub, { color: colors.textMuted }]}>Used to match chargers and plan trips</ThemedText>
+                    </View>
+                    <View style={[styles.toggle, { backgroundColor: isDefault ? colors.primary : colors.surfaceMuted }]}>
+                        <View style={[styles.knob, { backgroundColor: '#FFFFFF', transform: [{ translateX: isDefault ? 20 : 0 }] }]} />
+                    </View>
+                </View>
+            </Tile>
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    hero: { borderRadius: 28, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    ghost: { position: 'absolute', top: 14, left: 12, right: 12, textAlign: 'center', fontFamily: FONT_FAMILIES.extraBold, color: '#EFEAE2', letterSpacing: -3 },
+    hero: { alignItems: 'center', justifyContent: 'center' },
+    ghost: { position: 'absolute', top: 10, left: 12, right: 12, textAlign: 'center', fontFamily: FONT_FAMILIES.extraBold, color: '#EFEAE2', letterSpacing: -3 },
     heroLabel: { position: 'absolute', left: 16, bottom: 12 },
-    heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, color: '#6C6C70' },
-    heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, color: '#000000', letterSpacing: -0.4 },
-    empty: { alignItems: 'center', gap: 8 },
-    emptyText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14 },
-    specs: { flexDirection: 'row', gap: 8, marginTop: 8 },
-    spec: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 12 },
-    specV: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 15 },
-    specL: { fontFamily: FONT_FAMILIES.medium, fontSize: 11.5, marginTop: 2.0 },
-    select: { height: 54, borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    selectText: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 16 },
-    menu: { marginTop: 8, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
-    option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 16 },
+    heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, color: '#6C6C70' },
+    heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, color: '#000000', letterSpacing: -0.4 },
+    empty: { alignItems: 'center', gap: 10 },
+    emptyText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
+    specs: { flexDirection: 'row', gap: 8 },
+    spec: { flex: 1, padding: 12 },
+    specV: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, marginTop: 4 },
+    formTile: { padding: 16 },
+    fieldLabel: { fontSize: 12.5, fontWeight: '700', marginTop: 12, marginBottom: 6 },
+    select: { height: 50, borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    selectText: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
+    menu: { marginTop: 6, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+    option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46, paddingHorizontal: 14 },
     optionText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
-    rangeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24 },
-    rangeTag: { paddingHorizontal: 12, height: 28, borderRadius: 10, justifyContent: 'center' },
-    rangeTagText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 13, color: '#FFFFFF' },
-    plate: { flexDirection: 'row', alignItems: 'center', height: 62, borderRadius: 14, borderWidth: 2, overflow: 'hidden' },
+    rangeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    rangeBig: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 26, letterSpacing: -0.6, marginTop: 2 },
+    stepperRow: { flexDirection: 'row', gap: 8 },
+    stepBtn: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    rangeTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
+    rangeFill: { height: 8, borderRadius: 4 },
+    presetRow: { flexDirection: 'row', gap: 6, marginTop: 10 },
+    presetChip: { flex: 1, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    presetText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5 },
+    plate: { flexDirection: 'row', alignItems: 'center', height: 54, borderRadius: 16, borderWidth: 1.5, overflow: 'hidden' },
     plateStripe: { width: 30, height: '100%', backgroundColor: '#1F3FBF', alignItems: 'center', justifyContent: 'center' },
     plateStripeText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 9, color: '#FFFFFF', transform: [{ rotate: '-90deg' }], width: 40, textAlign: 'center' },
-    plateInput: { height: '100%', fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, letterSpacing: 1, paddingHorizontal: 2.0 },
-    tempRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, minHeight: 36 },
+    plateInput: { height: '100%', fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, letterSpacing: 1, paddingHorizontal: 2.0 },
+    tempRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, minHeight: 32 },
     box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
     tempText: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, flex: 1 },
-    defaultRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, padding: 16, borderRadius: 18, borderWidth: 1, minHeight: 64 },
+    defaultTile: { padding: 16 },
+    defaultRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     defaultText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
-    defaultSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, marginTop: 1.0 },
+    defaultSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 2 },
     toggle: { width: 48, height: 28, borderRadius: 14, padding: 4, justifyContent: 'center' },
     knob: { width: 22, height: 22, borderRadius: 11 },
 });
