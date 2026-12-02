@@ -29,8 +29,12 @@ export default function FavoritesScreen({ navigation }: any) {
     const [tab, setTab] = useState<'stations' | 'trips'>('stations');
 
     const stationsList = useMemo(() => {
-        const pool = allStations && allStations.length > 0 ? allStations : MOCK_STATIONS;
-        return pool.filter((s) => isFavorite(s.id)).sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
+        const byId = new Map<string, (typeof MOCK_STATIONS)[number]>();
+        for (const s of MOCK_STATIONS) byId.set(s.id, s);
+        for (const s of allStations ?? []) byId.set(s.id, s);
+        return Array.from(byId.values())
+            .filter((s) => isFavorite(s.id))
+            .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
     }, [allStations, isFavorite]);
 
     const tint = isDark ? 'rgba(10,132,255,0.22)' : 'rgba(0,122,255,0.12)';
@@ -49,8 +53,8 @@ export default function FavoritesScreen({ navigation }: any) {
     return (
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                <ThemedText style={[styles.title, { color: colors.text }]}>Saved</ThemedText>
-                <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>Your saved stations and trips</ThemedText>
+                <ThemedText style={[styles.title, { color: colors.text }]}>Favourites</ThemedText>
+                <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>Your favourite stations and trips</ThemedText>
 
                 <View style={{ marginBottom: 16 }}>
                     <Segmented
