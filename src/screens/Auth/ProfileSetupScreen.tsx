@@ -5,13 +5,14 @@ import { Check } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton } from '../../components/auth/AuthShell';
+import { Glass } from '../../components/glass/Glass';
 import { useVehicles } from '../../context/VehicleContext';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/** Step 3: my profile (iOS Inset Grouped list style). */
+/** Step 3: my profile (Liquid Glass style). */
 export default function ProfileSetupScreen({ navigation, route }: any) {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
     const { updateUser } = useVehicles();
     const phone: string = route.params?.phone ?? '';
 
@@ -30,9 +31,14 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
         navigation.navigate('AddVehicle');
     };
 
+    const wellBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.62)';
+    const border = (ok: boolean, hasValue: boolean) =>
+        touched && !ok ? colors.error : ok && hasValue ? colors.primary : 'transparent';
+
     return (
         <AuthShell
             step={3}
+            eyebrow="YOUR ACCOUNT"
             title="My profile"
             subtitle="Tell us who is driving. We use this for your receipts."
             onBack={() => navigation.goBack()}
@@ -44,9 +50,9 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
                 />
             }
         >
-            <View style={[styles.grouped, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <View style={styles.row}>
-                    <ThemedText style={[styles.rowLabel, { color: colors.text }]}>Name</ThemedText>
+            <Glass radius={26} style={styles.glassCard}>
+                <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>FULL NAME</ThemedText>
+                <View style={[styles.inputWell, { backgroundColor: wellBg, borderColor: border(nameOk, name.length > 0) }]}>
                     <TextInput
                         value={name}
                         onChangeText={setName}
@@ -54,13 +60,14 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
                         placeholderTextColor={colors.textSoft}
                         autoCapitalize="words"
                         autoComplete="name"
-                        style={[styles.rowInput, { color: colors.text }]}
+                        style={[styles.input, { color: colors.text }]}
                         accessibilityLabel="Name"
                     />
                 </View>
-                <View style={[styles.divider, { backgroundColor: colors.border }]} />
-                <View style={styles.row}>
-                    <ThemedText style={[styles.rowLabel, { color: colors.text }]}>Email</ThemedText>
+                {touched && !nameOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter your full name</ThemedText> : null}
+
+                <ThemedText style={[styles.eyebrow, { color: colors.textMuted, marginTop: 14 }]}>EMAIL ADDRESS</ThemedText>
+                <View style={[styles.inputWell, { backgroundColor: wellBg, borderColor: border(emailOk, email.length > 0) }]}>
                     <TextInput
                         value={email}
                         onChangeText={setEmail}
@@ -69,32 +76,33 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
                         keyboardType="email-address"
                         autoCapitalize="none"
                         autoComplete="email"
-                        style={[styles.rowInput, { color: colors.text }]}
+                        style={[styles.input, { color: colors.text }]}
                         accessibilityLabel="Email address"
                     />
                 </View>
-                <View style={[styles.divider, { backgroundColor: colors.border }]} />
-                <View style={styles.row}>
-                    <ThemedText style={[styles.rowLabel, { color: colors.text }]}>Mobile</ThemedText>
-                    <ThemedText style={[styles.rowValue, { color: colors.textMuted }]}>+91 {phone.slice(0, 5)} {phone.slice(5)}</ThemedText>
-                    <View style={[styles.verifiedBadge, { backgroundColor: 'rgba(52,199,89,0.14)' }]}>
-                        <Check size={13} color={colors.success} strokeWidth={3} />
-                    </View>
+                {touched && !emailOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter a valid email address</ThemedText> : null}
+            </Glass>
+
+            <Glass radius={22} tint={isDark ? 'rgba(48,209,88,0.16)' : 'rgba(52,199,89,0.14)'} style={styles.verifiedRow}>
+                <View>
+                    <ThemedText style={[styles.eyebrow, { color: colors.success }]}>VERIFIED MOBILE</ThemedText>
+                    <ThemedText style={[styles.phone, { color: colors.text }]}>🇮🇳 +91 {phone.slice(0, 5)} {phone.slice(5)}</ThemedText>
                 </View>
-            </View>
-            {touched && !nameOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter your full name</ThemedText> : null}
-            {touched && !emailOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter a valid email address</ThemedText> : null}
+                <View style={[styles.verifiedBadge, { backgroundColor: colors.success }]}>
+                    <Check size={14} color="#FFFFFF" strokeWidth={3} />
+                </View>
+            </Glass>
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    grouped: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-    row: { flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: 16 },
-    rowLabel: { width: 72, fontSize: 16, fontWeight: '500' },
-    rowInput: { flex: 1, fontSize: 16, fontWeight: '500', paddingVertical: 10 },
-    rowValue: { flex: 1, fontSize: 16, fontWeight: '500' },
-    divider: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
-    verifiedBadge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    error: { fontWeight: '500', fontSize: 13, textAlign: 'center' },
+    glassCard: { padding: 18 },
+    eyebrow: { fontSize: 11.5, fontWeight: '700', letterSpacing: 0.6, marginBottom: 8 },
+    inputWell: { height: 52, borderRadius: 16, borderWidth: 1.5, justifyContent: 'center', paddingHorizontal: 14 },
+    input: { fontSize: 16.5, fontWeight: '600' },
+    verifiedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 },
+    phone: { fontSize: 16, fontWeight: '700', marginTop: 2 },
+    verifiedBadge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    error: { fontWeight: '500', fontSize: 12.5, marginTop: 6 },
 });

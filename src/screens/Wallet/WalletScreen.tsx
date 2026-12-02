@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, Alert, Pressable, KeyboardAvoidingView, Platform, Linking } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { TextInput } from '../../components/ThemedTextInput';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,14 +26,14 @@ import { FONT_FAMILIES } from '../../constants/Tokens';
 import { useVehicles } from '../../context/VehicleContext';
 import { useWallet, WalletTxn } from '../../context/WalletContext';
 import { useCharging } from '../../context/ChargingContext';
-import { PulseButton, SectionTitle, Squish, StatusChip } from '../../components/pulse/PulseKit';
-import { Panel } from '../../components/flat/FlatKit';
+import { PulseButton, SectionTitle, StatusChip } from '../../components/pulse/PulseKit';
+import { Glass, GlassButton } from '../../components/glass/Glass';
 import { formatRupees, sessionHoldAmount } from '../../utils/pulse';
 
 const PRESETS = [200, 500, 1000, 2000];
 
 export default function WalletScreen() {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
     const insets = useSafeAreaInsets();
@@ -91,42 +92,44 @@ export default function WalletScreen() {
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={[styles.container, { backgroundColor: colors.background }]}
         >
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             <ScrollView
                 contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40, paddingHorizontal: 16 }}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.header}>
-                    <Squish
-                        onPress={() => navigation.goBack()}
-                        accessibilityLabel="Back"
-                        style={[styles.circleBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                    >
+                    <GlassButton label="Back" size={44} onPress={() => navigation.goBack()}>
                         <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                    </Squish>
+                    </GlassButton>
                     <ThemedText style={[styles.title, { color: colors.text }]}>Wallet</ThemedText>
-                    <Squish
+                    <GlassButton
+                        label="Wallet help"
+                        size={44}
                         onPress={() =>
                             Alert.alert('Wallet help', 'Money stuck or refund late? Talk to a person.', [
                                 { text: 'Call 1800-419-4747', onPress: () => Linking.openURL('tel:18004194747').catch(() => {}) },
                                 { text: 'Close', style: 'cancel' },
                             ])
                         }
-                        accessibilityLabel="Wallet help"
-                        style={[styles.circleBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
                     >
                         <LifeBuoy size={18} color={colors.text} />
-                    </Squish>
+                    </GlassButton>
                 </View>
 
                 {/* One wallet card: shows the balance, and turns into the add-money card when tapped */}
                 {adding ? (
-                    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 16 }]}>
+                    <Glass radius={24} style={[styles.card, { marginTop: 16 }]}>
                         <View style={styles.addHead}>
                             <ThemedText style={[styles.addTitle, { color: colors.text }]}>Add money</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Back to balance" hitSlop={10} onPress={() => setAdding(false)}>
-                                <X size={20} color={colors.text} />
-                            </Pressable>
+                            <GlassButton label="Back to balance" size={34} onPress={() => setAdding(false)}>
+                                <X size={18} color={colors.text} />
+                            </GlassButton>
                         </View>
                         <View style={styles.amountRow}>
                             <ThemedText style={[styles.rupee, { color: colors.textMuted }]}>₹</ThemedText>
@@ -154,7 +157,7 @@ export default function WalletScreen() {
                                             styles.preset,
                                             active
                                                 ? { backgroundColor: colors.text, borderColor: colors.text }
-                                                : { borderColor: colors.border, backgroundColor: colors.surfaceMuted },
+                                                : { borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)', backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.55)' },
                                         ]}
                                     >
                                         <ThemedText style={[styles.presetText, { color: active ? colors.background : colors.text }]}>
@@ -174,22 +177,29 @@ export default function WalletScreen() {
                         <ThemedText style={[styles.fine, { color: colors.textMuted }]}>
                             Unused balance is refundable to source anytime. No hidden fees.
                         </ThemedText>
-                    </View>
+                    </Glass>
                 ) : (
                     <>
-                        <Panel tone="highlight" onPress={() => setAdding(true)} accessibilityLabel="Wallet balance. Tap to add money" style={{ marginTop: 16 }}>
-                            <ThemedText style={styles.passLabel}>Iris Wallet</ThemedText>
-                            <ThemedText style={styles.passSmall}>{hold > 0 ? 'Spendable now' : 'Balance'}</ThemedText>
-                            <ThemedText style={styles.passBalance}>{formatRupees(hold > 0 ? spendable : user.walletBalance, 2)}</ThemedText>
-                            {hold > 0 ? (
-                                <View style={styles.holdRow}>
-                                    <Lock size={12} color="#FFFFFF" />
-                                    <ThemedText style={styles.holdText}>
-                                        {formatRupees(hold)} held for your live charge · unused hold comes back when you stop
-                                    </ThemedText>
-                                </View>
-                            ) : null}
-                        </Panel>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Wallet balance. Tap to add money"
+                            onPress={() => setAdding(true)}
+                            style={({ pressed }) => [{ marginTop: 16, opacity: pressed ? 0.9 : 1 }]}
+                        >
+                            <Glass radius={24} interactive tint={colors.primary} style={styles.card}>
+                                <ThemedText style={styles.passLabel}>Iris Wallet</ThemedText>
+                                <ThemedText style={styles.passSmall}>{hold > 0 ? 'Spendable now' : 'Balance'}</ThemedText>
+                                <ThemedText style={styles.passBalance}>{formatRupees(hold > 0 ? spendable : user.walletBalance, 2)}</ThemedText>
+                                {hold > 0 ? (
+                                    <View style={styles.holdRow}>
+                                        <Lock size={12} color="#FFFFFF" />
+                                        <ThemedText style={styles.holdText}>
+                                            {formatRupees(hold)} held for your live charge · unused hold comes back when you stop
+                                        </ThemedText>
+                                    </View>
+                                ) : null}
+                            </Glass>
+                        </Pressable>
                         <PulseButton
                             title="Add money"
                             onPress={() => setAdding(true)}
@@ -201,7 +211,7 @@ export default function WalletScreen() {
 
                 {/* Transactions */}
                 <SectionTitle title={`Transactions · ${allTxns.length}`} />
-                <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Glass radius={24} style={styles.list}>
                     {shownTxns.map((row) => {
                         if (row.kind === 'ledger') return <LedgerRow key={row.id} txn={row.txn} />;
                         const c = row.s;
@@ -237,7 +247,7 @@ export default function WalletScreen() {
                             </View>
                         );
                     })}
-                </View>
+                </Glass>
                 {allTxns.length > 10 ? (
                     <PulseButton
                         title={showAllTxns ? 'Show less' : `Show all ${allTxns.length}`}

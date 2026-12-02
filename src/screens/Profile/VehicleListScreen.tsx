@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Clock, ChevronDown, Zap, Leaf } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useCharging, CompletedSessionReceipt } from '../../context/ChargingContext';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
+import { Glass } from '../../components/glass/Glass';
 
-/** Sessions (iOS 27 style): large title, blue summary card, white receipt cards. */
+/** Sessions (Liquid Glass style): large title, tinted glass summary card, frosted glass receipt cards. */
 export default function VehicleListScreen() {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
     const { sessionHistory } = useCharging();
     const [showAll, setShowAll] = useState(false);
     const [selectedReceipt, setSelectedReceipt] = useState<CompletedSessionReceipt | null>(null);
@@ -33,7 +35,7 @@ export default function VehicleListScreen() {
     const header = (
         <View>
             <ThemedText style={[styles.title, { color: colors.text }]}>Sessions</ThemedText>
-            <View style={[styles.hero, { backgroundColor: colors.primary }]}>
+            <Glass radius={28} tint={colors.primary} style={styles.hero}>
                 <View style={styles.heroTop}>
                     <Zap size={14} color="#FFFFFF" fill="#FFFFFF" />
                     <ThemedText style={styles.heroLabel}>Total energy charged</ThemedText>
@@ -47,7 +49,7 @@ export default function VehicleListScreen() {
                     </View>
                     <ThemedText style={styles.co2Val}>{co2} kg</ThemedText>
                 </View>
-            </View>
+            </Glass>
             <View style={styles.sectionRow}>
                 <ThemedText style={[styles.section, { color: colors.text }]}>Charging receipts</ThemedText>
                 <ThemedText style={[styles.count, { color: colors.textMuted }]}>{sessionHistory.length} total</ThemedText>
@@ -60,27 +62,29 @@ export default function VehicleListScreen() {
             activeOpacity={0.85}
             accessibilityRole="button"
             onPress={() => setSelectedReceipt(item)}
-            style={[styles.card, { backgroundColor: colors.surface }]}
+            style={styles.cardWrap}
         >
-            <View style={styles.cardTop}>
-                <ThemedText style={[styles.name, styles.flex, { color: colors.text }]} numberOfLines={1}>
-                    {item.stationName}
-                </ThemedText>
-                <ThemedText style={[styles.amount, { color: colors.text }]}>₹{item.totalAmountPaid.toFixed(2)}</ThemedText>
-            </View>
-            <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            <View style={styles.stats}>
-                {[
-                    ['Delivered', `${item.energyDeliveredKwh} kWh`],
-                    ['Duration', item.durationFormatted],
-                    ['SoC', `${item.startSoc}→${item.endSoc}%`],
-                ].map(([label, value]) => (
-                    <View key={label} style={styles.stat}>
-                        <ThemedText style={[styles.statLabel, { color: colors.textMuted }]}>{label}</ThemedText>
-                        <ThemedText style={[styles.statVal, { color: colors.text }]}>{value}</ThemedText>
-                    </View>
-                ))}
-            </View>
+            <Glass radius={24} interactive style={styles.card}>
+                <View style={styles.cardTop}>
+                    <ThemedText style={[styles.name, styles.flex, { color: colors.text }]} numberOfLines={1}>
+                        {item.stationName}
+                    </ThemedText>
+                    <ThemedText style={[styles.amount, { color: colors.text }]}>₹{item.totalAmountPaid.toFixed(2)}</ThemedText>
+                </View>
+                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                <View style={styles.stats}>
+                    {[
+                        ['Delivered', `${item.energyDeliveredKwh} kWh`],
+                        ['Duration', item.durationFormatted],
+                        ['SoC', `${item.startSoc}→${item.endSoc}%`],
+                    ].map(([label, value]) => (
+                        <View key={label} style={styles.stat}>
+                            <ThemedText style={[styles.statLabel, { color: colors.textMuted }]}>{label}</ThemedText>
+                            <ThemedText style={[styles.statVal, { color: colors.text }]}>{value}</ThemedText>
+                        </View>
+                    ))}
+                </View>
+            </Glass>
         </TouchableOpacity>
     );
 
@@ -88,18 +92,26 @@ export default function VehicleListScreen() {
         <TouchableOpacity
             accessibilityRole="button"
             activeOpacity={0.8}
-            style={[styles.more, { backgroundColor: colors.surface }]}
+            style={styles.moreWrap}
             onPress={() => setShowAll((p) => !p)}
         >
-            <ThemedText style={[styles.moreText, { color: colors.primary }]}>
-                {showAll ? 'Show recent 5' : `View all (${sessionHistory.length})`}
-            </ThemedText>
-            <ChevronDown size={18} color={colors.primary} style={{ transform: [{ rotate: showAll ? '180deg' : '0deg' }] }} />
+            <Glass radius={26} interactive style={styles.more}>
+                <ThemedText style={[styles.moreText, { color: colors.primary }]}>
+                    {showAll ? 'Show recent 5' : `View all (${sessionHistory.length})`}
+                </ThemedText>
+                <ChevronDown size={18} color={colors.primary} style={{ transform: [{ rotate: showAll ? '180deg' : '0deg' }] }} />
+            </Glass>
         </TouchableOpacity>
     ) : undefined;
 
     return (
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             <FlatList
                 data={displayed}
                 keyExtractor={(i) => i.transactionId}
@@ -143,7 +155,8 @@ const styles = StyleSheet.create({
     sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 },
     section: { fontSize: 22, fontWeight: '700' },
     count: { fontSize: 14, fontWeight: '500' },
-    card: { borderRadius: 24, padding: 16, marginBottom: 12 },
+    cardWrap: { marginBottom: 12 },
+    card: { padding: 16 },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     flex: { flex: 1 },
     name: { fontSize: 17, fontWeight: '700' },
@@ -154,7 +167,8 @@ const styles = StyleSheet.create({
     stat: { flex: 1, alignItems: 'center' },
     statLabel: { fontSize: 12, fontWeight: '500', marginBottom: 2.0 },
     statVal: { fontSize: 14, fontWeight: '700' },
-    more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: 26, marginTop: 4 },
+    moreWrap: { marginTop: 4 },
+    more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52 },
     moreText: { fontSize: 16, fontWeight: '700' },
     empty: { alignItems: 'center', paddingVertical: 60, gap: 12 },
 });

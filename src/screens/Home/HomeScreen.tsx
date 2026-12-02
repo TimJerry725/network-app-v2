@@ -293,10 +293,10 @@ export default function HomeScreen({ navigation }: any) {
                     contentContainerStyle={styles.list}
                 >
                     {stations.length === 0 ? (
-                        <View style={[styles.card, { width: TILE_W, backgroundColor: colors.surface, borderColor: 'transparent' }]}>
+                        <Glass radius={24} style={[styles.card, { width: TILE_W }]}>
                             <ThemedText style={[styles.cardName, { color: colors.text }]}>{isLoading ? 'Finding chargers…' : 'No stations match'}</ThemedText>
                             {!isLoading ? <ThemedText style={[styles.cardSub, { color: colors.textMuted }]}>Try another filter or search.</ThemedText> : null}
-                        </View>
+                        </Glass>
                     ) : null}
                     {stations.map((s) => {
                         const free = s.connectors.filter((c) => c.status === 'Available').length;
@@ -317,8 +317,16 @@ export default function HomeScreen({ navigation }: any) {
                                         setSelectedId(s.id);
                                     }
                                 }}
-                                style={[styles.card, { width: TILE_W, backgroundColor: colors.surface, borderColor: sel ? colors.primary : 'transparent' }]}
                             >
+                                <Glass
+                                    radius={24}
+                                    interactive
+                                    style={[
+                                        styles.card,
+                                        { width: TILE_W },
+                                        sel ? { borderColor: colors.primary, borderWidth: 2 } : undefined,
+                                    ]}
+                                >
                                 <View style={styles.cardTop}>
                                     <View style={[styles.plugTile, { backgroundColor: 'rgba(0,122,255,0.14)' }]}>
                                         <Plug size={20} color={colors.primary} />
@@ -357,6 +365,7 @@ export default function HomeScreen({ navigation }: any) {
                                         </View>
                                     ) : null}
                                 </View>
+                                </Glass>
                             </Pressable>
                         );
                     })}

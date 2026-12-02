@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -11,13 +12,14 @@ import { useVehicles } from '../../context/VehicleContext';
 import { useWallet } from '../../context/WalletContext';
 import { useCharging } from '../../context/ChargingContext';
 import { Chip } from '../../components/stack/StackKit';
-import { Divider, HeaderIcon, Panel, Row, ScreenTitle, Section, StatGrid, flat } from '../../components/flat/FlatKit';
+import { Divider, HeaderIcon, Row, ScreenTitle, Section, StatGrid, flat } from '../../components/flat/FlatKit';
+import { Glass } from '../../components/glass/Glass';
 import { formatRupees } from '../../utils/pulse';
 
 const CAR_IMAGE = require('../../../assets/images/profile-car.webp');
 
 export default function ProfileScreen() {
-    const { colors, theme, setTheme } = useAppTheme();
+    const { colors, isDark, theme, setTheme } = useAppTheme();
     const { user, selectedVehicle, vehicles, selectVehicle, toggleSeniorMode } = useVehicles();
     const { rewardVolts } = useWallet();
     const { sessionHistory } = useCharging();
@@ -40,6 +42,12 @@ export default function ProfileScreen() {
 
     return (
         <View style={[flat.screen, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: insets.bottom + 96 }} showsVerticalScrollIndicator={false}>
                 <ScreenTitle
                     title=""
@@ -52,7 +60,7 @@ export default function ProfileScreen() {
                 />
 
                 {/* Who you are */}
-                <Panel>
+                <Glass radius={24} style={styles.glassCard}>
                     <View style={styles.me}>
                         <View style={[styles.avatar, { backgroundColor: '#0B0B0F' }]}>
                             <ThemedText style={styles.avatarText}>{user.fullName.charAt(0)}</ThemedText>
@@ -63,11 +71,11 @@ export default function ProfileScreen() {
                             <ThemedText style={[flat.caption, { color: colors.textMuted }]} numberOfLines={1}>{user.email}</ThemedText>
                         </View>
                     </View>
-                </Panel>
+                </Glass>
 
                 {/* Your vehicle */}
                 <Section title="Your vehicle" action="Manage" onAction={() => navigation.navigate('EditProfile', { tab: 'vehicle' })}>
-                    <Panel padded={false}>
+                    <Glass radius={24} style={styles.glassCardFlush}>
                         <View style={styles.carImageWrap}>
                             <Image source={CAR_IMAGE} style={{ width: imgW, height: imgW * 0.5 }} resizeMode="contain" accessibilityLabel={car ? `${car.make} ${car.model}` : 'Your car'} />
                         </View>
@@ -83,7 +91,7 @@ export default function ProfileScreen() {
                             </View>
                             {car ? (
                                 <>
-                                    <View style={[styles.track, { backgroundColor: colors.surfaceMuted }]}>
+                                    <View style={[styles.track, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(118,118,128,0.16)' }]}>
                                         <View style={[styles.fill, { width: `${car.currentBattery}%`, backgroundColor: batteryColor }]} />
                                     </View>
                                     <StatGrid
@@ -104,18 +112,18 @@ export default function ProfileScreen() {
                                 </ScrollView>
                             ) : null}
                         </View>
-                    </Panel>
+                    </Glass>
                 </Section>
 
                 {/* Dark mode, help, wallet */}
                 <View style={{ marginTop: 12 }}>
-                    <Panel padded={false}>
+                    <Glass radius={24} style={styles.glassCardFlush}>
                         <Toggle icon={theme === 'dark' ? <Moon size={16} color={colors.text} /> : <Sun size={16} color={colors.text} />} title="Dark mode" value={theme === 'dark'} onToggle={() => { tap(); setTheme(theme === 'dark' ? 'light' : 'dark'); }} />
                         <Divider inset={56} />
                         <Row icon={<LifeBuoy size={16} color={colors.text} />} title="Help" subtitle="24/7 driver helpline · 1800-419-4747" onPress={callHelp} chevron />
                         <Divider inset={56} />
                         <Row icon={<CreditCard size={16} color={colors.text} />} title="Wallet" subtitle={formatRupees(user.walletBalance, 2)} onPress={() => navigation.navigate('Wallet')} chevron />
-                    </Panel>
+                    </Glass>
                 </View>
             </ScrollView>
         </View>
@@ -139,6 +147,8 @@ function Toggle({ icon, title, subtitle, value, onToggle }: { icon: React.ReactN
 }
 
 const styles = StyleSheet.create({
+    glassCard: { padding: 16, marginBottom: 12 },
+    glassCardFlush: { marginBottom: 12 },
     me: { flexDirection: 'row', alignItems: 'center', gap: 16 },
     avatar: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
     avatarText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 24, color: '#FFFFFF' },

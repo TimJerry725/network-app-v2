@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Clock3, Heart, MapPin, Route as RouteIcon, Trash2, Zap } from '../../components/sf/icons';
@@ -11,6 +12,7 @@ import { useIndiaChargingStations } from '../../hooks/useIndiaChargingStations';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useSavedTrips, SavedTrip } from '../../context/SavedTripsContext';
 import { Segmented } from '../../components/stack/StackKit';
+import { Glass } from '../../components/glass/Glass';
 
 function fmtDur(mins?: number) {
     if (!mins) return '—';
@@ -42,9 +44,11 @@ export default function FavoritesScreen({ navigation }: any) {
         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     };
 
+    const pillBg = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.62)';
+
     const empty = (icon: React.ReactNode, title: string, body: string) => (
         <View style={styles.empty}>
-            <View style={[styles.emptyIcon, { backgroundColor: colors.surface }]}>{icon}</View>
+            <Glass radius={38} style={styles.emptyIcon}>{icon}</Glass>
             <ThemedText style={[styles.emptyTitle, { color: colors.text }]}>{title}</ThemedText>
             <ThemedText style={[styles.emptyBody, { color: colors.textMuted }]}>{body}</ThemedText>
         </View>
@@ -52,6 +56,12 @@ export default function FavoritesScreen({ navigation }: any) {
 
     return (
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 <ThemedText style={[styles.title, { color: colors.text }]}>Favourites</ThemedText>
                 <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>Your favourite stations and trips</ThemedText>
@@ -80,8 +90,9 @@ export default function FavoritesScreen({ navigation }: any) {
                                       light();
                                       navigation.navigate('Explore', { openTrip: trip });
                                   }}
-                                  style={[styles.card, { backgroundColor: colors.surface }]}
+                                  style={styles.cardWrap}
                               >
+                                  <Glass radius={26} interactive style={styles.card}>
                                   <View style={styles.row}>
                                       <View style={[styles.tile, { backgroundColor: tint }]}>
                                           <RouteIcon size={22} color={colors.primary} />
@@ -108,15 +119,16 @@ export default function FavoritesScreen({ navigation }: any) {
                                       </TouchableOpacity>
                                   </View>
                                   <View style={styles.pills}>
-                                      <View style={[styles.pill, { backgroundColor: colors.background }]}>
+                                      <View style={[styles.pill, { backgroundColor: pillBg }]}>
                                           <MapPin size={12} color={colors.textMuted} />
                                           <ThemedText style={[styles.pillText, { color: colors.text }]}>{trip.distanceKm ?? '—'} km</ThemedText>
                                       </View>
-                                      <View style={[styles.pill, { backgroundColor: colors.background }]}>
+                                      <View style={[styles.pill, { backgroundColor: pillBg }]}>
                                           <Clock3 size={12} color={colors.textMuted} />
                                           <ThemedText style={[styles.pillText, { color: colors.text }]}>{fmtDur(trip.durationMins)}</ThemedText>
                                       </View>
                                   </View>
+                                  </Glass>
                               </TouchableOpacity>
                           )))}
 
@@ -134,8 +146,9 @@ export default function FavoritesScreen({ navigation }: any) {
                                           light();
                                           navigation.navigate('StationDetails', { stationId: station.id });
                                       }}
-                                      style={[styles.card, { backgroundColor: colors.surface }]}
+                                      style={styles.cardWrap}
                                   >
+                                      <Glass radius={26} interactive style={styles.card}>
                                       <View style={styles.row}>
                                           <View style={[styles.tile, { backgroundColor: tint }]}>
                                               <Zap size={22} color={colors.primary} fill={colors.primary} />
@@ -160,13 +173,14 @@ export default function FavoritesScreen({ navigation }: any) {
                                           </TouchableOpacity>
                                       </View>
                                       <View style={styles.pills}>
-                                          <View style={[styles.pill, { backgroundColor: colors.background }]}>
+                                          <View style={[styles.pill, { backgroundColor: pillBg }]}>
                                               <ThemedText style={[styles.pillText, { color: colors.text }]}>
                                                   {connector.type} · {connector.power} kW
                                               </ThemedText>
                                           </View>
                                           <ThemedText style={[styles.price, { color: colors.primary }]}>₹{connector.pricePerKWh.toFixed(0)}/kWh</ThemedText>
                                       </View>
+                                      </Glass>
                                   </TouchableOpacity>
                               );
                           }))}
@@ -180,7 +194,8 @@ const styles = StyleSheet.create({
     content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140 },
     title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
     subtitle: { fontSize: 16, fontWeight: '500', marginTop: 2.0, marginBottom: 16 },
-    card: { borderRadius: 24, padding: 16, marginBottom: 12 },
+    cardWrap: { marginBottom: 12 },
+    card: { padding: 16 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     flex: { flex: 1 },
     tile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

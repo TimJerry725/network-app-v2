@@ -6,6 +6,7 @@ import { Car, Check, ChevronDown, Minus, Plus } from '../../components/sf/icons'
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton, authStyles } from '../../components/auth/AuthShell';
+import { Glass } from '../../components/glass/Glass';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { EV_CATALOG } from '../../constants/EvCatalog';
 import { getCarImage } from '../../constants/EvImages';
@@ -169,13 +170,14 @@ export default function AddVehicleScreen({ navigation }: any) {
     return (
         <AuthShell
             step={4}
+            eyebrow="YOUR GARAGE"
             title="Add your car"
             subtitle="Pick your model so we only show compatible chargers."
             onBack={() => navigation.goBack()}
             footer={<IosAuthButton title="Finish" onPress={finish} disabled={!valid} />}
         >
-            {/* Clean iOS car showcase */}
-            <View style={[styles.hero, { height: heroH, backgroundColor: model ? '#FFFFFF' : colors.surface, borderColor: colors.border }]}>
+            {/* Liquid Glass car showcase */}
+            <Glass radius={24} style={[styles.hero, { height: heroH }]} tint={model ? 'rgba(255,255,255,0.86)' : undefined}>
                 {model ? (
                     <>
                         <ThemedText style={[styles.ghost, { fontSize: Math.min(80, heroW / 4.2) }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -211,10 +213,10 @@ export default function AddVehicleScreen({ navigation }: any) {
                         </ThemedText>
                     </View>
                 )}
-            </View>
+            </Glass>
 
             {model && cat ? (
-                <View style={[styles.grouped, styles.specsBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Glass radius={20} style={styles.specsBar}>
                     {[
                         ['Battery', `${cat.defaultBattery} kWh`],
                         ['Max DC', `${cat.defaultDcRate} kW`],
@@ -225,13 +227,13 @@ export default function AddVehicleScreen({ navigation }: any) {
                             <ThemedText style={[styles.specL, { color: colors.textMuted }]}>{l}</ThemedText>
                         </View>
                     ))}
-                </View>
+                </Glass>
             ) : null}
 
-            {/* iOS Inset Grouped: Vehicle Model */}
+            {/* Glass Vehicle Model */}
             <View>
                 <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>VEHICLE</ThemedText>
-                <View style={[styles.grouped, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Glass radius={22}>
                     <Dropdown
                         label="Make"
                         value={make}
@@ -256,13 +258,13 @@ export default function AddVehicleScreen({ navigation }: any) {
                             setOpenMenu(null);
                         }}
                     />
-                </View>
+                </Glass>
             </View>
 
-            {/* iOS Inset Grouped: Range */}
+            {/* Glass Range */}
             <View>
                 <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>ESTIMATED RANGE</ThemedText>
-                <View style={[styles.grouped, styles.rangeCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Glass radius={22} style={styles.rangeCard}>
                     <View style={styles.rangeHead}>
                         <ThemedText style={[styles.rangeBig, { color: colors.text }]}>{range} km</ThemedText>
                         <View style={styles.stepperRow}>
@@ -314,13 +316,13 @@ export default function AddVehicleScreen({ navigation }: any) {
                             );
                         })}
                     </View>
-                </View>
+                </Glass>
             </View>
 
-            {/* iOS Inset Grouped: Registration & Default */}
+            {/* Glass Registration & Default */}
             <View>
                 <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>REGISTRATION</ThemedText>
-                <View style={[styles.grouped, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Glass radius={22}>
                     <View style={{ padding: 12 }}>
                         {temp ? (
                             <TextInput
@@ -377,7 +379,7 @@ export default function AddVehicleScreen({ navigation }: any) {
                             <View style={[styles.knob, { backgroundColor: '#FFFFFF', transform: [{ translateX: isDefault ? 20 : 0 }] }]} />
                         </View>
                     </Pressable>
-                </View>
+                </Glass>
             </View>
         </AuthShell>
     );

@@ -3,7 +3,9 @@ import {
     ActivityIndicator,
     Alert,
     Animated,
+    KeyboardAvoidingView,
     Linking,
+    Modal,
     PanResponder,
     Platform,
     Pressable,
@@ -16,6 +18,7 @@ import MapView, { Marker, Polyline, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import {
+    ArrowLeftRight,
     Bookmark,
     BookmarkCheck,
     Check,
@@ -27,10 +30,13 @@ import {
     Plus,
     RotateCcw,
     Route as RouteIcon,
+    Search,
     SlidersHorizontal,
+    X,
     Zap,
 } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
+import { TextInput } from '../../components/ThemedTextInput';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { useSavedTrips } from '../../context/SavedTripsContext';
@@ -41,6 +47,7 @@ import { tripPlannerService } from '../../services/api/tripPlannerService';
 import { buildRouteOptionCoordinates, getRouteCorridorNames } from '../../utils/tripRoutes';
 import { PulseButton } from '../../components/pulse/PulseKit';
 import { CardField, SkinCard, SKINS, CardSkin } from '../../components/stack/StackKit';
+import { Glass, GlassButton } from '../../components/glass/Glass';
 import { formatRupees } from '../../utils/pulse';
 
 type RouteOption = {
@@ -85,9 +92,16 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const mapRef = useRef<MapView>(null);
 
     const p = navRoute?.params ?? {};
-    const originId: string = p.originId ?? 'coimbatore';
-    const destinationId: string = p.destinationId ?? 'bengaluru';
+    const [originId, setOriginId] = useState<string>(p.originId ?? 'coimbatore');
+    const [destinationId, setDestinationId] = useState<string>(p.destinationId ?? 'bengaluru');
+    const [routePicker, setRoutePicker] = useState<'origin' | 'destination' | null>(null);
+    const [routeQuery, setRouteQuery] = useState('');
     const arriveSoc: number = p.arriveSoc ?? 20;
+
+    useEffect(() => {
+        if (p.originId) setOriginId(p.originId);
+        if (p.destinationId) setDestinationId(p.destinationId);
+    }, [p.originId, p.destinationId]);
 
     const baseVehicle: Vehicle =
         vehicles.find((v) => v.id === p.vehId) ??
@@ -262,6 +276,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     };
 
     const triggerBorder = (open: boolean) => (open ? VIOLET : 'transparent');
+    const glassInner = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.52)';
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -319,23 +334,35 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                 </Marker>
             </MapView>
 
-            {/* 2. Floating top bar */}
+            {/* 2. Floating glass top bar */}
             <View style={[styles.topBar, { top: insets.top + 8 }]} pointerEvents="box-none">
-                <Pressable accessibilityRole="button" accessibilityLabel="Back to planner" onPress={() => navigation.goBack()} style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <GlassButton label="Back to planner" size={44} onPress={() => navigation.goBack()}>
                     <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
+                </GlassButton>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Change start or destination"
+                    onPress={() => {
+                        tap();
+                        setRoutePicker('destination');
+                    }}
+                    style={{ flex: 1 }}
+                >
+                    <Glass radius={22} interactive style={styles.titlePill}>
+                        <ThemedText style={[styles.titleText, { color: colors.text }]} numberOfLines={1}>
+                            {origin.label} → {destination.label} • {route.tag}
+                        </ThemedText>
+                        <ChevronDown size={15} color={colors.textMuted} />
+                    </Glass>
                 </Pressable>
-                <View style={[styles.titlePill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <ThemedText style={[styles.titleText, { color: colors.text }]} numberOfLines={1}>
-                        {origin.label} → {destination.label} • {route.tag}
-                    </ThemedText>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Fit route on map" onPress={() => fit(route.coordinates)} style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <GlassButton label="Fit route on map" size={44} onPress={() => fit(route.coordinates)}>
                     <RotateCcw size={16} color={colors.text} />
-                </Pressable>
+                </GlassButton>
             </View>
 
             {/* 3. Draggable bottom sheet */}
-            <Animated.View style={[styles.sheet, { height: sheetH, backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: Math.max(insets.bottom, 12) }]}>
+            <Animated.View style={[styles.sheet, { height: sheetH }]}>
+                <Glass radius={32} style={[styles.sheetGlass, { paddingBottom: Math.max(insets.bottom, 12) }]}>
                 <View {...pan.panHandlers} style={styles.headerWrap}>
                     <Pressable accessibilityRole="button" accessibilityLabel="Expand or collapse trip details" onPress={toggleSheet} style={styles.handleTouch}>
                         <View style={[styles.handle, { backgroundColor: 'rgba(60,60,67,0.3)' }]} />
@@ -357,12 +384,12 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                 accessibilityLabel={saved ? 'Trip saved' : 'Save trip'}
                                 onPress={save}
                                 disabled={saving}
-                                style={[styles.saveBtn, saved ? { backgroundColor: SOFT, borderColor: SOFT } : { backgroundColor: colors.background, borderColor: 'transparent' }]}
+                                style={[styles.saveBtn, saved ? { backgroundColor: SOFT, borderColor: SOFT } : { backgroundColor: glassInner, borderColor: 'transparent' }]}
                             >
                                 {saving ? <ActivityIndicator size="small" color={colors.text} /> : saved ? <BookmarkCheck size={14} color={INK} /> : <Bookmark size={14} color={colors.text} />}
                                 <ThemedText style={[styles.saveText, { color: saved ? INK : colors.text }]}>{saving ? 'Saving…' : saved ? 'Saved' : 'Save Trip'}</ThemedText>
                             </Pressable>
-                            <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse' : 'Expand'} onPress={toggleSheet} style={[styles.chevBtn, { backgroundColor: colors.background }]}>
+                            <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Collapse' : 'Expand'} onPress={toggleSheet} style={[styles.chevBtn, { backgroundColor: glassInner }]}>
                                 {expanded ? <ChevronDown size={18} color={colors.text} /> : <ChevronUp size={18} color={colors.text} />}
                             </Pressable>
                         </View>
@@ -401,7 +428,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                 tap();
                                 setShowRouteOptions((v) => !v);
                             }}
-                            style={[styles.trigger, { backgroundColor: colors.background, borderColor: triggerBorder(showRouteOptions) }]}
+                            style={[styles.trigger, { backgroundColor: glassInner, borderColor: triggerBorder(showRouteOptions) }]}
                         >
                             <View style={styles.triggerLeft}>
                                 <RouteIcon size={14} color={colors.violet} />
@@ -426,7 +453,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                             accessibilityRole="button"
                                             accessibilityLabel={`${r.tag}, ${r.name}, ${r.distanceKm} kilometres`}
                                             onPress={() => selectRoute(r.id)}
-                                            style={[styles.routeCard, { backgroundColor: sel ? 'rgba(0,122,255,0.1)' : colors.background, borderColor: sel ? colors.primary : 'transparent' }]}
+                                            style={[styles.routeCard, { backgroundColor: sel ? 'rgba(0,122,255,0.14)' : glassInner, borderColor: sel ? colors.primary : 'transparent' }]}
                                         >
                                             <View style={styles.routeTop}>
                                                 <View style={[styles.routeTag, { backgroundColor: sel ? 'rgba(0,122,255,0.18)' : 'rgba(118,118,128,0.16)' }]}>
@@ -449,7 +476,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                     </View>
 
                     {/* KPI strip */}
-                    <View style={[styles.kpiStrip, { backgroundColor: colors.background }]}>
+                    <View style={[styles.kpiStrip, { backgroundColor: glassInner }]}>
                         {[
                             ['Distance', `${plan.totalDistanceKm} km`, colors.text],
                             ['Stops', `${stops.length}`, colors.text],
@@ -473,7 +500,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                     tap();
                                     setShowChargers((v) => !v);
                                 }}
-                                style={[styles.trigger, { backgroundColor: colors.background, borderColor: triggerBorder(showChargers) }]}
+                                style={[styles.trigger, { backgroundColor: glassInner, borderColor: triggerBorder(showChargers) }]}
                             >
                                 <View style={styles.triggerLeft}>
                                     <Zap size={14} color={colors.violet} />
@@ -503,7 +530,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                         const added = extraStops.includes(rec.station.id);
                                         const inPlan = isAuto || added;
                                         return (
-                                            <View key={`rec-${rec.station.id}`} style={[styles.rec, { backgroundColor: inPlan ? 'rgba(0,122,255,0.1)' : colors.background, borderColor: inPlan ? 'rgba(0,122,255,0.35)' : 'transparent' }]}>
+                                            <View key={`rec-${rec.station.id}`} style={[styles.rec, { backgroundColor: inPlan ? 'rgba(0,122,255,0.14)' : glassInner, borderColor: inPlan ? 'rgba(0,122,255,0.35)' : 'transparent' }]}>
                                                 <Pressable
                                                     accessibilityRole="button"
                                                     onPress={() => navigation.navigate('StationDetails', { stationId: rec.station.id, stationSnapshot: rec.station })}
@@ -605,9 +632,129 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                     <PulseButton variant="violet" title="Start navigation" icon={<Navigation size={17} color="#FFFFFF" fill="#FFFFFF" />} onPress={startNavigation} style={{ marginTop: 24 }} />
                     <View style={{ height: 24 }} />
                 </ScrollView>
+                </Glass>
             </Animated.View>
 
             <MapFilterSheet visible={showFilters} criteria={filters} onClose={() => setShowFilters(false)} onApply={(n) => { setFilters(n); setShowFilters(false); }} />
+
+            <Modal visible={routePicker !== null} transparent animationType="slide" onRequestClose={() => { setRoutePicker(null); setRouteQuery(''); }}>
+                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
+                    <Glass radius={28} style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+                        <View style={styles.modalHead}>
+                            <ThemedText style={[styles.modalTitle, { color: colors.text }]}>Change route</ThemedText>
+                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => { setRoutePicker(null); setRouteQuery(''); }} hitSlop={10}>
+                                <X size={20} color={colors.textMuted} />
+                            </Pressable>
+                        </View>
+
+                        <View style={styles.modalTabs}>
+                            <Pressable
+                                accessibilityRole="button"
+                                onPress={() => { tap(); setRoutePicker('origin'); setRouteQuery(''); }}
+                                style={[
+                                    styles.modalTab,
+                                    { backgroundColor: routePicker === 'origin' ? VIOLET : glassInner },
+                                ]}
+                            >
+                                <ThemedText style={[styles.modalTabLbl, { color: routePicker === 'origin' ? 'rgba(255,255,255,0.78)' : colors.textMuted }]}>FROM</ThemedText>
+                                <ThemedText style={[styles.modalTabVal, { color: routePicker === 'origin' ? '#FFFFFF' : colors.text }]} numberOfLines={1}>{origin.label}</ThemedText>
+                            </Pressable>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Swap start and destination"
+                                onPress={() => {
+                                    tap(Haptics.ImpactFeedbackStyle.Medium);
+                                    setOriginId(destinationId);
+                                    setDestinationId(originId);
+                                }}
+                                style={[styles.swapBtn, { backgroundColor: glassInner }]}
+                            >
+                                <ArrowLeftRight size={16} color={colors.text} />
+                            </Pressable>
+                            <Pressable
+                                accessibilityRole="button"
+                                onPress={() => { tap(); setRoutePicker('destination'); setRouteQuery(''); }}
+                                style={[
+                                    styles.modalTab,
+                                    { backgroundColor: routePicker === 'destination' ? VIOLET : glassInner },
+                                ]}
+                            >
+                                <ThemedText style={[styles.modalTabLbl, { color: routePicker === 'destination' ? 'rgba(255,255,255,0.78)' : colors.textMuted }]}>TO</ThemedText>
+                                <ThemedText style={[styles.modalTabVal, { color: routePicker === 'destination' ? '#FFFFFF' : colors.text }]} numberOfLines={1}>{destination.label}</ThemedText>
+                            </Pressable>
+                        </View>
+
+                        <View style={[styles.modalSearchWrap, { backgroundColor: glassInner, borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' }]}>
+                            <Search size={16} color={colors.textMuted} />
+                            <TextInput
+                                value={routeQuery}
+                                onChangeText={setRouteQuery}
+                                placeholder={routePicker === 'origin' ? 'Type starting city…' : 'Type destination city…'}
+                                placeholderTextColor={colors.textSoft}
+                                autoCorrect={false}
+                                returnKeyType="search"
+                                style={[styles.modalSearchInput, { color: colors.text }]}
+                                accessibilityLabel={routePicker === 'origin' ? 'Search starting city' : 'Search destination city'}
+                            />
+                            {routeQuery.length > 0 ? (
+                                <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setRouteQuery('')} hitSlop={8}>
+                                    <X size={16} color={colors.textMuted} />
+                                </Pressable>
+                            ) : null}
+                        </View>
+
+                        <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                            {(() => {
+                                const q = routeQuery.trim().toLowerCase();
+                                const matches = q
+                                    ? TRIP_LOCATIONS.filter((l) => `${l.label} ${l.subtitle ?? ''}`.toLowerCase().includes(q))
+                                    : TRIP_LOCATIONS;
+                                if (matches.length === 0) {
+                                    return (
+                                        <ThemedText style={[styles.modalEmpty, { color: colors.textMuted }]}>
+                                            No matching cities for “{routeQuery.trim()}”
+                                        </ThemedText>
+                                    );
+                                }
+                                return matches.map((loc) => {
+                                    const activeId = routePicker === 'origin' ? originId : destinationId;
+                                    const selected = loc.id === activeId;
+                                    return (
+                                        <Pressable
+                                            key={loc.id}
+                                            accessibilityRole="button"
+                                            onPress={() => {
+                                                tap();
+                                                if (routePicker === 'origin') {
+                                                    if (loc.id === destinationId) setDestinationId(originId);
+                                                    setOriginId(loc.id);
+                                                } else {
+                                                    if (loc.id === originId) setOriginId(destinationId);
+                                                    setDestinationId(loc.id);
+                                                }
+                                                setRoutePicker(null);
+                                                setRouteQuery('');
+                                            }}
+                                            style={({ pressed }) => [
+                                                styles.locRow,
+                                                { borderTopColor: colors.border, opacity: pressed ? 0.65 : 1 },
+                                            ]}
+                                        >
+                                            <View style={{ flex: 1 }}>
+                                                <ThemedText style={[styles.locTitle, { color: selected ? VIOLET : colors.text }]}>{loc.label}</ThemedText>
+                                                {loc.subtitle ? (
+                                                    <ThemedText style={[styles.locSub, { color: colors.textMuted }]} numberOfLines={1}>{loc.subtitle}</ThemedText>
+                                                ) : null}
+                                            </View>
+                                            {selected ? <Check size={18} color={VIOLET} strokeWidth={2.5} /> : null}
+                                        </Pressable>
+                                    );
+                                });
+                            })()}
+                        </ScrollView>
+                    </Glass>
+                </KeyboardAvoidingView>
+            </Modal>
         </View>
     );
 }
@@ -618,9 +765,10 @@ const styles = StyleSheet.create({
     pinText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 11, color: '#FFFFFF' },
     topBar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
     iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
-    titlePill: { flex: 1, height: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 16, justifyContent: 'center' },
-    titleText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 14 },
+    titlePill: { height: 44, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+    titleText: { flex: 1, fontFamily: FONT_FAMILIES.extraBold, fontSize: 14 },
     sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 16, shadowOffset: { width: 0, height: -4 } },
+    sheetGlass: { flex: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
     headerWrap: { paddingHorizontal: 16, paddingBottom: 8 },
     handleTouch: { alignItems: 'center', paddingTop: 8, paddingBottom: 8 },
     handle: { width: 42, height: 5, borderRadius: 3 },
@@ -689,4 +837,19 @@ const styles = StyleSheet.create({
     stopBadge: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 11.5 },
     stopDur: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 11.5 },
     navHint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, textAlign: 'center', marginTop: 8 },
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+    modalSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: 18 },
+    modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+    modalTitle: { fontSize: 19, fontWeight: '800' },
+    modalTabs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+    modalTab: { flex: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
+    modalTabLbl: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6 },
+    modalTabVal: { fontSize: 14.5, fontWeight: '700', marginTop: 2 },
+    swapBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+    modalSearchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, marginBottom: 10 },
+    modalSearchInput: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15, paddingVertical: 0 },
+    modalEmpty: { fontSize: 14, fontWeight: '500', textAlign: 'center', paddingVertical: 24 },
+    locRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth },
+    locTitle: { fontSize: 15.5, fontWeight: '700' },
+    locSub: { fontSize: 12.5, fontWeight: '500', marginTop: 1 },
 });

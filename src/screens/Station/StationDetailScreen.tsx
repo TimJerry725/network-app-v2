@@ -261,6 +261,12 @@ export default function StationDetailScreen({ route, navigation }: any) {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 120, paddingHorizontal: 16 }} showsVerticalScrollIndicator={false}>
                 <View style={styles.topRow}>
                     <GlassButton label="Back" size={44} onPress={() => navigation.goBack()}>
@@ -286,18 +292,18 @@ export default function StationDetailScreen({ route, navigation }: any) {
                 <ThemedText style={[styles.title, { color: colors.text }]}>{station.name}</ThemedText>
                 <ThemedText style={[styles.address, { color: colors.textMuted }]} numberOfLines={2}>{station.address}</ThemedText>
                 <View style={styles.facts}>
-                    <View style={[styles.fact, { backgroundColor: colors.surface }]}>
+                    <Glass radius={14} style={styles.fact}>
                         <Navigation size={14} color={colors.primary} />
                         <ThemedText style={[styles.factText, { color: colors.text }]}>{station.distanceKm} km · {station.etaMinutes} min</ThemedText>
-                    </View>
-                    <View style={[styles.fact, { backgroundColor: colors.surface }]}>
+                    </Glass>
+                    <Glass radius={14} style={styles.fact}>
                         <Clock size={14} color={colors.primary} />
                         <ThemedText style={[styles.factText, { color: colors.text }]}>{hours}</ThemedText>
-                    </View>
-                    <View style={[styles.fact, { backgroundColor: colors.surface }]}>
+                    </Glass>
+                    <Glass radius={14} style={styles.fact}>
                         <Lock size={14} color={colors.primary} />
                         <ThemedText style={[styles.factText, { color: colors.text }]}>{station.accessType ?? 'Public'}</ThemedText>
-                    </View>
+                    </Glass>
                 </View>
                 <ThemedText style={[styles.fresh, { color: colors.textMuted }]}>
                     {isStatusFresh(age) ? 'Live status' : 'Status may be stale'} · updated {formatAgo(age)}
@@ -336,7 +342,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                     const secs = tracked[g.chargerId];
                     const tracking = !!secs && secs > 0;
                     return (
-                        <View key={g.chargerId} style={[styles.group, { backgroundColor: colors.surface }]}>
+                        <Glass key={g.chargerId} radius={24} style={styles.group}>
                             <View style={styles.groupHead}>
                                 <View style={{ flex: 1 }}>
                                     <ThemedText style={[styles.groupTitle, { color: colors.text }]}>Charger {g.chargerId}</ThemedText>
@@ -436,7 +442,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                     </React.Fragment>
                                 );
                             })}
-                        </View>
+                        </Glass>
                     );
                 })}
 
@@ -461,10 +467,12 @@ export default function StationDetailScreen({ route, navigation }: any) {
                         tap();
                         help();
                     }}
-                    style={({ pressed }) => [styles.bottomBtn, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth * 2, opacity: pressed ? 0.8 : 1 }]}
+                    style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.8 : 1 }]}
                 >
-                    <Headphones size={22} color={colors.text} />
-                    <ThemedText style={[styles.bottomText, { color: colors.text }]}>Help Support</ThemedText>
+                    <Glass radius={22} interactive style={styles.bottomBtn}>
+                        <Headphones size={22} color={colors.text} />
+                        <ThemedText style={[styles.bottomText, { color: colors.text }]}>Help Support</ThemedText>
+                    </Glass>
                 </Pressable>
                 <Pressable
                     accessibilityRole="button"
@@ -472,10 +480,12 @@ export default function StationDetailScreen({ route, navigation }: any) {
                         tap();
                         directions();
                     }}
-                    style={({ pressed }) => [styles.bottomBtn, { backgroundColor: isDark ? '#FFFFFF' : '#000000', opacity: pressed ? 0.8 : 1 }]}
+                    style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.8 : 1 }]}
                 >
-                    <Navigation size={22} color={isDark ? '#000000' : '#FFFFFF'} />
-                    <ThemedText style={[styles.bottomText, { color: isDark ? '#000000' : '#FFFFFF' }]}>Get Direction</ThemedText>
+                    <Glass radius={22} interactive tint={isDark ? '#FFFFFF' : '#0B0B0F'} style={styles.bottomBtn}>
+                        <Navigation size={22} color={isDark ? '#000000' : '#FFFFFF'} />
+                        <ThemedText style={[styles.bottomText, { color: isDark ? '#000000' : '#FFFFFF' }]}>Get Direction</ThemedText>
+                    </Glass>
                 </Pressable>
             </Glass>
 

@@ -5,15 +5,16 @@ import * as Haptics from 'expo-haptics';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton } from '../../components/auth/AuthShell';
+import { Glass } from '../../components/glass/Glass';
 import { useVehicles } from '../../context/VehicleContext';
 
 const LENGTH = 4;
 export const DEMO_OTP = '1234'; // demo only: nothing is sent by SMS
 const RESEND_SECONDS = 30;
 
-/** Step 2: verify the 4-digit code sent to the phone (iOS circular passcode style). */
+/** Step 2: verify the 4-digit code sent to the phone (Liquid Glass style). */
 export default function OtpScreen({ navigation, route }: any) {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
     const { updateUser } = useVehicles();
     const phone: string = route.params?.phone ?? '';
 
@@ -52,6 +53,7 @@ export default function OtpScreen({ navigation, route }: any) {
     return (
         <AuthShell
             step={2}
+            eyebrow="VERIFICATION"
             title="Verify number"
             subtitle={`Enter the 4-digit code sent to ${masked}`}
             onBack={() => navigation.goBack()}
@@ -63,66 +65,73 @@ export default function OtpScreen({ navigation, route }: any) {
                 />
             }
         >
-            <Pressable accessibilityRole="button" accessibilityLabel="Enter code" onPress={() => inputRef.current?.focus()} style={styles.circles}>
-                {Array.from({ length: LENGTH }).map((_, i) => {
-                    const digit = code[i] ?? '';
-                    const active = i === code.length || (code.length === LENGTH && i === LENGTH - 1);
-                    return (
-                        <View
-                            key={i}
-                            style={[
-                                styles.circle,
-                                {
-                                    backgroundColor: colors.surface,
-                                    borderColor: error ? colors.error : active ? colors.primary : digit ? colors.border : colors.border,
-                                    borderWidth: active || error ? 2 : StyleSheet.hairlineWidth,
-                                },
-                            ]}
-                        >
-                            <ThemedText style={[styles.digit, { color: colors.text }]}>{digit}</ThemedText>
-                        </View>
-                    );
-                })}
-            </Pressable>
+            <Glass radius={26} style={styles.glassCard}>
+                <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>4-DIGIT CODE</ThemedText>
+                <Pressable accessibilityRole="button" accessibilityLabel="Enter code" onPress={() => inputRef.current?.focus()} style={styles.boxes}>
+                    {Array.from({ length: LENGTH }).map((_, i) => {
+                        const digit = code[i] ?? '';
+                        const active = i === code.length || (code.length === LENGTH && i === LENGTH - 1);
+                        return (
+                            <View
+                                key={i}
+                                style={[
+                                    styles.box,
+                                    {
+                                        backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.62)',
+                                        borderColor: error ? colors.error : active ? colors.primary : digit ? 'rgba(255,255,255,0.5)' : 'transparent',
+                                    },
+                                ]}
+                            >
+                                <ThemedText style={[styles.digit, { color: colors.text }]}>{digit}</ThemedText>
+                            </View>
+                        );
+                    })}
+                </Pressable>
 
-            <TextInput
-                ref={inputRef}
-                value={code}
-                onChangeText={(t) => {
-                    setCode(t.replace(/[^0-9]/g, '').slice(0, LENGTH));
-                    setError('');
-                }}
-                keyboardType="number-pad"
-                textContentType="oneTimeCode"
-                autoComplete="sms-otp"
-                maxLength={LENGTH}
-                autoFocus
-                style={styles.hidden}
-                accessibilityLabel="One-time code"
-            />
-            {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
+                <TextInput
+                    ref={inputRef}
+                    value={code}
+                    onChangeText={(t) => {
+                        setCode(t.replace(/[^0-9]/g, '').slice(0, LENGTH));
+                        setError('');
+                    }}
+                    keyboardType="number-pad"
+                    textContentType="oneTimeCode"
+                    autoComplete="sms-otp"
+                    maxLength={LENGTH}
+                    autoFocus
+                    style={styles.hidden}
+                    accessibilityLabel="One-time code"
+                />
+                {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
+            </Glass>
 
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
                 onPress={resend}
                 disabled={left > 0}
-                style={styles.resendWrap}
             >
-                <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textMuted : colors.primary }]}>
-                    {left > 0 ? `Resend code in ${left}s` : 'Resend code'}
-                </ThemedText>
+                <Glass radius={20} interactive style={styles.resendCard}>
+                    <ThemedText style={[styles.resendHint, { color: colors.textMuted }]}>Didn&apos;t receive the code?</ThemedText>
+                    <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textMuted : colors.primary }]}>
+                        {left > 0 ? `Resend in ${left}s` : 'Resend code'}
+                    </ThemedText>
+                </Glass>
             </Pressable>
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    circles: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 8 },
-    circle: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
-    digit: { fontWeight: '700', fontSize: 24 },
+    glassCard: { padding: 18 },
+    eyebrow: { fontSize: 11.5, fontWeight: '700', letterSpacing: 0.6, marginBottom: 12 },
+    boxes: { flexDirection: 'row', gap: 10 },
+    box: { flex: 1, height: 62, borderRadius: 18, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+    digit: { fontWeight: '800', fontSize: 24 },
     hidden: { position: 'absolute', opacity: 0, width: 1, height: 1 },
-    error: { fontWeight: '500', fontSize: 13, textAlign: 'center' },
-    resendWrap: { alignItems: 'center', paddingVertical: 8 },
-    resendVal: { fontSize: 15, fontWeight: '600' },
+    error: { fontWeight: '500', fontSize: 13, marginTop: 10 },
+    resendCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 14 },
+    resendHint: { fontSize: 13.5, fontWeight: '500' },
+    resendVal: { fontSize: 14.5, fontWeight: '700' },
 });

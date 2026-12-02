@@ -17,6 +17,8 @@ import { ChevronLeft, BatteryCharging, ChevronRight, MapPin, SlidersHorizontal, 
 import { Ccs2Icon } from '../../components/Ccs2Icon';
 import { ChademoIcon } from '../../components/ChademoIcon';
 import { CredButton } from '../../components/CredButton';
+import { Glass } from '../../components/glass/Glass';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Neo3DSelectTile } from '../../components/Neo3DSelectTile';
 import { ThemedText } from '../../components/ThemedText';
 import { Type2Icon } from '../../components/Type2Icon';
@@ -109,6 +111,12 @@ export default function FilterScreen() {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             {/* Header */}
             <View
                 style={[
@@ -300,15 +308,7 @@ export default function FilterScreen() {
                         </ThemedText>
                     </View>
 
-                    <View
-                        style={[
-                            styles.sliderCard,
-                            {
-                                backgroundColor: colors.surface,
-                                borderColor: colors.cardBorder,
-                            },
-                        ]}
-                    >
+                    <Glass radius={20} style={styles.sliderCard}>
                         <View style={styles.sliderWrap}>
                             <MultiSlider
                                 values={[filters.tariffRange[0], filters.tariffRange[1]]}
@@ -420,7 +420,7 @@ export default function FilterScreen() {
                                 </View>
                             </View>
                         </View>
-                    </View>
+                    </Glass>
                 </View>
             </ScrollView>
 
