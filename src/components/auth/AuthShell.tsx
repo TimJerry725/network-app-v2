@@ -8,12 +8,13 @@ import { AppLogo } from '../AppLogo';
 import { useAppTheme } from '../../hooks/useAppTheme';
 
 /**
- * Shared iOS-style frame for the sign-up flow: Sign in → Verify → My profile → Add vehicle.
+ * Native iOS-style frame for the sign-up flow: Sign in → Verify → My profile → Add vehicle.
+ * Features an iOS `< Back` nav bar, thin top progress line, centered hero header, and capsule CTA.
  */
 export function AuthShell({
     step,
     total = 4,
-    eyebrow,
+    eyebrow: _eyebrow,
     title,
     subtitle,
     onBack,
@@ -31,56 +32,39 @@ export function AuthShell({
 }) {
     const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
+    const pct = Math.max(0, Math.min(100, (step / total) * 100));
 
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: colors.background }]}>
+            {/* Thin iOS top progress hairline */}
+            <View style={[styles.progressTrack, { marginTop: insets.top, backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(60,60,67,0.1)' }]}>
+                <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: colors.primary }]} />
+            </View>
+
+            <View style={styles.navBar}>
+                {onBack ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={10} style={styles.iosBack}>
+                        <ChevronLeft size={22} color={colors.primary} strokeWidth={2.4} />
+                        <ThemedText style={[styles.iosBackText, { color: colors.primary }]}>Back</ThemedText>
+                    </Pressable>
+                ) : (
+                    <View style={styles.navSpacer} />
+                )}
+                <AppLogo width={88} height={19} solidColor={isDark ? '#FFFFFF' : '#000000'} />
+                <View style={styles.navSpacer} />
+            </View>
+
             <ScrollView
-                contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 24 }}
+                contentContainerStyle={{ paddingTop: 12, paddingHorizontal: 20, paddingBottom: 28 }}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
-                <View style={styles.top}>
-                    {onBack ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={[styles.back, { backgroundColor: colors.surface }]}>
-                            <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                        </Pressable>
-                    ) : (
-                        <View style={styles.back} />
-                    )}
-                    <AppLogo width={98} height={21} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
-                    <View style={[styles.stepPill, { backgroundColor: colors.surface }]}>
-                        <ThemedText style={[styles.stepPillText, { color: colors.text }]}>
-                            {step}/{total}
-                        </ThemedText>
-                    </View>
-                </View>
-
-                <View style={styles.dots} accessibilityLabel={`Step ${step} of ${total}`}>
-                    {Array.from({ length: total }).map((_, i) => {
-                        const done = i < step - 1;
-                        const active = i === step - 1;
-                        return (
-                            <View
-                                key={i}
-                                style={[
-                                    styles.dot,
-                                    {
-                                        backgroundColor: active ? colors.primary : done ? colors.success : isDark ? '#2C2C2E' : '#DFE2E7',
-                                        flex: active ? 2.2 : 1,
-                                    },
-                                ]}
-                            />
-                        );
-                    })}
-                </View>
-
                 <View style={styles.headerBlock}>
-                    {eyebrow ? <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>{eyebrow}</ThemedText> : null}
                     <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText>
                     {subtitle ? <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</ThemedText> : null}
                 </View>
 
-                <View style={{ marginTop: 16, gap: 10 }}>{children}</View>
+                <View style={{ marginTop: 28, gap: 16 }}>{children}</View>
             </ScrollView>
 
             <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16), backgroundColor: colors.background }]}>
@@ -90,7 +74,7 @@ export function AuthShell({
     );
 }
 
-/** Primary iOS CTA button (54px height, 16px radius). */
+/** Native iOS capsule CTA button (52px height, full pill radius). */
 export function IosAuthButton({
     title,
     onPress,
@@ -117,7 +101,7 @@ export function IosAuthButton({
                 styles.ctaBtn,
                 {
                     backgroundColor: colors.primary,
-                    opacity: disabled ? 0.42 : pressed ? 0.88 : 1,
+                    opacity: disabled ? 0.38 : pressed ? 0.85 : 1,
                 },
             ]}
         >
@@ -128,30 +112,27 @@ export function IosAuthButton({
 }
 
 export const authStyles = StyleSheet.create({
-    label: { fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 12 },
+    label: { fontSize: 13, fontWeight: '600', marginBottom: 6, marginTop: 12 },
     input: {
-        height: 54,
-        borderRadius: 16,
-        borderWidth: 1.5,
-        paddingHorizontal: 16,
-        fontWeight: '600',
+        height: 48,
+        paddingHorizontal: 12,
+        fontWeight: '500',
         fontSize: 17,
     },
 });
 
 const styles = StyleSheet.create({
     root: { flex: 1 },
-    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    back: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    stepPill: { height: 32, minWidth: 44, paddingHorizontal: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    stepPillText: { fontSize: 12, fontWeight: '800' },
-    dots: { flexDirection: 'row', gap: 6, marginTop: 14 },
-    dot: { height: 6, borderRadius: 3 },
-    headerBlock: { marginTop: 18, paddingHorizontal: 2 },
-    eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
-    title: { fontSize: 34, fontWeight: '800', lineHeight: 40, letterSpacing: -1.0, marginTop: 4 },
-    subtitle: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4 },
-    footer: { paddingHorizontal: 16, paddingTop: 10 },
-    ctaBtn: { height: 54, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-    ctaText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+    progressTrack: { height: 2.5, width: '100%' },
+    progressFill: { height: 2.5 },
+    navBar: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
+    iosBack: { flexDirection: 'row', alignItems: 'center', minWidth: 72, gap: 2 },
+    iosBackText: { fontSize: 17, fontWeight: '500' },
+    navSpacer: { minWidth: 72 },
+    headerBlock: { alignItems: 'center', paddingHorizontal: 12, marginTop: 8 },
+    title: { fontSize: 32, fontWeight: '800', lineHeight: 38, letterSpacing: -0.8, textAlign: 'center' },
+    subtitle: { fontSize: 15, fontWeight: '400', lineHeight: 21, marginTop: 6, textAlign: 'center' },
+    footer: { paddingHorizontal: 20, paddingTop: 10 },
+    ctaBtn: { height: 52, borderRadius: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    ctaText: { fontSize: 17, fontWeight: '600', color: '#FFFFFF' },
 });

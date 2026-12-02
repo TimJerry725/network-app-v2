@@ -4,9 +4,9 @@ import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
-import { AuthShell, IosAuthButton, authStyles } from '../../components/auth/AuthShell';
+import { AuthShell, IosAuthButton } from '../../components/auth/AuthShell';
 
-/** Step 1: sign in with a phone number (iOS 27 style). */
+/** Step 1: sign in with a phone number (iOS Inset Grouped style). */
 export default function LoginScreen({ navigation }: any) {
     const { colors } = useAppTheme();
     const [phone, setPhone] = useState('9876543210');
@@ -24,9 +24,8 @@ export default function LoginScreen({ navigation }: any) {
     return (
         <AuthShell
             step={1}
-            eyebrow="WELCOME TO IRIS"
             title="Sign in"
-            subtitle="Enter your mobile number to start charging."
+            subtitle="Enter your mobile number to continue."
             footer={
                 <IosAuthButton
                     title="Get OTP"
@@ -35,53 +34,49 @@ export default function LoginScreen({ navigation }: any) {
                 />
             }
         >
-            <View style={[styles.card, { backgroundColor: colors.surface }]}>
-                <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>PHONE NUMBER</ThemedText>
-                <View style={styles.row}>
-                    <View style={[styles.country, { backgroundColor: colors.background }]}>
-                        <ThemedText style={styles.flag}>🇮🇳</ThemedText>
-                        <ThemedText style={[styles.code, { color: colors.text }]}>+91</ThemedText>
-                    </View>
-                    <TextInput
-                        value={phone}
-                        onChangeText={(t) => {
-                            setPhone(t.replace(/[^0-9]/g, '').slice(0, 10));
-                            setError('');
-                        }}
-                        keyboardType="number-pad"
-                        autoComplete="tel"
-                        placeholder="98765 43210"
-                        placeholderTextColor={colors.textSoft}
-                        maxLength={10}
-                        style={[
-                            authStyles.input,
-                            styles.phone,
-                            {
-                                color: colors.text,
-                                backgroundColor: colors.background,
-                                borderColor: valid ? colors.primary : 'transparent',
-                            },
-                        ]}
-                        accessibilityLabel="Phone number"
-                    />
+            <View style={[styles.groupedRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={styles.countryWrap}>
+                    <ThemedText style={styles.flag}>🇮🇳</ThemedText>
+                    <ThemedText style={[styles.code, { color: colors.text }]}>+91</ThemedText>
                 </View>
-                {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
-                <ThemedText style={[styles.hint, { color: colors.textMuted }]}>
-                    By continuing you agree to the Terms and Privacy Policy.
-                </ThemedText>
+                <View style={[styles.vDivider, { backgroundColor: colors.border }]} />
+                <TextInput
+                    value={phone}
+                    onChangeText={(t) => {
+                        setPhone(t.replace(/[^0-9]/g, '').slice(0, 10));
+                        setError('');
+                    }}
+                    keyboardType="number-pad"
+                    autoComplete="tel"
+                    placeholder="98765 43210"
+                    placeholderTextColor={colors.textSoft}
+                    maxLength={10}
+                    style={[styles.phoneInput, { color: colors.text }]}
+                    accessibilityLabel="Phone number"
+                />
             </View>
+            {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
+            <ThemedText style={[styles.hint, { color: colors.textMuted }]}>
+                By continuing you agree to the Terms and Privacy Policy.
+            </ThemedText>
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    card: { borderRadius: 24, padding: 16 },
-    eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
-    row: { flexDirection: 'row', gap: 8, marginTop: 10 },
-    country: { height: 54, borderRadius: 16, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    groupedRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        height: 54,
+        borderRadius: 14,
+        borderWidth: StyleSheet.hairlineWidth,
+        paddingHorizontal: 14,
+    },
+    countryWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 12 },
     flag: { fontSize: 18 },
-    code: { fontWeight: '800', fontSize: 15 },
-    phone: { flex: 1, letterSpacing: 1 },
-    error: { fontWeight: '600', fontSize: 13, marginTop: 8 },
-    hint: { fontWeight: '500', fontSize: 12.5, marginTop: 12 },
+    code: { fontWeight: '600', fontSize: 16 },
+    vDivider: { width: StyleSheet.hairlineWidth, height: 24, marginRight: 12 },
+    phoneInput: { flex: 1, fontSize: 18, fontWeight: '500', letterSpacing: 1 },
+    error: { fontWeight: '500', fontSize: 13, textAlign: 'center' },
+    hint: { fontWeight: '400', fontSize: 12.5, textAlign: 'center', paddingHorizontal: 12 },
 });

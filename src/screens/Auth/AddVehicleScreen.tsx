@@ -47,26 +47,25 @@ function Dropdown({
     const { colors } = useAppTheme();
     return (
         <View style={{ zIndex: open ? 10 : 1 }}>
-            <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>{label}</ThemedText>
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 accessibilityState={{ expanded: open, disabled: !!disabled }}
                 disabled={disabled}
                 onPress={onToggle}
-                style={[
-                    styles.select,
-                    { backgroundColor: colors.background, borderColor: open ? colors.primary : 'transparent', opacity: disabled ? 0.5 : 1 },
-                ]}
+                style={[styles.groupedRow, { opacity: disabled ? 0.45 : 1 }]}
             >
-                <ThemedText style={[styles.selectText, { color: value ? colors.text : colors.textSoft }]} numberOfLines={1}>
-                    {value || placeholder}
-                </ThemedText>
-                <ChevronDown size={18} color={colors.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+                <ThemedText style={[styles.groupedLabel, { color: colors.text }]}>{label}</ThemedText>
+                <View style={styles.groupedRight}>
+                    <ThemedText style={[styles.groupedValue, { color: value ? colors.text : colors.textSoft }]} numberOfLines={1}>
+                        {value || placeholder}
+                    </ThemedText>
+                    <ChevronDown size={16} color={colors.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+                </View>
             </Pressable>
             {open ? (
-                <View style={[styles.menu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                <View style={[styles.menu, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                    <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                         {options.map((o, i) => {
                             const active = o === value;
                             return (
@@ -165,19 +164,18 @@ export default function AddVehicleScreen({ navigation }: any) {
     };
 
     const heroW = width - 48;
-    const heroH = 156;
+    const heroH = 148;
 
     return (
         <AuthShell
             step={4}
-            eyebrow="YOUR GARAGE"
             title="Add your car"
             subtitle="Pick your model so we only show compatible chargers."
             onBack={() => navigation.goBack()}
-            footer={<IosAuthButton title="Finish" icon={<Check size={18} color="#FFFFFF" strokeWidth={3} />} onPress={finish} disabled={!valid} />}
+            footer={<IosAuthButton title="Finish" onPress={finish} disabled={!valid} />}
         >
-            {/* Car preview card */}
-            <View style={[styles.card, styles.hero, { height: heroH, backgroundColor: model ? '#FFFFFF' : colors.surface }]}>
+            {/* Clean iOS car showcase */}
+            <View style={[styles.hero, { height: heroH, backgroundColor: model ? '#FFFFFF' : colors.surface, borderColor: colors.border }]}>
                 {model ? (
                     <>
                         <ThemedText style={[styles.ghost, { fontSize: Math.min(80, heroW / 4.2) }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -205,222 +203,224 @@ export default function AddVehicleScreen({ navigation }: any) {
                     </>
                 ) : (
                     <View style={styles.empty}>
-                        <View style={[styles.emptyIcon, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>
+                        <View style={[styles.emptyIcon, { backgroundColor: 'rgba(0,122,255,0.1)' }]}>
                             <Car size={22} color={colors.primary} />
                         </View>
                         <ThemedText style={[styles.emptyText, { color: colors.textMuted }]}>
-                            {make ? 'Now pick your model below' : 'Select your EV below'}
+                            {make ? 'Pick your model below' : 'Your EV preview appears here'}
                         </ThemedText>
                     </View>
                 )}
             </View>
 
             {model && cat ? (
-                <View style={styles.specs}>
+                <View style={[styles.grouped, styles.specsBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     {[
-                        ['BATTERY', `${cat.defaultBattery} kWh`],
-                        ['MAX DC', `${cat.defaultDcRate} kW`],
-                        ['RANGE', `${range} km`],
-                    ].map(([l, v]) => (
-                        <View key={l} style={[styles.spec, { backgroundColor: colors.surface }]}>
-                            <ThemedText style={[styles.specL, { color: colors.textMuted }]}>{l}</ThemedText>
+                        ['Battery', `${cat.defaultBattery} kWh`],
+                        ['Max DC', `${cat.defaultDcRate} kW`],
+                        ['Range', `${range} km`],
+                    ].map(([l, v], idx) => (
+                        <View key={l} style={[styles.specCell, idx > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border }]}>
                             <ThemedText style={[styles.specV, { color: colors.text }]}>{v}</ThemedText>
+                            <ThemedText style={[styles.specL, { color: colors.textMuted }]}>{l}</ThemedText>
                         </View>
                     ))}
                 </View>
             ) : null}
 
-            {/* Vehicle model card */}
-            <View style={[styles.card, { backgroundColor: colors.surface }]}>
-                <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>VEHICLE MODEL</ThemedText>
-                <Dropdown
-                    label="Manufacturer *"
-                    value={make}
-                    placeholder="Select manufacturer"
-                    options={MAKES}
-                    open={openMenu === 'make'}
-                    onToggle={() => setOpenMenu((m) => (m === 'make' ? null : 'make'))}
-                    onSelect={pickMake}
-                />
-                <Dropdown
-                    label="Model *"
-                    value={model}
-                    placeholder={make ? 'Select model' : 'Pick a manufacturer first'}
-                    options={models}
-                    disabled={!make}
-                    open={openMenu === 'model'}
-                    onToggle={() => setOpenMenu((m) => (m === 'model' ? null : 'model'))}
-                    onSelect={(m) => {
-                        tap();
-                        setModel(m);
-                        setOpenMenu(null);
-                    }}
-                />
+            {/* iOS Inset Grouped: Vehicle Model */}
+            <View>
+                <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>VEHICLE</ThemedText>
+                <View style={[styles.grouped, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <Dropdown
+                        label="Make"
+                        value={make}
+                        placeholder="Select"
+                        options={MAKES}
+                        open={openMenu === 'make'}
+                        onToggle={() => setOpenMenu((m) => (m === 'make' ? null : 'make'))}
+                        onSelect={pickMake}
+                    />
+                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                    <Dropdown
+                        label="Model"
+                        value={model}
+                        placeholder={make ? 'Select' : 'Choose make first'}
+                        options={models}
+                        disabled={!make}
+                        open={openMenu === 'model'}
+                        onToggle={() => setOpenMenu((m) => (m === 'model' ? null : 'model'))}
+                        onSelect={(m) => {
+                            tap();
+                            setModel(m);
+                            setOpenMenu(null);
+                        }}
+                    />
+                </View>
             </View>
 
-            {/* Range & Registration card */}
-            <View style={[styles.card, { backgroundColor: colors.surface }]}>
-                <View style={styles.rangeHead}>
-                    <View>
-                        <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>ESTIMATED RANGE</ThemedText>
+            {/* iOS Inset Grouped: Range */}
+            <View>
+                <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>ESTIMATED RANGE</ThemedText>
+                <View style={[styles.grouped, styles.rangeCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <View style={styles.rangeHead}>
                         <ThemedText style={[styles.rangeBig, { color: colors.text }]}>{range} km</ThemedText>
-                    </View>
-                    <View style={styles.stepperRow}>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Decrease range by 10 km"
-                            onPress={() => {
-                                tap();
-                                setRange((r) => Math.max(100, r - 10));
-                            }}
-                            style={[styles.stepBtn, { backgroundColor: colors.background }]}
-                        >
-                            <Minus size={16} color={colors.text} strokeWidth={2.5} />
-                        </Pressable>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Increase range by 10 km"
-                            onPress={() => {
-                                tap();
-                                setRange((r) => Math.min(700, r + 10));
-                            }}
-                            style={[styles.stepBtn, { backgroundColor: colors.primary }]}
-                        >
-                            <Plus size={16} color="#FFFFFF" strokeWidth={2.5} />
-                        </Pressable>
-                    </View>
-                </View>
-
-                <View style={[styles.rangeTrack, { backgroundColor: colors.background }]}>
-                    <View style={[styles.rangeFill, { backgroundColor: colors.primary, width: `${Math.max(4, Math.min(100, ((range - 100) / 600) * 100))}%` }]} />
-                </View>
-
-                <View style={styles.presetRow}>
-                    {RANGE_PRESETS.map((p) => {
-                        const active = range === p;
-                        return (
+                        <View style={styles.stepperRow}>
                             <Pressable
-                                key={p}
                                 accessibilityRole="button"
-                                accessibilityState={{ selected: active }}
+                                accessibilityLabel="Decrease range by 10 km"
                                 onPress={() => {
                                     tap();
-                                    setRange(p);
+                                    setRange((r) => Math.max(100, r - 10));
                                 }}
-                                style={[
-                                    styles.presetChip,
-                                    { backgroundColor: active ? colors.primary : colors.background },
-                                ]}
+                                style={[styles.stepBtn, { backgroundColor: colors.background }]}
                             >
-                                <ThemedText style={[styles.presetText, { color: active ? '#FFFFFF' : colors.textMuted }]}>
-                                    {p}
-                                </ThemedText>
+                                <Minus size={15} color={colors.text} strokeWidth={2.5} />
                             </Pressable>
-                        );
-                    })}
-                </View>
-
-                <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>Registration number *</ThemedText>
-                {temp ? (
-                    <TextInput
-                        value={tempReg}
-                        onChangeText={(t) => setTempReg(t.toUpperCase())}
-                        placeholder="Enter registration number"
-                        placeholderTextColor={colors.textSoft}
-                        autoCapitalize="characters"
-                        style={[authStyles.input, { color: colors.text, backgroundColor: colors.background, borderColor: tempReg.length >= 4 ? colors.primary : 'transparent' }]}
-                        accessibilityLabel="Temporary registration number"
-                    />
-                ) : (
-                    <View style={[styles.plate, { backgroundColor: colors.background, borderColor: 'transparent' }]}>
-                        <View style={styles.plateStripe}>
-                            <ThemedText style={styles.plateStripeText}>IND</ThemedText>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Increase range by 10 km"
+                                onPress={() => {
+                                    tap();
+                                    setRange((r) => Math.min(700, r + 10));
+                                }}
+                                style={[styles.stepBtn, { backgroundColor: colors.primary }]}
+                            >
+                                <Plus size={15} color="#FFFFFF" strokeWidth={2.5} />
+                            </Pressable>
                         </View>
-                        {PARTS.map((p, i) => (
-                            <TextInput
-                                key={p.key}
-                                ref={(r) => {
-                                    refs.current[i] = r;
-                                }}
-                                value={parts[p.key]}
-                                onChangeText={(t) => setPart(i, t)}
-                                onKeyPress={({ nativeEvent }) => {
-                                    if (nativeEvent.key === 'Backspace' && parts[p.key].length === 0 && i > 0) refs.current[i - 1]?.focus();
-                                }}
-                                placeholder={p.placeholder}
-                                placeholderTextColor={colors.textSoft}
-                                autoCapitalize="characters"
-                                keyboardType={p.letters ? 'default' : 'number-pad'}
-                                maxLength={p.len}
-                                textAlign="center"
-                                style={[styles.plateInput, { flex: p.len === 4 ? 1.6 : 1, color: colors.text }]}
-                                accessibilityLabel={`Registration part ${i + 1}`}
-                            />
-                        ))}
                     </View>
-                )}
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: temp }} onPress={() => { tap(); setTemp((t) => !t); }} style={styles.tempRow}>
-                    <View style={[styles.box, { borderColor: colors.border, backgroundColor: temp ? colors.primary : 'transparent' }]}>
-                        {temp ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
+                    <View style={styles.presetRow}>
+                        {RANGE_PRESETS.map((p) => {
+                            const active = range === p;
+                            return (
+                                <Pressable
+                                    key={p}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected: active }}
+                                    onPress={() => {
+                                        tap();
+                                        setRange(p);
+                                    }}
+                                    style={[
+                                        styles.presetChip,
+                                        { backgroundColor: active ? colors.primary : colors.background },
+                                    ]}
+                                >
+                                    <ThemedText style={[styles.presetText, { color: active ? '#FFFFFF' : colors.textMuted }]}>
+                                        {p}
+                                    </ThemedText>
+                                </Pressable>
+                            );
+                        })}
                     </View>
-                    <ThemedText style={[styles.tempText, { color: colors.textMuted }]}>Temporary or Bharat (BH) registration</ThemedText>
-                </Pressable>
+                </View>
             </View>
 
-            {/* Default car card */}
-            <Pressable accessibilityRole="switch" accessibilityState={{ checked: isDefault }} onPress={() => { tap(); setIsDefault((d) => !d); }} style={[styles.card, styles.defaultRow, { backgroundColor: colors.surface }]}>
-                <View style={{ flex: 1 }}>
-                    <ThemedText style={[styles.defaultText, { color: colors.text }]}>Make this my default car</ThemedText>
-                    <ThemedText style={[styles.defaultSub, { color: colors.textMuted }]}>Used to match chargers and plan trips</ThemedText>
+            {/* iOS Inset Grouped: Registration & Default */}
+            <View>
+                <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>REGISTRATION</ThemedText>
+                <View style={[styles.grouped, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <View style={{ padding: 12 }}>
+                        {temp ? (
+                            <TextInput
+                                value={tempReg}
+                                onChangeText={(t) => setTempReg(t.toUpperCase())}
+                                placeholder="Enter registration number"
+                                placeholderTextColor={colors.textSoft}
+                                autoCapitalize="characters"
+                                style={[authStyles.input, { color: colors.text, backgroundColor: colors.background, borderRadius: 10 }]}
+                                accessibilityLabel="Temporary registration number"
+                            />
+                        ) : (
+                            <View style={[styles.plate, { backgroundColor: colors.background }]}>
+                                <View style={styles.plateStripe}>
+                                    <ThemedText style={styles.plateStripeText}>IND</ThemedText>
+                                </View>
+                                {PARTS.map((p, i) => (
+                                    <TextInput
+                                        key={p.key}
+                                        ref={(r) => {
+                                            refs.current[i] = r;
+                                        }}
+                                        value={parts[p.key]}
+                                        onChangeText={(t) => setPart(i, t)}
+                                        onKeyPress={({ nativeEvent }) => {
+                                            if (nativeEvent.key === 'Backspace' && parts[p.key].length === 0 && i > 0) refs.current[i - 1]?.focus();
+                                        }}
+                                        placeholder={p.placeholder}
+                                        placeholderTextColor={colors.textSoft}
+                                        autoCapitalize="characters"
+                                        keyboardType={p.letters ? 'default' : 'number-pad'}
+                                        maxLength={p.len}
+                                        textAlign="center"
+                                        style={[styles.plateInput, { flex: p.len === 4 ? 1.6 : 1, color: colors.text }]}
+                                        accessibilityLabel={`Registration part ${i + 1}`}
+                                    />
+                                ))}
+                            </View>
+                        )}
+                    </View>
+                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: temp }} onPress={() => { tap(); setTemp((t) => !t); }} style={styles.groupedRow}>
+                        <ThemedText style={[styles.tempText, { color: colors.text }]}>Temporary or BH plate</ThemedText>
+                        <View style={[styles.box, { borderColor: colors.border, backgroundColor: temp ? colors.primary : 'transparent' }]}>
+                            {temp ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
+                        </View>
+                    </Pressable>
+                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                    <Pressable accessibilityRole="switch" accessibilityState={{ checked: isDefault }} onPress={() => { tap(); setIsDefault((d) => !d); }} style={styles.groupedRow}>
+                        <View style={{ flex: 1 }}>
+                            <ThemedText style={[styles.defaultText, { color: colors.text }]}>Default vehicle</ThemedText>
+                        </View>
+                        <View style={[styles.toggle, { backgroundColor: isDefault ? colors.success : colors.surfaceMuted }]}>
+                            <View style={[styles.knob, { backgroundColor: '#FFFFFF', transform: [{ translateX: isDefault ? 20 : 0 }] }]} />
+                        </View>
+                    </Pressable>
                 </View>
-                <View style={[styles.toggle, { backgroundColor: isDefault ? colors.primary : colors.surfaceMuted }]}>
-                    <View style={[styles.knob, { backgroundColor: '#FFFFFF', transform: [{ translateX: isDefault ? 20 : 0 }] }]} />
-                </View>
-            </Pressable>
+            </View>
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    card: { borderRadius: 24, padding: 16 },
-    eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
-    hero: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', padding: 0 },
+    hero: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     ghost: { position: 'absolute', top: 10, left: 12, right: 12, textAlign: 'center', fontFamily: FONT_FAMILIES.extraBold, color: '#EFEAE2', letterSpacing: -3 },
-    heroLabel: { position: 'absolute', left: 16, bottom: 12 },
-    heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, color: '#6C6C70' },
-    heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, color: '#000000', letterSpacing: -0.4 },
-    empty: { alignItems: 'center', gap: 10 },
-    emptyIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-    emptyText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14 },
-    specs: { flexDirection: 'row', gap: 8 },
-    spec: { flex: 1, borderRadius: 20, padding: 12 },
-    specL: { fontFamily: FONT_FAMILIES.bold, fontSize: 11, letterSpacing: 0.4 },
-    specV: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, marginTop: 4 },
-    fieldLabel: { fontSize: 12.5, fontWeight: '700', marginTop: 12, marginBottom: 6 },
-    select: { height: 50, borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    selectText: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
-    menu: { marginTop: 6, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
-    option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46, paddingHorizontal: 14 },
-    optionText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
+    heroLabel: { position: 'absolute', left: 14, bottom: 10 },
+    heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5, color: '#6C6C70' },
+    heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 17, color: '#000000', letterSpacing: -0.4 },
+    empty: { alignItems: 'center', gap: 8 },
+    emptyIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+    emptyText: { fontFamily: FONT_FAMILIES.medium, fontSize: 14 },
+    grouped: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+    specsBar: { flexDirection: 'row' },
+    specCell: { flex: 1, alignItems: 'center', paddingVertical: 10 },
+    specL: { fontSize: 11.5, fontWeight: '500', marginTop: 1 },
+    specV: { fontSize: 15, fontWeight: '700' },
+    sectionHeader: { fontSize: 12, fontWeight: '600', letterSpacing: 0.4, marginBottom: 6, marginLeft: 14 },
+    groupedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 16, gap: 10 },
+    groupedLabel: { fontSize: 16, fontWeight: '500' },
+    groupedRight: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, justifyContent: 'flex-end' },
+    groupedValue: { fontSize: 16, fontWeight: '500', textAlign: 'right' },
+    divider: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+    menu: { marginHorizontal: 12, marginBottom: 10, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+    option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, paddingHorizontal: 14 },
+    optionText: { fontSize: 15, fontWeight: '500' },
+    rangeCard: { padding: 14 },
     rangeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    rangeBig: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 26, letterSpacing: -0.6, marginTop: 2 },
+    rangeBig: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
     stepperRow: { flexDirection: 'row', gap: 8 },
-    stepBtn: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-    rangeTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
-    rangeFill: { height: 8, borderRadius: 4 },
-    presetRow: { flexDirection: 'row', gap: 6, marginTop: 10 },
-    presetChip: { flex: 1, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    presetText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5 },
-    plate: { flexDirection: 'row', alignItems: 'center', height: 54, borderRadius: 16, borderWidth: 1.5, overflow: 'hidden' },
-    plateStripe: { width: 30, height: '100%', backgroundColor: '#1F3FBF', alignItems: 'center', justifyContent: 'center' },
+    stepBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+    presetRow: { flexDirection: 'row', gap: 6, marginTop: 12 },
+    presetChip: { flex: 1, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    presetText: { fontSize: 12.5, fontWeight: '600' },
+    plate: { flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: 10, overflow: 'hidden' },
+    plateStripe: { width: 28, height: '100%', backgroundColor: '#1F3FBF', alignItems: 'center', justifyContent: 'center' },
     plateStripeText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 9, color: '#FFFFFF', transform: [{ rotate: '-90deg' }], width: 40, textAlign: 'center' },
-    plateInput: { height: '100%', fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, letterSpacing: 1, paddingHorizontal: 2.0 },
-    tempRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, minHeight: 32 },
-    box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-    tempText: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, flex: 1 },
-    defaultRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    defaultText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
-    defaultSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 2 },
-    toggle: { width: 48, height: 28, borderRadius: 14, padding: 4, justifyContent: 'center' },
+    plateInput: { height: '100%', fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, letterSpacing: 1, paddingHorizontal: 2.0 },
+    tempText: { fontSize: 15, fontWeight: '500', flex: 1 },
+    box: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+    defaultText: { fontSize: 16, fontWeight: '500' },
+    toggle: { width: 50, height: 30, borderRadius: 15, padding: 4, justifyContent: 'center' },
     knob: { width: 22, height: 22, borderRadius: 11 },
 });

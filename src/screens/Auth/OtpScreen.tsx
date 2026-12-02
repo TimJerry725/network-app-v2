@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInputInstance, View } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
-import { LogIn } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton } from '../../components/auth/AuthShell';
@@ -12,7 +11,7 @@ const LENGTH = 4;
 export const DEMO_OTP = '1234'; // demo only: nothing is sent by SMS
 const RESEND_SECONDS = 30;
 
-/** Step 2: verify the 4-digit code sent to the phone (iOS 27 style). */
+/** Step 2: verify the 4-digit code sent to the phone (iOS circular passcode style). */
 export default function OtpScreen({ navigation, route }: any) {
     const { colors } = useAppTheme();
     const { updateUser } = useVehicles();
@@ -53,70 +52,65 @@ export default function OtpScreen({ navigation, route }: any) {
     return (
         <AuthShell
             step={2}
-            eyebrow="VERIFICATION"
             title="Verify number"
-            subtitle={`Enter the 4-digit code for ${masked}`}
+            subtitle={`Enter the 4-digit code sent to ${masked}`}
             onBack={() => navigation.goBack()}
             footer={
                 <IosAuthButton
                     title="Verify and sign in"
-                    icon={<LogIn size={18} color="#FFFFFF" strokeWidth={2.5} />}
                     onPress={verify}
                     disabled={code.length !== LENGTH}
                 />
             }
         >
-            <View style={[styles.card, { backgroundColor: colors.surface }]}>
-                <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>4-DIGIT CODE</ThemedText>
-                <Pressable accessibilityRole="button" accessibilityLabel="Enter code" onPress={() => inputRef.current?.focus()} style={styles.boxes}>
-                    {Array.from({ length: LENGTH }).map((_, i) => {
-                        const digit = code[i] ?? '';
-                        const active = i === code.length || (code.length === LENGTH && i === LENGTH - 1);
-                        return (
-                            <View
-                                key={i}
-                                style={[
-                                    styles.box,
-                                    {
-                                        backgroundColor: colors.background,
-                                        borderColor: error ? colors.error : active ? colors.primary : digit ? colors.text : 'transparent',
-                                    },
-                                ]}
-                            >
-                                <ThemedText style={[styles.digit, { color: colors.text }]}>{digit}</ThemedText>
-                            </View>
-                        );
-                    })}
-                </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Enter code" onPress={() => inputRef.current?.focus()} style={styles.circles}>
+                {Array.from({ length: LENGTH }).map((_, i) => {
+                    const digit = code[i] ?? '';
+                    const active = i === code.length || (code.length === LENGTH && i === LENGTH - 1);
+                    return (
+                        <View
+                            key={i}
+                            style={[
+                                styles.circle,
+                                {
+                                    backgroundColor: colors.surface,
+                                    borderColor: error ? colors.error : active ? colors.primary : digit ? colors.border : colors.border,
+                                    borderWidth: active || error ? 2 : StyleSheet.hairlineWidth,
+                                },
+                            ]}
+                        >
+                            <ThemedText style={[styles.digit, { color: colors.text }]}>{digit}</ThemedText>
+                        </View>
+                    );
+                })}
+            </Pressable>
 
-                <TextInput
-                    ref={inputRef}
-                    value={code}
-                    onChangeText={(t) => {
-                        setCode(t.replace(/[^0-9]/g, '').slice(0, LENGTH));
-                        setError('');
-                    }}
-                    keyboardType="number-pad"
-                    textContentType="oneTimeCode"
-                    autoComplete="sms-otp"
-                    maxLength={LENGTH}
-                    autoFocus
-                    style={styles.hidden}
-                    accessibilityLabel="One-time code"
-                />
-                {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
-            </View>
+            <TextInput
+                ref={inputRef}
+                value={code}
+                onChangeText={(t) => {
+                    setCode(t.replace(/[^0-9]/g, '').slice(0, LENGTH));
+                    setError('');
+                }}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                maxLength={LENGTH}
+                autoFocus
+                style={styles.hidden}
+                accessibilityLabel="One-time code"
+            />
+            {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
 
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
                 onPress={resend}
                 disabled={left > 0}
-                style={[styles.card, styles.resendRow, { backgroundColor: colors.surface }]}
+                style={styles.resendWrap}
             >
-                <ThemedText style={[styles.resendHint, { color: colors.textMuted }]}>Didn&apos;t receive the code?</ThemedText>
-                <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textSoft : colors.primary }]}>
-                    {left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
+                <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textMuted : colors.primary }]}>
+                    {left > 0 ? `Resend code in ${left}s` : 'Resend code'}
                 </ThemedText>
             </Pressable>
         </AuthShell>
@@ -124,14 +118,11 @@ export default function OtpScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-    card: { borderRadius: 24, padding: 16 },
-    eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
-    boxes: { flexDirection: 'row', gap: 10, marginTop: 12 },
-    box: { flex: 1, height: 62, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-    digit: { fontWeight: '800', fontSize: 26 },
+    circles: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 8 },
+    circle: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
+    digit: { fontWeight: '700', fontSize: 24 },
     hidden: { position: 'absolute', opacity: 0, width: 1, height: 1 },
-    error: { fontWeight: '600', fontSize: 13, marginTop: 12 },
-    resendRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    resendHint: { fontSize: 13.5, fontWeight: '500' },
-    resendVal: { fontSize: 14, fontWeight: '800' },
+    error: { fontWeight: '500', fontSize: 13, textAlign: 'center' },
+    resendWrap: { alignItems: 'center', paddingVertical: 8 },
+    resendVal: { fontSize: 15, fontWeight: '600' },
 });

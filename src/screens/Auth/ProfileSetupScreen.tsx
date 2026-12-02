@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
-import { ArrowRight, Check } from '../../components/sf/icons';
+import { Check } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
-import { AuthShell, IosAuthButton, authStyles } from '../../components/auth/AuthShell';
+import { AuthShell, IosAuthButton } from '../../components/auth/AuthShell';
 import { useVehicles } from '../../context/VehicleContext';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/** Step 3: my profile (name, mobile, email — iOS 27 style). */
+/** Step 3: my profile (iOS Inset Grouped list style). */
 export default function ProfileSetupScreen({ navigation, route }: any) {
     const { colors } = useAppTheme();
     const { updateUser } = useVehicles();
@@ -30,73 +30,71 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
         navigation.navigate('AddVehicle');
     };
 
-    const border = (ok: boolean, hasValue: boolean) => (touched && !ok ? colors.error : ok && hasValue ? colors.primary : 'transparent');
-
     return (
         <AuthShell
             step={3}
-            eyebrow="YOUR ACCOUNT"
             title="My profile"
             subtitle="Tell us who is driving. We use this for your receipts."
             onBack={() => navigation.goBack()}
             footer={
                 <IosAuthButton
                     title="Save & proceed"
-                    icon={<ArrowRight size={18} color="#FFFFFF" strokeWidth={2.5} />}
                     onPress={next}
                     disabled={!valid}
                 />
             }
         >
-            <View style={[styles.card, { backgroundColor: colors.surface }]}>
-                <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>DRIVER DETAILS</ThemedText>
-
-                <ThemedText style={[authStyles.label, { color: colors.text }]}>Name *</ThemedText>
-                <TextInput
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Enter your full name"
-                    placeholderTextColor={colors.textSoft}
-                    autoCapitalize="words"
-                    autoComplete="name"
-                    style={[authStyles.input, { color: colors.text, backgroundColor: colors.background, borderColor: border(nameOk, name.length > 0) }]}
-                    accessibilityLabel="Name"
-                />
-                {touched && !nameOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter your full name</ThemedText> : null}
-
-                <ThemedText style={[authStyles.label, { color: colors.text }]}>Email address *</ThemedText>
-                <TextInput
-                    value={email}
-                    onChangeText={setEmail}
-                    placeholder="you@example.com"
-                    placeholderTextColor={colors.textSoft}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoComplete="email"
-                    style={[authStyles.input, { color: colors.text, backgroundColor: colors.background, borderColor: border(emailOk, email.length > 0) }]}
-                    accessibilityLabel="Email address"
-                />
-                {touched && !emailOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter a valid email address</ThemedText> : null}
-            </View>
-
-            <View style={[styles.card, styles.verifiedRow, { backgroundColor: colors.surface }]}>
-                <View>
-                    <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>VERIFIED MOBILE</ThemedText>
-                    <ThemedText style={[styles.phone, { color: colors.text }]}>🇮🇳 +91 {phone.slice(0, 5)} {phone.slice(5)}</ThemedText>
+            <View style={[styles.grouped, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={styles.row}>
+                    <ThemedText style={[styles.rowLabel, { color: colors.text }]}>Name</ThemedText>
+                    <TextInput
+                        value={name}
+                        onChangeText={setName}
+                        placeholder="Full name"
+                        placeholderTextColor={colors.textSoft}
+                        autoCapitalize="words"
+                        autoComplete="name"
+                        style={[styles.rowInput, { color: colors.text }]}
+                        accessibilityLabel="Name"
+                    />
                 </View>
-                <View style={[styles.checkBadge, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
-                    <Check size={16} color={colors.success} strokeWidth={3} />
+                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                <View style={styles.row}>
+                    <ThemedText style={[styles.rowLabel, { color: colors.text }]}>Email</ThemedText>
+                    <TextInput
+                        value={email}
+                        onChangeText={setEmail}
+                        placeholder="you@example.com"
+                        placeholderTextColor={colors.textSoft}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoComplete="email"
+                        style={[styles.rowInput, { color: colors.text }]}
+                        accessibilityLabel="Email address"
+                    />
+                </View>
+                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                <View style={styles.row}>
+                    <ThemedText style={[styles.rowLabel, { color: colors.text }]}>Mobile</ThemedText>
+                    <ThemedText style={[styles.rowValue, { color: colors.textMuted }]}>+91 {phone.slice(0, 5)} {phone.slice(5)}</ThemedText>
+                    <View style={[styles.verifiedBadge, { backgroundColor: 'rgba(52,199,89,0.14)' }]}>
+                        <Check size={13} color={colors.success} strokeWidth={3} />
+                    </View>
                 </View>
             </View>
+            {touched && !nameOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter your full name</ThemedText> : null}
+            {touched && !emailOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter a valid email address</ThemedText> : null}
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    card: { borderRadius: 24, padding: 16 },
-    eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
-    verifiedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    phone: { fontWeight: '800', fontSize: 16, marginTop: 4 },
-    checkBadge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    error: { fontWeight: '600', fontSize: 12.5, marginTop: 6 },
+    grouped: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+    row: { flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: 16 },
+    rowLabel: { width: 72, fontSize: 16, fontWeight: '500' },
+    rowInput: { flex: 1, fontSize: 16, fontWeight: '500', paddingVertical: 10 },
+    rowValue: { flex: 1, fontSize: 16, fontWeight: '500' },
+    divider: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+    verifiedBadge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    error: { fontWeight: '500', fontSize: 13, textAlign: 'center' },
 });
