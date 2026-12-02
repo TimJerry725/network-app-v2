@@ -1,19 +1,19 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { ChevronLeft } from '../sf/icons';
 import { ThemedText } from '../ThemedText';
 import { AppLogo } from '../AppLogo';
 import { useAppTheme } from '../../hooks/useAppTheme';
-import { FONT_FAMILIES } from '../../constants/Tokens';
 
 /**
- * Shared frame for the sign-up flow: Sign in → Verify → My profile → Add vehicle.
- * Logo and step dots on top, one title, the form, and the main action pinned at the bottom.
+ * Shared iOS-style frame for the sign-up flow: Sign in → Verify → My profile → Add vehicle.
  */
 export function AuthShell({
     step,
     total = 4,
+    eyebrow,
     title,
     subtitle,
     onBack,
@@ -22,6 +22,7 @@ export function AuthShell({
 }: {
     step: number;
     total?: number;
+    eyebrow?: string;
     title: string;
     subtitle?: string;
     onBack?: () => void;
@@ -34,66 +35,123 @@ export function AuthShell({
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: colors.background }]}>
             <ScrollView
-                contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: 20, paddingBottom: 24 }}
+                contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 24 }}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.top}>
                     {onBack ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={[styles.back, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={[styles.back, { backgroundColor: colors.surface }]}>
                             <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
                         </Pressable>
                     ) : (
                         <View style={styles.back} />
                     )}
-                    <AppLogo width={104} height={22} solidColor={isDark ? '#FFFFFF' : '#000000'} />
-                    <View style={styles.back} />
+                    <AppLogo width={98} height={21} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
+                    <View style={[styles.stepPill, { backgroundColor: colors.surface }]}>
+                        <ThemedText style={[styles.stepPillText, { color: colors.text }]}>
+                            {step}/{total}
+                        </ThemedText>
+                    </View>
                 </View>
 
                 <View style={styles.dots} accessibilityLabel={`Step ${step} of ${total}`}>
-                    {Array.from({ length: total }).map((_, i) => (
-                        <View
-                            key={i}
-                            style={[
-                                styles.dot,
-                                { backgroundColor: i < step ? colors.primary : isDark ? '#3A3A3C' : '#D1D1D6', flex: i === step - 1 ? 2.2 : 1 },
-                            ]}
-                        />
-                    ))}
+                    {Array.from({ length: total }).map((_, i) => {
+                        const done = i < step - 1;
+                        const active = i === step - 1;
+                        return (
+                            <View
+                                key={i}
+                                style={[
+                                    styles.dot,
+                                    {
+                                        backgroundColor: active ? colors.primary : done ? colors.success : isDark ? '#2C2C2E' : '#DFE2E7',
+                                        flex: active ? 2.2 : 1,
+                                    },
+                                ]}
+                            />
+                        );
+                    })}
                 </View>
 
-                <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText>
-                {subtitle ? <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</ThemedText> : null}
+                <View style={styles.headerBlock}>
+                    {eyebrow ? <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>{eyebrow}</ThemedText> : null}
+                    <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText>
+                    {subtitle ? <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</ThemedText> : null}
+                </View>
 
-                <View style={{ marginTop: 24 }}>{children}</View>
+                <View style={{ marginTop: 16, gap: 10 }}>{children}</View>
             </ScrollView>
 
-            <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 14), backgroundColor: colors.background, borderTopColor: colors.border }]}>
+            <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16), backgroundColor: colors.background }]}>
                 {footer}
             </View>
         </KeyboardAvoidingView>
     );
 }
 
+/** Primary iOS CTA button (54px height, 16px radius). */
+export function IosAuthButton({
+    title,
+    onPress,
+    disabled,
+    icon,
+}: {
+    title: string;
+    onPress: () => void;
+    disabled?: boolean;
+    icon?: React.ReactNode;
+}) {
+    const { colors } = useAppTheme();
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={title}
+            accessibilityState={{ disabled: !!disabled }}
+            disabled={disabled}
+            onPress={() => {
+                if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                onPress();
+            }}
+            style={({ pressed }) => [
+                styles.ctaBtn,
+                {
+                    backgroundColor: colors.primary,
+                    opacity: disabled ? 0.42 : pressed ? 0.88 : 1,
+                },
+            ]}
+        >
+            {icon}
+            <ThemedText style={styles.ctaText}>{title}</ThemedText>
+        </Pressable>
+    );
+}
+
 export const authStyles = StyleSheet.create({
-    label: { fontSize: 15, fontWeight: '600', marginBottom: 8, marginTop: 16 },
+    label: { fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 12 },
     input: {
-        height: 62,
-        borderRadius: 22,
-        borderWidth: 2,
-        paddingHorizontal: 20,
+        height: 54,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        paddingHorizontal: 16,
         fontWeight: '600',
-        fontSize: 20,
+        fontSize: 17,
     },
 });
 
 const styles = StyleSheet.create({
     root: { flex: 1 },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    back: { width: 44, height: 44, borderRadius: 14, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
-    dots: { flexDirection: 'row', gap: 8, marginTop: 16 },
+    back: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    stepPill: { height: 32, minWidth: 44, paddingHorizontal: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    stepPillText: { fontSize: 12, fontWeight: '800' },
+    dots: { flexDirection: 'row', gap: 6, marginTop: 14 },
     dot: { height: 6, borderRadius: 3 },
-    title: { fontSize: 42, fontWeight: '800', lineHeight: 48, letterSpacing: -1.4, marginTop: 24 },
-    subtitle: { fontSize: 18, fontWeight: '500', lineHeight: 25, marginTop: 8 },
-    footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+    headerBlock: { marginTop: 18, paddingHorizontal: 2 },
+    eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
+    title: { fontSize: 34, fontWeight: '800', lineHeight: 40, letterSpacing: -1.0, marginTop: 4 },
+    subtitle: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4 },
+    footer: { paddingHorizontal: 16, paddingTop: 10 },
+    ctaBtn: { height: 54, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+    ctaText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
 });
