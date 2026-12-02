@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Platform, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { BedDouble, Check, ChevronLeft, ChevronRight, Coffee, Plug, ShoppingBag, Sofa, Store, Utensils, Wifi, Bath, Zap } from './sf/icons';
@@ -7,6 +8,7 @@ import { ThemedText } from './ThemedText';
 import { Ccs2Icon } from './Ccs2Icon';
 import { Type2Icon } from './Type2Icon';
 import { ChademoIcon } from './ChademoIcon';
+import { Glass, GlassButton } from './glass/Glass';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { FONT_FAMILIES, RADIUS } from '../constants/Tokens';
 
@@ -334,31 +336,38 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
         setTempFilterCriteria((prev) => ({ ...prev, selectedBrands: isAllBrandsSelected ? [] : [...allBrandNames] }));
     };
 
+    const glassSurface = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.62)';
+    const glassBorder = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.85)';
+
     const bottomBar = (onClear: () => void) => (
-        <View style={[styles.filterBottomBar, { paddingBottom: Math.max(insets.bottom, 16), backgroundColor: colors.background, borderTopColor: colors.border }]}>
+        <View style={[styles.filterBottomBar, { paddingBottom: Math.max(insets.bottom, 16), backgroundColor: isDark ? 'rgba(13,20,38,0.72)' : 'rgba(242,246,255,0.75)', borderTopColor: glassBorder }]}>
             <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="Clear selection"
-                style={[styles.filterResetFull, { backgroundColor: colors.surface }]}
+                style={{ flex: 1 }}
                 activeOpacity={0.85}
                 onPress={() => {
                     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     onClear();
                 }}
             >
-                <ThemedText style={[styles.filterResetFullText, { color: colors.text }]}>Clear</ThemedText>
+                <Glass radius={26} interactive style={styles.filterResetFull}>
+                    <ThemedText style={[styles.filterResetFullText, { color: colors.text }]}>Clear</ThemedText>
+                </Glass>
             </TouchableOpacity>
             <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="Done"
-                style={styles.filterSaveFull}
+                style={{ flex: 1 }}
                 activeOpacity={0.85}
                 onPress={() => {
                     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
                     setFilterSheetView('main');
                 }}
             >
-                <ThemedText style={styles.filterSaveFullText}>Done</ThemedText>
+                <Glass radius={26} interactive tint={colors.primary} style={styles.filterSaveFull}>
+                    <ThemedText style={styles.filterSaveFullText}>Done</ThemedText>
+                </Glass>
             </TouchableOpacity>
         </View>
     );
@@ -383,30 +392,27 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                         },
                     ]}
                 >
+                    <LinearGradient
+                        colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={StyleSheet.absoluteFill}
+                    />
                         {filterSheetView === 'main' && (
                             <>
                                 {/* Page header: close, title, reset */}
                                 <View style={styles.filterSheetHeader}>
                                     <View style={styles.sheetHeaderLeft}>
-                                        <TouchableOpacity
-                                            accessibilityRole="button"
-                                            accessibilityLabel="Close filters"
-                                            style={[
-                                                styles.sheetBackCircleBtn,
-                                                {
-                                                    backgroundColor: colors.surface,
-                                                    borderColor: colors.border,
-                                                },
-                                            ]}
-                                            activeOpacity={0.8}
+                                        <GlassButton
+                                            label="Close filters"
+                                            size={42}
                                             onPress={() => {
-                                                if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                                                 onClose();
                                                 setFilterSheetView('main');
                                             }}
                                         >
                                             <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                                        </TouchableOpacity>
+                                        </GlassButton>
                                         <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
                                             Filter
                                         </ThemedText>
@@ -512,9 +518,9 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                               borderWidth: 2,
                                                           }
                                                         : {
-                                                              backgroundColor: colors.surface,
-                                                              borderColor: 'transparent',
-                                                              borderWidth: 2,
+                                                              backgroundColor: glassSurface,
+                                                              borderColor: glassBorder,
+                                                              borderWidth: 1.5,
                                                           },
                                                 ]}
                                                 onPress={() => {
@@ -588,20 +594,14 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
 
                                 {/* 3. Chargers Row (Tappable Tactile Card with Avatars) */}
                                 <TouchableOpacity
-                                    style={[
-                                        styles.filterNavCard,
-                                        {
-                                            backgroundColor: colors.surface,
-                                            borderColor: 'transparent',
-                                            marginTop: 8,
-                                        },
-                                    ]}
+                                    style={{ marginTop: 8 }}
                                     activeOpacity={0.82}
                                     onPress={() => {
                                         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                                         setFilterSheetView('brands');
                                     }}
                                 >
+                                    <Glass radius={20} interactive style={styles.filterNavCard}>
                                     <View style={{ flex: 1 }}>
                                         <ThemedText style={[styles.filterNavTitle, { color: colors.text }]}>Chargers</ThemedText>
                                         <ThemedText style={[styles.filterNavSubtitle, { color: colors.textMuted }]}>
@@ -639,24 +639,19 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                     <View style={[styles.navChevronCircle, { backgroundColor: isDark ? 'rgba(118,118,128,0.3)' : 'rgba(118,118,128,0.14)' }]}>
                                         <ChevronRight size={15} color={colors.text} strokeWidth={2.5} />
                                     </View>
+                                    </Glass>
                                 </TouchableOpacity>
 
                                 {/* Amenities Row (Tappable Tactile Card) */}
                                 <TouchableOpacity
-                                    style={[
-                                        styles.filterNavCard,
-                                        {
-                                            backgroundColor: colors.surface,
-                                            borderColor: 'transparent',
-                                            marginTop: 8,
-                                        },
-                                    ]}
+                                    style={{ marginTop: 8 }}
                                     activeOpacity={0.82}
                                     onPress={() => {
                                         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                                         setFilterSheetView('amenities');
                                     }}
                                 >
+                                    <Glass radius={20} interactive style={styles.filterNavCard}>
                                     <View style={{ flex: 1 }}>
                                         <ThemedText style={[styles.filterNavTitle, { color: colors.text }]}>Amenities</ThemedText>
                                         <ThemedText style={[styles.filterNavSubtitle, { color: colors.textMuted }]}>
@@ -678,6 +673,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                     <View style={[styles.navChevronCircle, { backgroundColor: isDark ? 'rgba(118,118,128,0.3)' : 'rgba(118,118,128,0.14)' }]}>
                                         <ChevronRight size={15} color={colors.text} strokeWidth={2.5} />
                                     </View>
+                                    </Glass>
                                 </TouchableOpacity>
 
                                 </ScrollView>
@@ -688,27 +684,29 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                         styles.filterBottomBar,
                                         {
                                             paddingBottom: Math.max(insets.bottom, 16),
-                                            backgroundColor: colors.background,
-                                            borderTopColor: colors.border,
+                                            backgroundColor: isDark ? 'rgba(13,20,38,0.72)' : 'rgba(242,246,255,0.75)',
+                                            borderTopColor: glassBorder,
                                         },
                                     ]}
                                 >
                                     <TouchableOpacity
                                         accessibilityRole="button"
                                         accessibilityLabel="Reset all filters"
-                                        style={[styles.filterResetFull, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                                        style={{ flex: 1 }}
                                         activeOpacity={0.85}
                                         onPress={() => {
                                             if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                                             setTempFilterCriteria({ ...DEFAULT_MAP_FILTERS });
                                         }}
                                     >
-                                        <ThemedText style={[styles.filterResetFullText, { color: colors.text }]}>Reset</ThemedText>
+                                        <Glass radius={26} interactive style={styles.filterResetFull}>
+                                            <ThemedText style={[styles.filterResetFullText, { color: colors.text }]}>Reset</ThemedText>
+                                        </Glass>
                                     </TouchableOpacity>
                                     <TouchableOpacity
                                         accessibilityRole="button"
                                         accessibilityLabel="Save filters"
-                                        style={styles.filterSaveFull}
+                                        style={{ flex: 1 }}
                                         activeOpacity={0.85}
                                         onPress={() => {
                                             if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -716,9 +714,11 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                             onClose();
                                         }}
                                     >
-                                        <ThemedText style={styles.filterSaveFullText}>
-                                            {countMapFilters(tempFilterCriteria) > 0 ? `Save · ${countMapFilters(tempFilterCriteria)} filters` : 'Save'}
-                                        </ThemedText>
+                                        <Glass radius={26} interactive tint={colors.primary} style={styles.filterSaveFull}>
+                                            <ThemedText style={styles.filterSaveFullText}>
+                                                {countMapFilters(tempFilterCriteria) > 0 ? `Save · ${countMapFilters(tempFilterCriteria)} filters` : 'Save'}
+                                            </ThemedText>
+                                        </Glass>
                                     </TouchableOpacity>
                                 </View>
                             </>
@@ -729,22 +729,9 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                             <>
                                 <View style={styles.filterSheetHeader}>
                                     <View style={styles.sheetHeaderLeft}>
-                                        <TouchableOpacity
-                                            style={[
-                                                styles.sheetBackCircleBtn,
-                                                {
-                                                    backgroundColor: colors.surface,
-                                                    borderColor: 'transparent',
-                                                },
-                                            ]}
-                                            activeOpacity={0.8}
-                                            onPress={() => {
-                                                if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                                setFilterSheetView('main');
-                                            }}
-                                        >
+                                        <GlassButton label="Back to filters" size={42} onPress={() => setFilterSheetView('main')}>
                                             <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                                        </TouchableOpacity>
+                                        </GlassButton>
                                         <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
                                             Select Amenities
                                         </ThemedText>
@@ -794,9 +781,9 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                               borderWidth: 2,
                                                           }
                                                         : {
-                                                              backgroundColor: colors.surface,
-                                                              borderColor: 'transparent',
-                                                              borderWidth: 2,
+                                                              backgroundColor: glassSurface,
+                                                              borderColor: glassBorder,
+                                                              borderWidth: 1.5,
                                                           },
                                                 ]}
                                                 onPress={() => {
@@ -853,22 +840,9 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                             <>
                                 <View style={styles.filterSheetHeader}>
                                     <View style={styles.sheetHeaderLeft}>
-                                        <TouchableOpacity
-                                            style={[
-                                                styles.sheetBackCircleBtn,
-                                                {
-                                                    backgroundColor: colors.surface,
-                                                    borderColor: 'transparent',
-                                                },
-                                            ]}
-                                            activeOpacity={0.8}
-                                            onPress={() => {
-                                                if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                                setFilterSheetView('main');
-                                            }}
-                                        >
+                                        <GlassButton label="Back to filters" size={42} onPress={() => setFilterSheetView('main')}>
                                             <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                                        </TouchableOpacity>
+                                        </GlassButton>
                                         <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
                                             Select Chargers
                                         </ThemedText>
@@ -907,8 +881,9 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                 style={[
                                                     styles.brandItemCard,
                                                     {
-                                                        backgroundColor: colors.surface,
-                                                        borderColor: 'transparent',
+                                                        backgroundColor: glassSurface,
+                                                        borderColor: glassBorder,
+                                                        borderWidth: 1,
                                                     },
                                                 ]}
                                                 activeOpacity={0.8}
@@ -1084,10 +1059,7 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     filterResetFull: {
-        flex: 1,
         height: 54,
-        borderRadius: 27,
-        borderWidth: 1.5,
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -1096,10 +1068,7 @@ const styles = StyleSheet.create({
         fontFamily: FONT_FAMILIES.extraBold,
     },
     filterSaveFull: {
-        flex: 2,
         height: 54,
-        borderRadius: 27,
-        backgroundColor: '#007AFF',
         alignItems: 'center',
         justifyContent: 'center',
     },

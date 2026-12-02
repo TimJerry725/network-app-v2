@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { TextInput } from '../../components/ThemedTextInput';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +14,7 @@ import { EV_CATALOG } from '../../constants/EvCatalog';
 import { Chip, Segmented } from '../../components/stack/StackKit';
 import { ScreenTitle } from '../../components/flat/FlatKit';
 import { PulseButton } from '../../components/pulse/PulseKit';
+import { Glass, GlassButton } from '../../components/glass/Glass';
 
 const CONNECTORS: ConnectorStandard[] = ['CCS2', 'Type 2', 'CHAdeMO', 'GB/T'];
 
@@ -23,7 +25,7 @@ function tap(s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light)
 function Field({ label, value, onChange, keyboard, upper }: { label: string; value: string; onChange: (t: string) => void; keyboard?: 'default' | 'phone-pad' | 'email-address' | 'decimal-pad' | 'number-pad'; upper?: boolean }) {
     const { colors } = useAppTheme();
     return (
-        <View style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Glass radius={16} style={styles.field}>
             <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>{label}</ThemedText>
             <TextInput
                 value={value}
@@ -34,12 +36,12 @@ function Field({ label, value, onChange, keyboard, upper }: { label: string; val
                 accessibilityLabel={label}
                 placeholderTextColor={colors.textSoft}
             />
-        </View>
+        </Glass>
     );
 }
 
 export default function EditProfileScreen() {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
     const insets = useSafeAreaInsets();
@@ -161,6 +163,12 @@ export default function EditProfileScreen() {
 
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.container, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+            />
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 6, paddingHorizontal: 16, paddingBottom: insets.bottom + 120 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <ScreenTitle title={tab === 'profile' ? 'Edit profile' : 'Your cars'} onBack={() => navigation.goBack()} />
                 <View style={{ height: 12 }} />
@@ -191,19 +199,23 @@ export default function EditProfileScreen() {
                         </ScrollView>
 
                         <View style={styles.pickRow}>
-                            <Pressable accessibilityRole="button" onPress={() => setPicker('make')} style={[styles.pick, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                                <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>Make</ThemedText>
-                                <View style={styles.pickVal}>
-                                    <ThemedText style={[styles.fieldInput, { color: colors.text }]} numberOfLines={1}>{make}</ThemedText>
-                                    <ChevronDown size={16} color={colors.textMuted} />
-                                </View>
+                            <Pressable accessibilityRole="button" onPress={() => setPicker('make')} style={{ flex: 1 }}>
+                                <Glass radius={16} interactive style={styles.pick}>
+                                    <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>Make</ThemedText>
+                                    <View style={styles.pickVal}>
+                                        <ThemedText style={[styles.fieldInput, { color: colors.text }]} numberOfLines={1}>{make}</ThemedText>
+                                        <ChevronDown size={16} color={colors.textMuted} />
+                                    </View>
+                                </Glass>
                             </Pressable>
-                            <Pressable accessibilityRole="button" onPress={() => setPicker('model')} style={[styles.pick, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                                <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>Model</ThemedText>
-                                <View style={styles.pickVal}>
-                                    <ThemedText style={[styles.fieldInput, { color: colors.text }]} numberOfLines={1}>{model}</ThemedText>
-                                    <ChevronDown size={16} color={colors.textMuted} />
-                                </View>
+                            <Pressable accessibilityRole="button" onPress={() => setPicker('model')} style={{ flex: 1 }}>
+                                <Glass radius={16} interactive style={styles.pick}>
+                                    <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>Model</ThemedText>
+                                    <View style={styles.pickVal}>
+                                        <ThemedText style={[styles.fieldInput, { color: colors.text }]} numberOfLines={1}>{model}</ThemedText>
+                                        <ChevronDown size={16} color={colors.textMuted} />
+                                    </View>
+                                </Glass>
                             </Pressable>
                         </View>
 
@@ -226,7 +238,7 @@ export default function EditProfileScreen() {
                             {CONNECTORS.map((c) => {
                                 const active = c === plug;
                                 return (
-                                    <Pressable key={c} accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={() => { tap(); setPlug(c); }} style={[styles.plug, active ? { backgroundColor: colors.lime, borderColor: colors.lime } : { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                                    <Pressable key={c} accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={() => { tap(); setPlug(c); }} style={[styles.plug, active ? { backgroundColor: colors.lime, borderColor: colors.lime } : { borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.85)', backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.58)' }]}>
                                         <ThemedText style={[styles.plugText, { color: active ? '#FFFFFF' : colors.text }]}>{c}</ThemedText>
                                     </Pressable>
                                 );
@@ -238,18 +250,23 @@ export default function EditProfileScreen() {
                 )}
             </ScrollView>
 
-            <View style={[styles.saveBar, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
-                <PulseButton title="Save changes" icon={<Check size={17} color="#FFFFFF" strokeWidth={3} />} onPress={save} />
+            <View style={[styles.saveBar, { paddingBottom: insets.bottom + 12, backgroundColor: isDark ? 'rgba(13,20,38,0.72)' : 'rgba(242,246,255,0.78)', borderTopColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.85)' }]}>
+                <Pressable accessibilityRole="button" onPress={save} style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
+                    <Glass radius={26} interactive tint={colors.primary} style={styles.saveGlassBtn}>
+                        <Check size={17} color="#FFFFFF" strokeWidth={3} />
+                        <ThemedText style={styles.saveGlassText}>Save changes</ThemedText>
+                    </Glass>
+                </Pressable>
             </View>
 
             <Modal visible={picker !== null} transparent animationType="slide" onRequestClose={() => setPicker(null)}>
                 <View style={styles.overlay}>
-                    <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16 }]}>
+                    <Glass radius={30} style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
                         <View style={styles.sheetHead}>
                             <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>{picker === 'make' ? 'Pick a make' : `Pick a ${make} model`}</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setPicker(null)} hitSlop={10}>
-                                <X size={20} color={colors.text} />
-                            </Pressable>
+                            <GlassButton label="Close" size={36} onPress={() => setPicker(null)}>
+                                <X size={18} color={colors.text} />
+                            </GlassButton>
                         </View>
                         <ScrollView style={{ maxHeight: 420 }}>
                             <View style={styles.grid}>
@@ -261,7 +278,7 @@ export default function EditProfileScreen() {
                                             accessibilityRole="radio"
                                             accessibilityState={{ checked: active }}
                                             onPress={() => (picker === 'make' ? pickMake(m) : (tap(), setModel(m), setPicker(null)))}
-                                            style={[styles.gridItem, active ? { backgroundColor: colors.lime, borderColor: colors.lime } : { borderColor: colors.border, backgroundColor: colors.background }]}
+                                            style={[styles.gridItem, active ? { backgroundColor: colors.lime, borderColor: colors.lime } : { borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.85)', backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.58)' }]}
                                         >
                                             <ThemedText style={[styles.gridText, { color: active ? '#FFFFFF' : colors.text }]}>{m}</ThemedText>
                                         </Pressable>
@@ -270,7 +287,7 @@ export default function EditProfileScreen() {
                             </View>
                         </ScrollView>
                         {picker === 'make' ? <ThemedText style={[styles.fieldLabel, { color: colors.textMuted, marginTop: 8 }]}>Battery, range and DC speed fill in automatically.</ThemedText> : null}
-                    </View>
+                    </Glass>
                 </View>
             </Modal>
         </KeyboardAvoidingView>
@@ -300,8 +317,10 @@ const styles = StyleSheet.create({
     plug: { height: 42, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, justifyContent: 'center' },
     plugText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
     saveBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+    saveGlassBtn: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    saveGlassText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, color: '#FFFFFF' },
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 16 },
+    sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: 16 },
     sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 21, letterSpacing: -0.4 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
