@@ -38,49 +38,10 @@ export default function VehicleListScreen() {
                         <ThemedText style={[styles.stationName, { color: colors.text }]} numberOfLines={1}>
                             {item.stationName}
                         </ThemedText>
-                        <ThemedText style={[styles.sessionSubText, { color: colors.textMuted }]}>
-                            {item.startTime} • {item.invoiceNo}
-                        </ThemedText>
                     </View>
                     <View style={styles.amountWrap}>
                         <ThemedText style={[styles.amountText, { color: colors.primary }]}>
                             ₹{item.totalAmountPaid.toFixed(2)}
-                        </ThemedText>
-                        <View
-                            style={[
-                                styles.paymentMethodPill,
-                                { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : colors.backgroundAlt },
-                            ]}
-                        >
-                            <ThemedText style={[styles.paymentMethodText, { color: colors.textMuted }]}>
-                                {item.paymentMethod}
-                            </ThemedText>
-                        </View>
-                    </View>
-                </View>
-
-                {/* Vehicle & Connector Meta */}
-                <View style={styles.metaRow}>
-                    <ThemedText style={[styles.vehicleMetaText, { color: colors.textMuted }]}>
-                        {item.vehicleModel}
-                    </ThemedText>
-                    <View
-                        style={[
-                            styles.connectorPill,
-                            {
-                                backgroundColor: isDark ? '#1E1E26' : '#F0F0F4',
-                                borderColor: colors.cardBorder,
-                                borderWidth: 1,
-                            },
-                        ]}
-                    >
-                        <ThemedText
-                            style={[
-                                styles.connectorPillText,
-                                { color: colors.text, fontFamily: FONT_FAMILIES.bold, fontSize: 10 },
-                            ]}
-                        >
-                            {item.connectorType}
                         </ThemedText>
                     </View>
                 </View>
@@ -89,11 +50,11 @@ export default function VehicleListScreen() {
                 <View
                     style={[
                         styles.cardDivider,
-                        { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : colors.backgroundAlt },
+                        { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : colors.backgroundAlt, marginVertical: 12 },
                     ]}
                 />
 
-                {/* 4-Item Telemetry Stats Grid */}
+                {/* 3-Item Telemetry Stats Grid */}
                 <View style={styles.statsRow}>
                     <View style={styles.statItem}>
                         <ThemedText style={[styles.statLabel, { color: colors.textMuted }]}>Delivered</ThemedText>
@@ -108,15 +69,9 @@ export default function VehicleListScreen() {
                         </ThemedText>
                     </View>
                     <View style={styles.statItem}>
-                        <ThemedText style={[styles.statLabel, { color: colors.textMuted }]}>Peak Rate</ThemedText>
+                        <ThemedText style={[styles.statLabel, { color: colors.textMuted }]}>SoC</ThemedText>
                         <ThemedText style={[styles.statValue, { color: colors.text }]}>
-                            {item.peakPowerKw} kW
-                        </ThemedText>
-                    </View>
-                    <View style={styles.statItem}>
-                        <ThemedText style={[styles.statLabel, { color: colors.textMuted }]}>Battery</ThemedText>
-                        <ThemedText style={[styles.statValue, { color: colors.text }]}>
-                            {item.startSoc}% → {item.endSoc}%
+                            {item.startSoc}→{item.endSoc}%
                         </ThemedText>
                     </View>
                 </View>
