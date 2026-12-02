@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     tile: { flex: 1, borderRadius: 28, padding: 16, minHeight: 120, justifyContent: 'space-between' },
     tileLabel: { fontSize: 17, fontWeight: '600', marginTop: 8 },
     tileVal: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
-    outline: { height: 64, borderRadius: 32, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    outline: { height: 64, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
     full: { marginTop: 16 },
     row: { flexDirection: 'row', gap: 12, marginTop: 12 },
     outlineText: { fontSize: 20, fontWeight: '700' },

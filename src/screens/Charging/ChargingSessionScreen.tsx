@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     noteTitle: { fontSize: 17, fontWeight: '700' },
     noteBody: { fontSize: 14.5, fontWeight: '500', lineHeight: 20, marginTop: 4 },
     stopWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16 },
-    stopBtn: { height: 72, borderRadius: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+    stopBtn: { height: 72, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
     stopTitle: { fontSize: 24, fontWeight: '700', color: '#FFFFFF' },
     stopSub: { fontSize: 15, fontWeight: '500', color: 'rgba(255,255,255,0.9)', marginTop: 1.0 },
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },

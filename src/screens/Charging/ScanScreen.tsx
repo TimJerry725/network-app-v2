@@ -203,7 +203,7 @@ export default function ScanScreen({ navigation, route }: any) {
 
                 {/* Type CPID input cleanly above the bottom sheet */}
                 <View style={styles.idWrap}>
-                    <Glass radius={22} style={styles.idField}>
+                    <Glass radius={24} style={styles.idField}>
                         <Keyboard size={20} color={colors.textMuted} />
                         <TextInput
                             ref={codeRef}
@@ -315,10 +315,10 @@ const styles = StyleSheet.create({
     vfSection: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
     vf: { position: 'relative' },
     corner: { position: 'absolute', width: C, height: C },
-    tl: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 22 },
-    tr: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 22 },
-    bl: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 22 },
-    br: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 22 },
+    tl: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 24 },
+    tr: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 24 },
+    bl: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 24 },
+    br: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 24 },
     qrWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
     laser: { position: 'absolute', left: 12, right: 12, height: 3, borderRadius: 2, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
     hintTitle: { fontSize: 17, fontWeight: '700', marginTop: 14 },
@@ -329,21 +329,21 @@ const styles = StyleSheet.create({
     idWrap: { paddingHorizontal: 16, paddingBottom: 14 },
     idField: { height: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 6 },
     idInput: { flex: 1, fontSize: 15, fontWeight: '500' },
-    go: { height: 42, paddingHorizontal: 20, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+    go: { height: 42, paddingHorizontal: 20, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     goText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
-    sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 16, paddingTop: 8 },
+    sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 8 },
     handle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
     stationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
     arrowBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     stationName: { fontSize: 15, fontWeight: '700' },
     stationSub: { fontSize: 12, fontWeight: '500', marginTop: 1 },
     connScroll: { flexGrow: 0, maxHeight: 132 },
-    connCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1.5 },
-    plugTile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    connCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1.5 },
+    plugTile: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
     connName: { fontSize: 15, fontWeight: '700', letterSpacing: -0.2 },
     connSub: { fontSize: 12.5, fontWeight: '500', marginTop: 2 },
     match: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14 },
     matchText: { fontSize: 12.5, fontWeight: '700' },
-    startBtn: { height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+    startBtn: { height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
     startText: { fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
 });

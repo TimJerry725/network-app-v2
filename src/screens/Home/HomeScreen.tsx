@@ -422,6 +422,6 @@ const styles = StyleSheet.create({
     planRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     planTitle: { fontSize: 15, fontWeight: '800' },
     planSub: { fontSize: 12, fontWeight: '500', marginTop: 1 },
-    scanBtn: { height: 54, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+    scanBtn: { height: 54, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
     scanBtnText: { fontSize: 16, fontWeight: '800', color: '#0B0B0F' },
 });

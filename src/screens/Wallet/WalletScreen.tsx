@@ -25,7 +25,7 @@ import { FONT_FAMILIES } from '../../constants/Tokens';
 import { useVehicles } from '../../context/VehicleContext';
 import { useWallet, WalletTxn } from '../../context/WalletContext';
 import { useCharging } from '../../context/ChargingContext';
-import { PulseButton, SectionTitle, Squish, StatusChip } from '../../components/pulse/PulseKit';
+import { PulseButton, SectionTitle, Squish } from '../../components/pulse/PulseKit';
 import { Panel } from '../../components/flat/FlatKit';
 import { formatRupees, sessionHoldAmount } from '../../utils/pulse';
 
@@ -37,12 +37,11 @@ export default function WalletScreen() {
     const route = useRoute<any>();
     const insets = useSafeAreaInsets();
     const { user } = useVehicles();
-    const { ledger, addMoney, raiseDispute } = useWallet();
+    const { ledger, addMoney } = useWallet();
     const { sessionHistory, activeSession } = useCharging();
 
     const [amount, setAmount] = useState(route.params?.focusTopUp ? '500' : '500');
     const [adding, setAdding] = useState(!!route.params?.focusTopUp);
-    const [disputed, setDisputed] = useState<Record<string, string>>({});
 
     const hold = activeSession ? sessionHoldAmount(activeSession.totalCost) : 0;
     const spendable = Math.max(0, user.walletBalance - hold);
@@ -54,24 +53,6 @@ export default function WalletScreen() {
         addMoney(amountValue, 'Wallet top-up · instant');
         Alert.alert('Money added', `${formatRupees(amountValue)} is in your wallet.`);
         setAdding(false);
-    };
-
-    const onDispute = (ref: string, station: string, total: number) => {
-        Alert.alert('Something wrong with this charge?', `${station} · ${formatRupees(total, 2)}`, [
-            {
-                text: 'I was charged twice',
-                onPress: () => setDisputed((d) => ({ ...d, [ref]: raiseDispute(ref, station, total, 'Charged twice') })),
-            },
-            {
-                text: 'Charge stopped early',
-                onPress: () => setDisputed((d) => ({ ...d, [ref]: raiseDispute(ref, station, total, 'Stopped early') })),
-            },
-            {
-                text: 'Amount looks wrong',
-                onPress: () => setDisputed((d) => ({ ...d, [ref]: raiseDispute(ref, station, total, 'Wrong amount') })),
-            },
-            { text: 'Cancel', style: 'cancel' },
-        ]);
     };
 
     // One list of transactions: wallet movements first, then charges. Show the latest 10 until "Show all".
@@ -205,7 +186,6 @@ export default function WalletScreen() {
                     {shownTxns.map((row) => {
                         if (row.kind === 'ledger') return <LedgerRow key={row.id} txn={row.txn} />;
                         const c = row.s;
-                        const ticket = disputed[c.transactionId];
                         return (
                             <View key={row.id} style={[styles.txn, { borderTopColor: colors.border }]}>
                                 <View style={[styles.txnIcon, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>
@@ -215,21 +195,9 @@ export default function WalletScreen() {
                                     <ThemedText style={[styles.txnTitle, { color: colors.text }]} numberOfLines={1}>
                                         {c.stationName}
                                     </ThemedText>
-                                    <ThemedText style={[styles.txnSub, { color: colors.textMuted }]} numberOfLines={1}>
+                                    <ThemedText style={[styles.txnSub, { color: colors.icon }]} numberOfLines={2}>
                                         {c.energyDeliveredKwh} kWh · {c.startTime} · incl. GST
                                     </ThemedText>
-                                    {ticket ? (
-                                        <StatusChip label={`Dispute ${ticket} · reply in 24h`} tone="wait" style={{ marginTop: 8 }} />
-                                    ) : (
-                                        <Pressable
-                                            accessibilityRole="button"
-                                            onPress={() => onDispute(c.transactionId, c.stationName, c.totalAmountPaid)}
-                                            style={styles.disputeBtn}
-                                        >
-                                            <Flag size={12} color={colors.primary} />
-                                            <ThemedText style={[styles.disputeText, { color: colors.primary }]}>Report a problem</ThemedText>
-                                        </Pressable>
-                                    )}
                                 </View>
                                 <ThemedText style={[styles.txnAmount, { color: colors.text }]}>
                                     −{formatRupees(c.totalAmountPaid, 2)}
@@ -256,7 +224,6 @@ function LedgerRow({ txn }: { txn: WalletTxn }) {
     const { colors } = useAppTheme();
     const incoming = txn.amount > 0 && txn.kind !== 'dispute';
     const Icon = txn.kind === 'refund' ? RotateCcw : txn.kind === 'dispute' ? Flag : txn.kind === 'cashback' ? Sparkles : ArrowDownLeft;
-    const tone = txn.status === 'Success' || txn.status === 'Refunded' ? 'ok' : txn.status === 'Failed' ? 'stop' : 'wait';
     return (
         <View style={[styles.txn, { borderTopColor: colors.border }]}>
             <View style={[styles.txnIcon, { backgroundColor: incoming ? 'rgba(52,199,89,0.14)' : 'rgba(0,122,255,0.12)' }]}>
@@ -264,12 +231,9 @@ function LedgerRow({ txn }: { txn: WalletTxn }) {
             </View>
             <View style={{ flex: 1 }}>
                 <ThemedText style={[styles.txnTitle, { color: colors.text }]}>{txn.title}</ThemedText>
-                <ThemedText style={[styles.txnSub, { color: colors.textMuted }]} numberOfLines={1}>
+                <ThemedText style={[styles.txnSub, { color: colors.icon }]} numberOfLines={2}>
                     {txn.subtitle} · {txn.dateLabel}
                 </ThemedText>
-                {txn.status !== 'Success' ? (
-                    <StatusChip label={txn.etaLabel ? `${txn.status} · ${txn.etaLabel}` : txn.status} tone={tone} style={{ marginTop: 8 }} />
-                ) : null}
             </View>
             <ThemedText style={[styles.txnAmount, { color: incoming ? colors.mint : colors.text }]}>
                 {txn.kind === 'dispute' ? formatRupees(txn.amount, 2) : `${incoming ? '+' : '−'}${formatRupees(Math.abs(txn.amount), 2)}`}
@@ -285,9 +249,9 @@ const styles = StyleSheet.create({
     circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
 
     passTop: { flexDirection: 'row', justifyContent: 'space-between' },
-    passLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, color: 'rgba(255,255,255,0.85)' },
-    passMasked: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, color: 'rgba(255,255,255,0.85)', letterSpacing: 1 },
-    passSmall: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 12 },
+    passLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, color: '#FFFFFF' },
+    passMasked: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, color: '#FFFFFF', letterSpacing: 1 },
+    passSmall: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13, color: '#FFFFFF', marginTop: 12 },
     passBalance: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 40, lineHeight: 48, color: '#FFFFFF', letterSpacing: -1.4 },
     holdRow: {
         flexDirection: 'row',
@@ -298,7 +262,7 @@ const styles = StyleSheet.create({
         padding: 8,
         marginTop: 8,
     },
-    holdText: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 12, color: '#FFFFFF', lineHeight: 16 },
+    holdText: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 13, color: '#FFFFFF', lineHeight: 17 },
     passStats: {
         flexDirection: 'row',
         marginTop: 16,
@@ -332,7 +296,7 @@ const styles = StyleSheet.create({
     methodText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13 },
     addHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
     addTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18 },
-    fine: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, textAlign: 'center', marginTop: 8 },
+    fine: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, textAlign: 'center', marginTop: 8 },
 
     step: { flexDirection: 'row', gap: 12, minHeight: 36 },
     stepRail: { alignItems: 'center', width: 20 },
@@ -356,8 +320,6 @@ const styles = StyleSheet.create({
     },
     txnIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     txnTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 14.5 },
-    txnSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, marginTop: 1.0 },
+    txnSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, marginTop: 2.0 },
     txnAmount: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 15 },
-    disputeBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, minHeight: 24 },
-    disputeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12 },
 });

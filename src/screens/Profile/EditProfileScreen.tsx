@@ -233,13 +233,13 @@ export default function EditProfileScreen() {
                             })}
                         </View>
 
-                        <PulseButton title="Remove this car" variant="ghost" size="md" icon={<Trash2 size={15} color={colors.error} />} onPress={remove} style={{ marginTop: 16 }} />
+                        <PulseButton title="Remove this car" variant="ghost" size="md" icon={<Trash2 size={15} color={colors.error} />} onPress={remove} style={{ marginTop: 16, borderRadius: 16 }} />
                     </>
                 )}
             </ScrollView>
 
             <View style={[styles.saveBar, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
-                <PulseButton title="Save changes" icon={<Check size={17} color="#FFFFFF" strokeWidth={3} />} onPress={save} />
+                <PulseButton title="Save changes" icon={<Check size={17} color="#FFFFFF" strokeWidth={3} />} onPress={save} style={{ borderRadius: 16 }} />
             </View>
 
             <Modal visible={picker !== null} transparent animationType="slide" onRequestClose={() => setPicker(null)}>
