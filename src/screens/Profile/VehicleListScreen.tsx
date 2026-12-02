@@ -63,30 +63,17 @@ export default function VehicleListScreen() {
             style={[styles.card, { backgroundColor: colors.surface }]}
         >
             <View style={styles.cardTop}>
-                <View style={styles.flex}>
-                    <ThemedText style={[styles.name, { color: colors.text }]} numberOfLines={1}>{item.stationName}</ThemedText>
-                    <ThemedText style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>
-                        {item.startTime} · {item.invoiceNo}
-                    </ThemedText>
-                </View>
+                <ThemedText style={[styles.name, styles.flex, { color: colors.text }]} numberOfLines={1}>
+                    {item.stationName}
+                </ThemedText>
                 <ThemedText style={[styles.amount, { color: colors.text }]}>₹{item.totalAmountPaid.toFixed(2)}</ThemedText>
-            </View>
-            <View style={styles.chips}>
-                <ThemedText style={[styles.meta, { color: colors.textMuted }]}>{item.vehicleModel}</ThemedText>
-                <View style={[styles.chip, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>
-                    <ThemedText style={[styles.chipText, { color: colors.primary }]}>{item.connectorType}</ThemedText>
-                </View>
-                <View style={[styles.chip, { backgroundColor: colors.background }]}>
-                    <ThemedText style={[styles.chipText, { color: colors.textMuted }]}>{item.paymentMethod}</ThemedText>
-                </View>
             </View>
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
             <View style={styles.stats}>
                 {[
                     ['Delivered', `${item.energyDeliveredKwh} kWh`],
                     ['Duration', item.durationFormatted],
-                    ['Peak', `${item.peakPowerKw} kW`],
-                    ['Battery', `${item.startSoc}→${item.endSoc}%`],
+                    ['SoC', `${item.startSoc}→${item.endSoc}%`],
                 ].map(([label, value]) => (
                     <View key={label} style={styles.stat}>
                         <ThemedText style={[styles.statLabel, { color: colors.textMuted }]}>{label}</ThemedText>
@@ -157,15 +144,12 @@ const styles = StyleSheet.create({
     section: { fontSize: 22, fontWeight: '700' },
     count: { fontSize: 14, fontWeight: '500' },
     card: { borderRadius: 24, padding: 16, marginBottom: 12 },
-    cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     flex: { flex: 1 },
     name: { fontSize: 17, fontWeight: '700' },
     meta: { fontSize: 13, fontWeight: '500', marginTop: 2.0 },
     amount: { fontSize: 18, fontWeight: '800' },
-    chips: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-    chip: { paddingHorizontal: 8, height: 24, borderRadius: 12, justifyContent: 'center' },
-    chipText: { fontSize: 12, fontWeight: '700' },
-    divider: { height: StyleSheet.hairlineWidth, marginVertical: 16 },
+    divider: { height: StyleSheet.hairlineWidth, marginVertical: 12 },
     stats: { flexDirection: 'row' },
     stat: { flex: 1, alignItems: 'center' },
     statLabel: { fontSize: 12, fontWeight: '500', marginBottom: 2.0 },

@@ -134,115 +134,115 @@ export default function ScanScreen({ navigation, route }: any) {
     };
 
     const camOk = Platform.OS !== 'web' && permission?.granted;
-    const vf = Math.min(300, width - 110);
-    const topH = Math.min(height * 0.5, 470);
+    const vf = Math.max(170, Math.min(230, width - 140));
+    const canClose = navigation.canGoBack() || inTab;
+    const handleClose = () => {
+        if (navigation.canGoBack()) {
+            navigation.goBack();
+        } else if (inTab) {
+            navigation.navigate('Map');
+        }
+    };
 
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.root}>
-            {/* Camera */}
-            <View style={[styles.camera, { height: topH + 40 }]}>
+            {/* Camera + viewfinder + Type CPID above the bottom sheet */}
+            <View style={styles.cameraArea}>
                 {camOk ? (
                     <CameraView facing="back" enableTorch={torch} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={scanned ? undefined : onScanned} style={StyleSheet.absoluteFill} />
                 ) : (
                     <LinearGradient colors={['#0A1020', '#05060A']} style={StyleSheet.absoluteFill} />
                 )}
-                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.25)' }]} pointerEvents="none" />
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.28)' }]} pointerEvents="none" />
 
                 <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
-                    {navigation.canGoBack() && !inTab ? (
-                        <GlassButton label="Close" size={52} onPress={() => navigation.goBack()}>
-                            <X size={22} color="#FFFFFF" strokeWidth={2.5} />
+                    {canClose ? (
+                        <GlassButton label="Close" size={46} onPress={handleClose} tint="rgba(20, 22, 30, 0.72)">
+                            <X size={20} color="#FFFFFF" strokeWidth={2.5} />
                         </GlassButton>
                     ) : (
-                        <View style={{ width: 52 }} />
+                        <View style={{ width: 46 }} />
                     )}
-                    <Glass radius={22} style={styles.activePill}>
+                    <Glass radius={20} tint="rgba(20, 22, 30, 0.72)" style={styles.activePill}>
                         <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
                         <ThemedText style={styles.activeText}>Scanner active</ThemedText>
                     </Glass>
-                    <GlassButton label={torch ? 'Turn torch off' : 'Turn torch on'} size={52} onPress={() => setTorch((t) => !t)} tint={torch ? colors.primary : undefined}>
-                        {torch ? <Flashlight size={21} color="#FFFFFF" /> : <FlashlightOff size={21} color="#FFFFFF" />}
+                    <GlassButton label={torch ? 'Turn torch off' : 'Turn torch on'} size={46} onPress={() => setTorch((t) => !t)} tint={torch ? colors.primary : 'rgba(20, 22, 30, 0.72)'}>
+                        {torch ? <Flashlight size={19} color="#FFFFFF" /> : <FlashlightOff size={19} color="#FFFFFF" />}
                     </GlassButton>
                 </View>
 
-                {/* Blue brackets */}
-                <View style={[styles.vf, { width: vf, height: vf, top: insets.top + 84 }]} pointerEvents="none">
-                    {(['tl', 'tr', 'bl', 'br'] as const).map((k) => (
-                        <View key={k} style={[styles.corner, styles[k], { borderColor: colors.primary }]} />
-                    ))}
-                    <View style={styles.qrWrap}>
-                        <ScanLine size={74} color="rgba(255,255,255,0.45)" strokeWidth={1.6} />
+                {/* Centered viewfinder */}
+                <View style={styles.vfSection} pointerEvents="box-none">
+                    <View style={[styles.vf, { width: vf, height: vf }]} pointerEvents="none">
+                        {(['tl', 'tr', 'bl', 'br'] as const).map((k) => (
+                            <View key={k} style={[styles.corner, styles[k], { borderColor: colors.primary }]} />
+                        ))}
+                        <View style={styles.qrWrap}>
+                            <ScanLine size={Math.round(vf * 0.28)} color="rgba(255,255,255,0.45)" strokeWidth={1.6} />
+                        </View>
+                        <Animated.View
+                            style={[
+                                styles.laser,
+                                { backgroundColor: colors.primary, shadowColor: colors.primary, transform: [{ translateY: laser.interpolate({ inputRange: [0, 1], outputRange: [vf * 0.24, vf * 0.74] }) }] },
+                            ]}
+                        />
                     </View>
-                    <Animated.View
-                        style={[
-                            styles.laser,
-                            { backgroundColor: colors.primary, shadowColor: colors.primary, transform: [{ translateY: laser.interpolate({ inputRange: [0, 1], outputRange: [vf * 0.32, vf * 0.68] }) }] },
-                        ]}
-                    />
-                </View>
-                <View style={[styles.hintWrap, { top: insets.top + 84 + vf + 18 }]} pointerEvents="none">
                     <ThemedText style={[styles.hintTitle, { color: colors.primary }]}>Align QR to charge</ThemedText>
                     <ThemedText style={styles.hintSub}>Point camera at QR code on charger dispenser</ThemedText>
+
+                    {!camOk && Platform.OS !== 'web' && !permission?.granted ? (
+                        <Pressable onPress={requestPermission} accessibilityRole="button" style={styles.permission}>
+                            <Glass radius={20} tint="rgba(20, 22, 30, 0.85)" style={styles.permissionInner}>
+                                <CameraIcon size={16} color="#FFFFFF" />
+                                <ThemedText style={styles.permissionText}>Allow camera to scan</ThemedText>
+                            </Glass>
+                        </Pressable>
+                    ) : null}
                 </View>
 
-                {!camOk && Platform.OS !== 'web' && !permission?.granted ? (
-                    <Pressable onPress={requestPermission} accessibilityRole="button" style={styles.permission}>
-                        <Glass radius={22} style={styles.permissionInner}>
-                            <CameraIcon size={18} color="#FFFFFF" />
-                            <ThemedText style={styles.permissionText}>Allow camera to scan</ThemedText>
-                        </Glass>
-                    </Pressable>
-                ) : null}
+                {/* Type CPID input cleanly above the bottom sheet */}
+                <View style={styles.idWrap}>
+                    <Glass radius={24} style={styles.idField}>
+                        <Keyboard size={20} color={colors.textMuted} />
+                        <TextInput
+                            ref={codeRef}
+                            value={code}
+                            onChangeText={(t) => setCode(t.toUpperCase())}
+                            placeholder="Type Charger ID (e.g. CP1233)"
+                            placeholderTextColor={colors.textSoft}
+                            autoCapitalize="characters"
+                            returnKeyType="go"
+                            onSubmitEditing={onGo}
+                            style={[styles.idInput, { color: colors.text }]}
+                            accessibilityLabel="Charger ID"
+                        />
+                        <Pressable accessibilityRole="button" accessibilityLabel="Look up charger" onPress={onGo} style={[styles.go, { backgroundColor: colors.primary }]}>
+                            <ThemedText style={styles.goText}>GO</ThemedText>
+                        </Pressable>
+                    </Glass>
+                </View>
             </View>
 
-            {/* Charger ID field, overlapping the sheet edge */}
-            <View style={[styles.idWrap, { top: topH + 40 - 40 }]}>
-                <Glass radius={26} style={styles.idField}>
-                    <Keyboard size={22} color={colors.textMuted} />
-                    <TextInput
-                        ref={codeRef}
-                        value={code}
-                        onChangeText={(t) => setCode(t.toUpperCase())}
-                        placeholder="Type Charger ID (e.g. CP1233)"
-                        placeholderTextColor={colors.textSoft}
-                        autoCapitalize="characters"
-                        returnKeyType="go"
-                        onSubmitEditing={onGo}
-                        style={[styles.idInput, { color: colors.text }]}
-                        accessibilityLabel="Charger ID"
-                    />
-                    <Pressable accessibilityRole="button" accessibilityLabel="Look up charger" onPress={onGo} style={[styles.go, { backgroundColor: colors.primary }]}>
-                        <ThemedText style={styles.goText}>GO</ThemedText>
-                    </Pressable>
-                </Glass>
-            </View>
-
-            {/* Connector sheet */}
-            <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: (inTab ? 104 : 20) + (inTab ? 0 : insets.bottom) }]}>
+            {/* Compact connector bottom sheet */}
+            <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(16, insets.bottom + 8), maxHeight: height * 0.36 }]}>
                 <View style={[styles.handle, { backgroundColor: colors.border }]} />
-                <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 4 }}>
-                    <View style={styles.sheetHead}>
-                        <ThemedText style={[styles.sheetTitle, { color: colors.textMuted }]}>Select charging connector</ThemedText>
-                        <View style={styles.nearby}>
-                            <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
-                            <ThemedText style={[styles.nearbyText, { color: colors.success }]}>{nearbyFree} nearby</ThemedText>
-                        </View>
+                <View style={styles.stationRow}>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Previous station" onPress={() => setStationIdx((i) => (i - 1 + stationsList.length) % stationsList.length)} style={[styles.arrowBtn, { backgroundColor: colors.surfaceMuted }]}>
+                        <ChevronLeft size={16} color={colors.text} />
+                    </Pressable>
+                    <View style={{ flex: 1 }}>
+                        <ThemedText style={[styles.stationName, { color: colors.text }]} numberOfLines={1}>{station.name}</ThemedText>
+                        <ThemedText style={[styles.stationSub, { color: colors.textMuted }]} numberOfLines={1}>
+                            {station.distanceKm} km • {nearbyFree} available
+                        </ThemedText>
                     </View>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Next station" onPress={() => setStationIdx((i) => (i + 1) % stationsList.length)} style={[styles.arrowBtn, { backgroundColor: colors.surfaceMuted }]}>
+                        <ChevronRight size={16} color={colors.text} />
+                    </Pressable>
+                </View>
 
-                    {/* Station switcher */}
-                    <View style={styles.stationRow}>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Previous station" onPress={() => setStationIdx((i) => (i - 1 + stationsList.length) % stationsList.length)} style={[styles.arrowBtn, { backgroundColor: colors.surfaceMuted }]}>
-                            <ChevronLeft size={18} color={colors.text} />
-                        </Pressable>
-                        <View style={{ flex: 1 }}>
-                            <ThemedText style={[styles.stationName, { color: colors.text }]} numberOfLines={1}>{station.name}</ThemedText>
-                            <ThemedText style={[styles.stationSub, { color: colors.textMuted }]} numberOfLines={1}>{station.distanceKm} km</ThemedText>
-                        </View>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Next station" onPress={() => setStationIdx((i) => (i + 1) % stationsList.length)} style={[styles.arrowBtn, { backgroundColor: colors.surfaceMuted }]}>
-                            <ChevronRight size={18} color={colors.text} />
-                        </Pressable>
-                    </View>
-
+                <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.connScroll} contentContainerStyle={{ gap: 6 }}>
                     {station.connectors.map((c) => {
                         const sel = c.id === connector?.id;
                         const fits = isConnectorCompatible(c.type, selectedVehicle?.connectorType);
@@ -258,22 +258,22 @@ export default function ScanScreen({ navigation, route }: any) {
                                 }}
                                 style={[styles.connCard, { backgroundColor: colors.background, borderColor: sel ? colors.primary : 'transparent' }]}
                             >
-                                <View style={[styles.plugTile, { backgroundColor: free ? 'rgba(0,122,255,0.14)' : 'rgba(255,59,48,0.14)' }]}>
-                                    <Plug size={30} color={free ? colors.primary : colors.error} />
+                                <View style={[styles.plugTile, { backgroundColor: free ? 'rgba(47,140,240,0.14)' : 'rgba(255,59,48,0.12)' }]}>
+                                    <Plug size={20} color={free ? colors.primary : colors.error} />
                                 </View>
                                 <View style={{ flex: 1 }}>
                                     <ThemedText style={[styles.connName, { color: colors.text }]} numberOfLines={1}>
                                         {(c.chargerId ?? c.id)}{c.gunLabel ? `-${c.gunLabel.replace(/\D/g, '').padStart(2, '0')}` : ''} · {c.type}
                                     </ThemedText>
                                     <ThemedText style={[styles.connSub, { color: colors.textMuted }]}>
-                                        {c.power} kW • 920 V • 150 A
+                                        {c.power} kW • ₹{allInPrice(c.pricePerKWh).toFixed(1)}/kWh
                                     </ThemedText>
                                 </View>
                                 {free ? (
                                     fits ? (
                                         <View style={[styles.match, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
-                                            <CircleCheck size={16} color={colors.success} />
-                                            <ThemedText style={[styles.matchText, { color: colors.success }]}>EV match</ThemedText>
+                                            <CircleCheck size={14} color={colors.success} />
+                                            <ThemedText style={[styles.matchText, { color: colors.success }]}>Match</ThemedText>
                                         </View>
                                     ) : (
                                         <View style={[styles.match, { backgroundColor: 'rgba(255,149,0,0.16)' }]}>
@@ -288,82 +288,62 @@ export default function ScanScreen({ navigation, route }: any) {
                             </Pressable>
                         );
                     })}
-
-                    {connector ? (
-                        <View style={styles.estRow}>
-                            <ThemedText style={[styles.estText, { color: colors.textMuted }]}>
-                                Est. {selectedVehicle?.currentBattery ?? 20}→{target}% • ₹{allInPrice(connector.pricePerKWh).toFixed(1)}/kWh
-                            </ThemedText>
-                            <ThemedText style={[styles.estCost, { color: colors.text }]}>≈ {formatRupees(estCost)}</ThemedText>
-                        </View>
-                    ) : null}
-
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Start charging"
-                        onPress={onStart}
-                        disabled={!connector}
-                        style={({ pressed }) => [styles.startBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
-                    >
-                        <ThemedText style={styles.startText}>Start Charging</ThemedText>
-                    </Pressable>
-                    <Pressable accessibilityRole="button" onPress={() => codeRef.current?.focus()} style={styles.manual}>
-                        <ThemedText style={[styles.manualText, { color: colors.textMuted }]}>Enter charger code manually</ThemedText>
-                    </Pressable>
                 </ScrollView>
+
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Start charging"
+                    onPress={onStart}
+                    disabled={!connector}
+                    style={({ pressed }) => [styles.startBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
+                >
+                    <ThemedText style={styles.startText}>Start Charging</ThemedText>
+                </Pressable>
             </View>
         </KeyboardAvoidingView>
     );
 }
 
-const C = 46;
+const C = 38;
 const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: '#05060A' },
-    camera: { width: '100%' },
+    cameraArea: { flex: 1, justifyContent: 'space-between' },
     topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
-    activePill: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-    activeText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
-    liveDot: { width: 9, height: 9, borderRadius: 5 },
-    vf: { position: 'absolute', alignSelf: 'center' },
+    activePill: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
+    activeText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+    liveDot: { width: 8, height: 8, borderRadius: 4 },
+    vfSection: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+    vf: { position: 'relative' },
     corner: { position: 'absolute', width: C, height: C },
-    tl: { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 26 },
-    tr: { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 26 },
-    bl: { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 26 },
-    br: { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 26 },
+    tl: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 24 },
+    tr: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 24 },
+    bl: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 24 },
+    br: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 24 },
     qrWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
     laser: { position: 'absolute', left: 12, right: 12, height: 3, borderRadius: 2, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
-    hintWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-    hintTitle: { fontSize: 19, fontWeight: '700' },
-    hintSub: { fontSize: 15, fontWeight: '500', color: 'rgba(255,255,255,0.75)', marginTop: 8, textAlign: 'center', paddingHorizontal: 32 },
-    permission: { position: 'absolute', alignSelf: 'center', top: '45%' },
-    permissionInner: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-    permissionText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
-    idWrap: { position: 'absolute', left: 16, right: 16, zIndex: 5 },
-    idField: { height: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingRight: 8 },
-    idInput: { flex: 1, fontSize: 17, fontWeight: '500' },
-    go: { height: 48, paddingHorizontal: 24, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-    goText: { fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
-    sheet: { flex: 1, marginTop: -24, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingHorizontal: 16, paddingTop: 8 },
-    handle: { width: 42, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 16 },
-    sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-    sheetTitle: { fontSize: 17, fontWeight: '600' },
-    nearby: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    nearbyText: { fontSize: 16, fontWeight: '700' },
-    stationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginBottom: 8 },
-    arrowBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-    stationName: { fontSize: 16, fontWeight: '700' },
-    stationSub: { fontSize: 13, fontWeight: '500' },
-    connCard: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: 24, padding: 16, borderWidth: 2, marginTop: 8 },
-    plugTile: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    connName: { fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
-    connSub: { fontSize: 15.5, fontWeight: '500', marginTop: 4 },
-    match: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 18 },
-    matchText: { fontSize: 15, fontWeight: '700' },
-    estRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 16, paddingHorizontal: 4 },
-    estText: { fontSize: 15.5, fontWeight: '500' },
-    estCost: { fontSize: 21, fontWeight: '800' },
-    startBtn: { height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-    startText: { fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
-    manual: { alignItems: 'center', paddingVertical: 16 },
-    manualText: { fontSize: 17, fontWeight: '500' },
+    hintTitle: { fontSize: 17, fontWeight: '700', marginTop: 14 },
+    hintSub: { fontSize: 13, fontWeight: '500', color: 'rgba(255,255,255,0.75)', marginTop: 4, textAlign: 'center' },
+    permission: { marginTop: 12 },
+    permissionInner: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
+    permissionText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+    idWrap: { paddingHorizontal: 16, paddingBottom: 14 },
+    idField: { height: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 6 },
+    idInput: { flex: 1, fontSize: 15, fontWeight: '500' },
+    go: { height: 42, paddingHorizontal: 20, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    goText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+    sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 8 },
+    handle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
+    stationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+    arrowBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    stationName: { fontSize: 15, fontWeight: '700' },
+    stationSub: { fontSize: 12, fontWeight: '500', marginTop: 1 },
+    connScroll: { flexGrow: 0, maxHeight: 132 },
+    connCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1.5 },
+    plugTile: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    connName: { fontSize: 15, fontWeight: '700', letterSpacing: -0.2 },
+    connSub: { fontSize: 12.5, fontWeight: '500', marginTop: 2 },
+    match: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14 },
+    matchText: { fontSize: 12.5, fontWeight: '700' },
+    startBtn: { height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+    startText: { fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
 });
