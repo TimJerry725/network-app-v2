@@ -27,7 +27,7 @@ export default function LoginScreen({ navigation }: any) {
     return (
         <AuthShell
             step={1}
-            eyebrow="WELCOME TO IRIS"
+            largeLogo
             title="Sign in"
             subtitle="Enter your mobile number to continue."
             footer={

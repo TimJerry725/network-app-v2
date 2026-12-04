@@ -19,6 +19,7 @@ export function AuthShell({
     eyebrow,
     title,
     subtitle,
+    largeLogo = false,
     onBack,
     children,
     footer,
@@ -28,6 +29,7 @@ export function AuthShell({
     eyebrow?: string;
     title: string;
     subtitle?: string;
+    largeLogo?: boolean;
     onBack?: () => void;
     children: React.ReactNode;
     footer: React.ReactNode;
@@ -68,7 +70,11 @@ export function AuthShell({
                     ) : (
                         <View style={styles.navSpacer} />
                     )}
-                    <AppLogo width={96} height={21} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
+                    {largeLogo ? (
+                        <View style={styles.navSpacer} />
+                    ) : (
+                        <AppLogo width={96} height={21} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
+                    )}
                     <Glass radius={18} style={styles.stepPill}>
                         <ThemedText style={[styles.stepPillText, { color: colors.text }]}>
                             {step}/{total}
@@ -82,6 +88,11 @@ export function AuthShell({
                     showsVerticalScrollIndicator={false}
                 >
                     <View style={styles.headerBlock}>
+                        {largeLogo ? (
+                            <View style={styles.largeLogoWrap}>
+                                <AppLogo width={168} height={37} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
+                            </View>
+                        ) : null}
                         {eyebrow ? (
                             <ThemedText style={[styles.eyebrow, { color: colors.primary }]}>{eyebrow}</ThemedText>
                         ) : null}
@@ -153,10 +164,11 @@ const styles = StyleSheet.create({
     navSpacer: { width: 44 },
     stepPill: { height: 34, minWidth: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
     stepPillText: { fontSize: 12.5, fontWeight: '800' },
-    headerBlock: { alignItems: 'center', paddingHorizontal: 10, marginTop: 4 },
-    eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.0, marginBottom: 4 },
-    title: { fontSize: 32, fontWeight: '800', lineHeight: 38, letterSpacing: -0.8, textAlign: 'center' },
-    subtitle: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 6, textAlign: 'center' },
+    headerBlock: { alignItems: 'flex-start', paddingHorizontal: 2, marginTop: 4 },
+    largeLogoWrap: { alignSelf: 'center', marginBottom: 18, alignItems: 'center' },
+    eyebrow: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.0, marginBottom: 4, textAlign: 'left' },
+    title: { fontSize: 32, fontWeight: '800', lineHeight: 38, letterSpacing: -0.8, textAlign: 'left' },
+    subtitle: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 6, textAlign: 'left' },
     footer: { paddingHorizontal: 18, paddingTop: 10 },
     ctaBtn: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
     ctaText: { fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
