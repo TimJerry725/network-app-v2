@@ -46,12 +46,12 @@ export function AuthShell({
             <LinearGradient
                 colors={
                     isDark
-                        ? ['rgba(109,184,242,0.26)', 'rgba(109,184,242,0.12)', 'rgba(109,184,242,0.03)', colors.background]
-                        : ['rgba(109,184,242,0.48)', 'rgba(109,184,242,0.22)', 'rgba(109,184,242,0.05)', colors.background]
+                        ? ['rgba(152,134,219,0.28)', 'rgba(82,190,137,0.14)', 'rgba(152,134,219,0.03)', colors.background]
+                        : ['rgba(185,166,242,0.48)', 'rgba(149,220,184,0.26)', 'rgba(185,166,242,0.05)', colors.background]
                 }
-                locations={[0, 0.14, 0.30, 0.48]}
-                start={{ x: 0.5, y: 0 }}
-                end={{ x: 0.5, y: 1 }}
+                locations={[0, 0.16, 0.34, 0.54]}
+                start={{ x: 0.15, y: 0 }}
+                end={{ x: 0.85, y: 1 }}
                 style={StyleSheet.absoluteFill}
                 pointerEvents="none"
             />
