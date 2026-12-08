@@ -158,6 +158,12 @@ export default function AddVehicleScreen({ navigation }: any) {
     const refs = useRef<(TextInputInstance | null)[]>([]);
     const scrollRef = useRef<any>(null);
     const formCardY = useRef(0);
+    const rangeCardY = useRef(0);
+
+    const scrollToRange = () => {
+        tap();
+        scrollRef.current?.scrollTo({ y: Math.max(0, rangeCardY.current - 90), animated: true });
+    };
 
     useEffect(() => {
         if (!openMenu) return;
@@ -277,12 +283,27 @@ export default function AddVehicleScreen({ navigation }: any) {
                         ['Battery', `${cat.defaultBattery} kWh`],
                         ['Max DC', `${cat.defaultDcRate} kW`],
                         ['Range', `${range} km`],
-                    ].map(([l, v], idx) => (
-                        <View key={l} style={[styles.specCell, idx > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border }]}>
-                            <ThemedText style={[styles.specV, { color: colors.text }]}>{v}</ThemedText>
-                            <ThemedText style={[styles.specL, { color: colors.textMuted }]}>{l}</ThemedText>
-                        </View>
-                    ))}
+                    ].map(([l, v], idx) => {
+                        const isRange = l === 'Range';
+                        const cellStyle = [styles.specCell, idx > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border }];
+                        return isRange ? (
+                            <Pressable
+                                key={l}
+                                accessibilityRole="button"
+                                accessibilityLabel="Edit estimated range"
+                                onPress={scrollToRange}
+                                style={({ pressed }) => [...cellStyle, { opacity: pressed ? 0.65 : 1 }]}
+                            >
+                                <ThemedText style={[styles.specV, { color: colors.text }]}>{v}</ThemedText>
+                                <ThemedText style={[styles.specL, { color: colors.primary }]}>{l}</ThemedText>
+                            </Pressable>
+                        ) : (
+                            <View key={l} style={cellStyle}>
+                                <ThemedText style={[styles.specV, { color: colors.text }]}>{v}</ThemedText>
+                                <ThemedText style={[styles.specL, { color: colors.textMuted }]}>{l}</ThemedText>
+                            </View>
+                        );
+                    })}
                 </Glass>
             ) : null}
 
@@ -318,7 +339,7 @@ export default function AddVehicleScreen({ navigation }: any) {
             </View>
 
             {/* Glass Range */}
-            <View>
+            <View onLayout={(e) => { rangeCardY.current = e.nativeEvent.layout.y; }}>
                 <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>ESTIMATED RANGE</ThemedText>
                 <Glass radius={22} style={styles.rangeCard}>
                     <View style={styles.rangeHead}>
