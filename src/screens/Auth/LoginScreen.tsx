@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
 import { ArrowRight, Route, Zap } from '../../components/sf/icons';
@@ -24,11 +24,6 @@ export default function LoginScreen({ navigation }: any) {
         navigation.navigate('Otp', { phone });
     };
 
-    const quickSocial = () => {
-        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-        navigation.navigate('ProfileSetup', { phone: valid ? phone : '9876543210' });
-    };
-
     const wellBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.62)';
 
     return (
@@ -36,7 +31,7 @@ export default function LoginScreen({ navigation }: any) {
             step={1}
             largeLogo
             title="Power up your drive"
-            subtitle="Sign in with your mobile number or continue with an account."
+            subtitle="Enter your mobile number to start charging."
             footer={
                 <IosAuthButton
                     title="Continue"
@@ -76,38 +71,6 @@ export default function LoginScreen({ navigation }: any) {
                 </ThemedText>
             </Glass>
 
-            {/* Social quick sign-in */}
-            <View style={styles.orRow}>
-                <View style={[styles.orLine, { backgroundColor: colors.border }]} />
-                <ThemedText style={[styles.orText, { color: colors.textMuted }]}>or continue with</ThemedText>
-                <View style={[styles.orLine, { backgroundColor: colors.border }]} />
-            </View>
-
-            <View style={styles.socialRow}>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Continue with Apple"
-                    onPress={quickSocial}
-                    style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.82 : 1 }]}
-                >
-                    <Glass radius={22} interactive style={styles.socialGlass}>
-                        <ThemedText style={[styles.socialGlyph, { color: colors.text }]}></ThemedText>
-                        <ThemedText style={[styles.socialText, { color: colors.text }]}>Apple</ThemedText>
-                    </Glass>
-                </Pressable>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Continue with Google"
-                    onPress={quickSocial}
-                    style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.82 : 1 }]}
-                >
-                    <Glass radius={22} interactive style={styles.socialGlass}>
-                        <ThemedText style={[styles.googleG, { color: colors.primary }]}>G</ThemedText>
-                        <ThemedText style={[styles.socialText, { color: colors.text }]}>Google</ThemedText>
-                    </Glass>
-                </Pressable>
-            </View>
-
             {/* Liquid Glass feature highlights */}
             <View style={styles.featureRow}>
                 <Glass radius={22} tint={isDark ? 'rgba(52,199,89,0.16)' : 'rgba(52,199,89,0.10)'} style={styles.featureGlass}>
@@ -140,14 +103,6 @@ const styles = StyleSheet.create({
     phoneInput: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 18, letterSpacing: 1 },
     error: { fontWeight: '500', fontSize: 13, marginTop: 8 },
     hint: { fontFamily: FONT_FAMILIES.regular, fontSize: 12.5, marginTop: 14 },
-    orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4, paddingHorizontal: 4 },
-    orLine: { flex: 1, height: StyleSheet.hairlineWidth },
-    orText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 12.5 },
-    socialRow: { flexDirection: 'row', gap: 10 },
-    socialGlass: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-    socialGlyph: { fontSize: 20, fontWeight: '700' },
-    googleG: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18 },
-    socialText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
     featureRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
     featureGlass: { flex: 1, padding: 14, gap: 6 },
     featureIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
