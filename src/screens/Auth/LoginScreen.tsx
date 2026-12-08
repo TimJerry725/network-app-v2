@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
-import { ArrowRight, Route, Zap } from '../../components/sf/icons';
+import { ArrowRight } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton } from '../../components/auth/AuthShell';
@@ -70,24 +70,6 @@ export default function LoginScreen({ navigation }: any) {
                     By continuing you agree to the Terms and Privacy Policy.
                 </ThemedText>
             </Glass>
-
-            {/* Liquid Glass feature highlights */}
-            <View style={styles.featureRow}>
-                <Glass radius={22} tint={isDark ? 'rgba(52,199,89,0.16)' : 'rgba(52,199,89,0.10)'} style={styles.featureGlass}>
-                    <View style={[styles.featureIcon, { backgroundColor: 'rgba(52,199,89,0.18)' }]}>
-                        <Zap size={16} color={colors.success} fill={colors.success} />
-                    </View>
-                    <ThemedText style={[styles.featureTitle, { color: colors.text }]}>Instant QR</ThemedText>
-                    <ThemedText style={[styles.featureSub, { color: colors.textMuted }]}>Scan & start in seconds</ThemedText>
-                </Glass>
-                <Glass radius={22} tint={isDark ? 'rgba(0,122,255,0.16)' : 'rgba(0,122,255,0.10)'} style={styles.featureGlass}>
-                    <View style={[styles.featureIcon, { backgroundColor: 'rgba(0,122,255,0.18)' }]}>
-                        <Route size={16} color={colors.primary} />
-                    </View>
-                    <ThemedText style={[styles.featureTitle, { color: colors.text }]}>Smart Trips</ThemedText>
-                    <ThemedText style={[styles.featureSub, { color: colors.textMuted }]}>Auto-planned EV stops</ThemedText>
-                </Glass>
-            </View>
         </AuthShell>
     );
 }
@@ -103,9 +85,4 @@ const styles = StyleSheet.create({
     phoneInput: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 18, letterSpacing: 1 },
     error: { fontWeight: '500', fontSize: 13, marginTop: 8 },
     hint: { fontFamily: FONT_FAMILIES.regular, fontSize: 12.5, marginTop: 14 },
-    featureRow: { flexDirection: 'row', gap: 10, marginTop: 2 },
-    featureGlass: { flex: 1, padding: 14, gap: 6 },
-    featureIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-    featureTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, marginTop: 2 },
-    featureSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12 },
 });
