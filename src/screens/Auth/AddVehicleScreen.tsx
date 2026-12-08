@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
-import { Check, ChevronDown, Minus, Plus } from '../../components/sf/icons';
+import { Check, ChevronDown, Minus, Plus, Search, X } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton, authStyles } from '../../components/auth/AuthShell';
@@ -45,7 +45,16 @@ function Dropdown({
     onSelect: (v: string) => void;
     disabled?: boolean;
 }) {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
+    const [query, setQuery] = useState('');
+
+    useEffect(() => {
+        if (!open) setQuery('');
+    }, [open]);
+
+    const q = query.trim().toLowerCase();
+    const filtered = q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
+
     return (
         <View style={{ zIndex: open ? 10 : 1 }}>
             <Pressable
@@ -65,28 +74,49 @@ function Dropdown({
                 </View>
             </Pressable>
             {open ? (
-                <View style={[styles.menu, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                    <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                        {options.map((o, i) => {
-                            const active = o === value;
-                            return (
-                                <Pressable
-                                    key={o}
-                                    accessibilityRole="menuitem"
-                                    accessibilityState={{ selected: active }}
-                                    onPress={() => onSelect(o)}
-                                    style={({ pressed }) => [
-                                        styles.option,
-                                        i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-                                        active && { backgroundColor: colors.surfaceMuted },
-                                        pressed && { opacity: 0.6 },
-                                    ]}
-                                >
-                                    <ThemedText style={[styles.optionText, { color: colors.text }]}>{o}</ThemedText>
-                                    {active ? <Check size={16} color={colors.primary} strokeWidth={3} /> : null}
-                                </Pressable>
-                            );
-                        })}
+                <View style={[styles.menu, { backgroundColor: isDark ? 'rgba(28,28,30,0.92)' : 'rgba(255,255,255,0.92)', borderColor: colors.border }]}>
+                    <View style={[styles.menuSearch, { borderBottomColor: colors.border }]}>
+                        <Search size={15} color={colors.textMuted} />
+                        <TextInput
+                            value={query}
+                            onChangeText={setQuery}
+                            placeholder={`Search ${label.toLowerCase()}…`}
+                            placeholderTextColor={colors.textSoft}
+                            autoCorrect={false}
+                            style={[styles.menuSearchInput, { color: colors.text }]}
+                            accessibilityLabel={`Search ${label}`}
+                        />
+                        {query.length > 0 ? (
+                            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
+                                <X size={15} color={colors.textMuted} />
+                            </Pressable>
+                        ) : null}
+                    </View>
+                    <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                        {filtered.length === 0 ? (
+                            <ThemedText style={[styles.noMatch, { color: colors.textMuted }]}>No matching {label.toLowerCase()}</ThemedText>
+                        ) : (
+                            filtered.map((o, i) => {
+                                const active = o === value;
+                                return (
+                                    <Pressable
+                                        key={o}
+                                        accessibilityRole="menuitem"
+                                        accessibilityState={{ selected: active }}
+                                        onPress={() => onSelect(o)}
+                                        style={({ pressed }) => [
+                                            styles.option,
+                                            i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                                            active && { backgroundColor: colors.surfaceMuted },
+                                            pressed && { opacity: 0.6 },
+                                        ]}
+                                    >
+                                        <ThemedText style={[styles.optionText, { color: colors.text }]}>{o}</ThemedText>
+                                        {active ? <Check size={16} color={colors.primary} strokeWidth={3} /> : null}
+                                    </Pressable>
+                                );
+                            })
+                        )}
                     </ScrollView>
                 </View>
             ) : null}
@@ -400,6 +430,9 @@ const styles = StyleSheet.create({
     groupedValue: { fontSize: 16, fontWeight: '500', textAlign: 'right' },
     divider: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
     menu: { marginHorizontal: 12, marginBottom: 10, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+    menuSearch: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+    menuSearchInput: { flex: 1, fontSize: 14.5, fontWeight: '500', paddingVertical: 0 },
+    noMatch: { fontSize: 13.5, fontWeight: '500', textAlign: 'center', paddingVertical: 16 },
     option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, paddingHorizontal: 14 },
     optionText: { fontSize: 15, fontWeight: '500' },
     rangeCard: { padding: 14 },
