@@ -7,6 +7,7 @@ import { ThemedText } from '../ThemedText';
 import { AppLogo } from '../AppLogo';
 import { Eyebrow, useBento } from '../bento/Bento';
 import { useAppTheme } from '../../hooks/useAppTheme';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 
 /**
  * Shared Neo-Bento frame for the sign-up flow: Sign in → Verify → My profile → Add vehicle.
@@ -17,6 +18,7 @@ export function AuthShell({
     eyebrow,
     title,
     subtitle,
+    largeLogo = false,
     onBack,
     children,
     footer,
@@ -26,6 +28,7 @@ export function AuthShell({
     eyebrow?: string;
     title: string;
     subtitle?: string;
+    largeLogo?: boolean;
     onBack?: () => void;
     children: React.ReactNode;
     footer: React.ReactNode;
@@ -50,7 +53,7 @@ export function AuthShell({
                     ) : (
                         <View style={styles.back} />
                     )}
-                    <AppLogo width={98} height={21} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
+                    {largeLogo ? <View style={styles.back} /> : <AppLogo width={98} height={21} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />}
                     <View style={styles.back} />
                 </View>
 
@@ -74,6 +77,11 @@ export function AuthShell({
                 </View>
 
                 <View style={styles.headerBlock}>
+                    {largeLogo ? (
+                        <View style={styles.largeLogoWrap}>
+                            <AppLogo width={148} height={32} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
+                        </View>
+                    ) : null}
                     {eyebrow ? <Eyebrow tone="white">{eyebrow}</Eyebrow> : null}
                     <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText>
                     {subtitle ? <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</ThemedText> : null}
@@ -144,14 +152,13 @@ const styles = StyleSheet.create({
     root: { flex: 1 },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     back: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    stepPill: { height: 32, minWidth: 44, paddingHorizontal: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    stepPillText: { fontSize: 12, fontWeight: '800' },
-    dots: { flexDirection: 'row', gap: 6, marginTop: 14 },
-    dot: { height: 6, borderRadius: 3 },
+    dots: { flexDirection: 'row', gap: 6, marginTop: 12 },
+    dot: { height: 4, borderRadius: 2 },
     headerBlock: { marginTop: 18, paddingHorizontal: 4 },
-    title: { fontSize: 34, fontWeight: '800', lineHeight: 40, letterSpacing: -1.0, marginTop: 4 },
-    subtitle: { fontSize: 15, fontWeight: '500', lineHeight: 21, marginTop: 4 },
+    largeLogoWrap: { marginBottom: 14, alignItems: 'flex-start' },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 32, lineHeight: 38, letterSpacing: -0.9, marginTop: 4 },
+    subtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 15, lineHeight: 21, marginTop: 6 },
     footer: { paddingHorizontal: 12, paddingTop: 10 },
     ctaBtn: { height: 54, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-    ctaText: { fontSize: 16, fontWeight: '800' },
+    ctaText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16 },
 });
