@@ -64,19 +64,7 @@ export function AuthShell({
                                 <View style={styles.spacer} />
                             )}
                             <AppLogo width={116} height={24} solidColor={isDark ? '#FFFFFF' : '#000000'} />
-                            <View
-                                style={[
-                                    styles.stepBadge,
-                                    {
-                                        backgroundColor: colors.surface,
-                                        borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.16)',
-                                    },
-                                ]}
-                            >
-                                <ThemedText style={[styles.stepBadgeText, { color: colors.text }]}>
-                                    0{step}/0{total}
-                                </ThemedText>
-                            </View>
+                            <View style={styles.spacer} />
                         </View>
 
                         {/* Stark monochrome step blocks */}
