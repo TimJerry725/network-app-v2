@@ -75,11 +75,7 @@ export function AuthShell({
                     ) : (
                         <AppLogo width={96} height={21} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
                     )}
-                    <Glass radius={18} style={styles.stepPill}>
-                        <ThemedText style={[styles.stepPillText, { color: colors.text }]}>
-                            {step}/{total}
-                        </ThemedText>
-                    </Glass>
+                    <View style={styles.navSpacer} />
                 </View>
 
                 <ScrollView
