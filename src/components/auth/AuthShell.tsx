@@ -72,11 +72,7 @@ export function AuthShell({
                                 <View style={styles.spacer} />
                             )}
                             <AppLogo width={120} height={26} />
-                            <View style={[styles.stepBadge, { backgroundColor: colors.primarySoft }]}>
-                                <ThemedText style={[styles.stepBadgeText, { color: colors.primary }]}>
-                                    {step}/{total}
-                                </ThemedText>
-                            </View>
+                            <View style={styles.spacer} />
                         </View>
 
                         <View style={styles.dots} accessibilityLabel={`Step ${step} of ${total}`}>
