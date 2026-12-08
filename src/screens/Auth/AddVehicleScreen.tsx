@@ -158,6 +158,12 @@ export default function AddVehicleScreen({ navigation }: any) {
     const refs = useRef<(TextInputInstance | null)[]>([]);
     const scrollRef = useRef<any>(null);
     const formCardY = useRef(0);
+    const rangeCardY = useRef(0);
+
+    const scrollToRange = () => {
+        tap();
+        scrollRef.current?.scrollTo({ y: Math.max(0, rangeCardY.current - 90), animated: true });
+    };
 
     useEffect(() => {
         if (!openMenu) return;
@@ -285,7 +291,7 @@ export default function AddVehicleScreen({ navigation }: any) {
                         <Eyebrow tone="mint">MAX DC</Eyebrow>
                         <ThemedText style={[styles.specV, { color: mint.fg }]}>{cat.defaultDcRate} kW</ThemedText>
                     </Tile>
-                    <Tile tone="lilac" style={styles.spec}>
+                    <Tile tone="lilac" style={styles.spec} onPress={scrollToRange} label="Edit estimated range">
                         <Eyebrow tone="lilac">RANGE</Eyebrow>
                         <ThemedText style={[styles.specV, { color: lilac.fg }]}>{range} km</ThemedText>
                     </Tile>
@@ -323,6 +329,7 @@ export default function AddVehicleScreen({ navigation }: any) {
             </View>
 
             {/* Range & Registration Bento tile */}
+            <View onLayout={(e) => { rangeCardY.current = e.nativeEvent.layout.y; }}>
             <Tile tone="white" style={styles.formTile}>
                 <View style={styles.rangeHead}>
                     <View>
@@ -439,6 +446,7 @@ export default function AddVehicleScreen({ navigation }: any) {
                     <ThemedText style={[styles.tempText, { color: colors.textMuted }]}>Temporary or Bharat (BH) registration</ThemedText>
                 </Pressable>
             </Tile>
+            </View>
 
             {/* Default car Bento tile */}
             <Tile tone="white" style={styles.defaultTile} onPress={() => { tap(); setIsDefault((d) => !d); }} label="Make this my default car">
