@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, InputAccessoryView, Keyboard, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
 import { Check, ChevronDown, Minus, Plus, X } from '../../components/sf/icons';
@@ -392,6 +392,9 @@ export default function AddVehicleScreen({ navigation }: any) {
                         placeholder="Enter registration number"
                         placeholderTextColor={colors.textSoft}
                         autoCapitalize="characters"
+                        returnKeyType="done"
+                        onSubmitEditing={() => Keyboard.dismiss()}
+                        inputAccessoryViewID={Platform.OS === 'ios' ? 'regDoneAccessory' : undefined}
                         style={[authStyles.input, { color: colors.text, backgroundColor: colors.background, borderColor: tempReg.length >= 4 ? colors.primary : 'transparent' }]}
                         accessibilityLabel="Temporary registration number"
                     />
@@ -415,6 +418,12 @@ export default function AddVehicleScreen({ navigation }: any) {
                                 placeholderTextColor={colors.textSoft}
                                 autoCapitalize="characters"
                                 keyboardType={p.letters ? 'default' : 'number-pad'}
+                                returnKeyType={i === PARTS.length - 1 ? 'done' : 'next'}
+                                onSubmitEditing={() => {
+                                    if (i < PARTS.length - 1) refs.current[i + 1]?.focus();
+                                    else Keyboard.dismiss();
+                                }}
+                                inputAccessoryViewID={Platform.OS === 'ios' ? 'regDoneAccessory' : undefined}
                                 maxLength={p.len}
                                 textAlign="center"
                                 style={[styles.plateInput, { flex: p.len === 4 ? 1.6 : 1, color: colors.text }]}
@@ -443,6 +452,23 @@ export default function AddVehicleScreen({ navigation }: any) {
                     </View>
                 </View>
             </Tile>
+            {Platform.OS === 'ios' ? (
+                <InputAccessoryView nativeID="regDoneAccessory">
+                    <View style={[styles.accessoryBar, { backgroundColor: isDark ? '#1C1C1E' : '#F2F2F7', borderTopColor: colors.border }]}>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Done entering registration"
+                            onPress={() => {
+                                tap();
+                                Keyboard.dismiss();
+                            }}
+                            style={[styles.accessoryOk, { backgroundColor: colors.primary }]}
+                        >
+                            <ThemedText style={styles.accessoryOkText}>OK</ThemedText>
+                        </Pressable>
+                    </View>
+                </InputAccessoryView>
+            ) : null}
         </AuthShell>
     );
 }
@@ -486,4 +512,7 @@ const styles = StyleSheet.create({
     defaultSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 2 },
     toggle: { width: 48, height: 28, borderRadius: 14, padding: 4, justifyContent: 'center' },
     knob: { width: 22, height: 22, borderRadius: 11 },
+    accessoryBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
+    accessoryOk: { paddingHorizontal: 18, paddingVertical: 7, borderRadius: 10 },
+    accessoryOkText: { fontFamily: FONT_FAMILIES.bold, fontSize: 14, color: '#FFFFFF' },
 });
