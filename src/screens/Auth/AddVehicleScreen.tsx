@@ -156,6 +156,17 @@ export default function AddVehicleScreen({ navigation }: any) {
     const [isDefault, setIsDefault] = useState(true);
     const [openMenu, setOpenMenu] = useState<'make' | 'model' | null>(null);
     const refs = useRef<(TextInputInstance | null)[]>([]);
+    const scrollRef = useRef<any>(null);
+    const formCardY = useRef(0);
+
+    useEffect(() => {
+        if (!openMenu) return;
+        const offset = Math.max(0, formCardY.current + (openMenu === 'model' ? 68 : 0) - 100);
+        const t = setTimeout(() => {
+            scrollRef.current?.scrollTo({ y: offset, animated: true });
+        }, 80);
+        return () => clearTimeout(t);
+    }, [openMenu]);
 
     const models = make ? EV_CATALOG[make]?.models ?? [] : [];
     const cat = make ? EV_CATALOG[make] : undefined;
@@ -232,6 +243,7 @@ export default function AddVehicleScreen({ navigation }: any) {
             title="Add your car"
             subtitle="Pick your model so we only show compatible chargers."
             onBack={() => navigation.goBack()}
+            scrollRef={scrollRef}
             footer={<BentoAuthButton title="Finish" icon={<Check size={18} color="#0B0B0F" strokeWidth={3} />} onPress={finish} disabled={!valid} />}
         >
             {/* Bento car preview tile: hidden by default until make & model are selected */}
@@ -281,6 +293,7 @@ export default function AddVehicleScreen({ navigation }: any) {
             ) : null}
 
             {/* Model selection Bento tile */}
+            <View onLayout={(e) => { formCardY.current = e.nativeEvent.layout.y; }}>
             <Tile tone="white" style={styles.formTile}>
                 <Eyebrow tone="white">VEHICLE MODEL</Eyebrow>
                 <Dropdown
@@ -307,6 +320,7 @@ export default function AddVehicleScreen({ navigation }: any) {
                     }}
                 />
             </Tile>
+            </View>
 
             {/* Range & Registration Bento tile */}
             <Tile tone="white" style={styles.formTile}>

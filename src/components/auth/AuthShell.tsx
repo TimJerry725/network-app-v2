@@ -21,6 +21,7 @@ export function AuthShell({
     subtitle,
     largeLogo = false,
     onBack,
+    scrollRef,
     children,
     footer,
 }: {
@@ -31,6 +32,7 @@ export function AuthShell({
     subtitle?: string;
     largeLogo?: boolean;
     onBack?: () => void;
+    scrollRef?: React.RefObject<any>;
     children: React.ReactNode;
     footer?: React.ReactNode;
 }) {
@@ -54,6 +56,7 @@ export function AuthShell({
                 pointerEvents="none"
             />
             <ScrollView
+                ref={scrollRef}
                 contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 32 }}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
