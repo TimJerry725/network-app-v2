@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
-import { Car, Check, ChevronDown, Minus, Plus } from '../../components/sf/icons';
+import { Check, ChevronDown, Minus, Plus } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton, authStyles } from '../../components/auth/AuthShell';
@@ -115,12 +115,20 @@ export default function AddVehicleScreen({ navigation }: any) {
     const regOk = temp ? tempReg.trim().length >= 4 : PARTS.every((p) => (parts[p.key] ?? '').length === p.len);
     const valid = !!make && !!model && regOk;
 
-    // The car slides in when a model is chosen
+    // The car drives in from the right once both make and model are chosen
     const reveal = useRef(new Animated.Value(0)).current;
     useEffect(() => {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         reveal.setValue(0);
-        if (model) Animated.spring(reveal, { toValue: 1, useNativeDriver: true, tension: 50, friction: 8 }).start();
-    }, [model, reveal]);
+        if (make && model) {
+            Animated.timing(reveal, {
+                toValue: 1,
+                duration: 580,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }).start();
+        }
+    }, [make, model, reveal]);
 
     const pickMake = (m: string) => {
         tap();
@@ -176,44 +184,33 @@ export default function AddVehicleScreen({ navigation }: any) {
             onBack={() => navigation.goBack()}
             footer={<IosAuthButton title="Finish" onPress={finish} disabled={!valid} />}
         >
-            {/* Liquid Glass car showcase */}
-            <Glass radius={24} style={[styles.hero, { height: heroH }]} tint={model ? 'rgba(255,255,255,0.86)' : undefined}>
-                {model ? (
-                    <>
-                        <ThemedText style={[styles.ghost, { fontSize: Math.min(80, heroW / 4.2) }]} numberOfLines={1} adjustsFontSizeToFit>
-                            {model.split(' ')[0].toUpperCase()}
-                        </ThemedText>
-                        <Animated.Image
-                            key={`${make}-${model}`}
-                            source={getCarImage(make, model)}
-                            resizeMode="contain"
-                            accessibilityLabel={`${make} ${model}`}
-                            style={{
-                                width: heroW - 16,
-                                height: heroH - 24,
-                                opacity: reveal,
-                                transform: [
-                                    { translateX: reveal.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) },
-                                    { scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
-                                ],
-                            }}
-                        />
-                        <View style={styles.heroLabel}>
-                            <ThemedText style={styles.heroMake}>{make}</ThemedText>
-                            <ThemedText style={styles.heroModel}>{model}</ThemedText>
-                        </View>
-                    </>
-                ) : (
-                    <View style={styles.empty}>
-                        <View style={[styles.emptyIcon, { backgroundColor: 'rgba(0,122,255,0.1)' }]}>
-                            <Car size={22} color={colors.primary} />
-                        </View>
-                        <ThemedText style={[styles.emptyText, { color: colors.textMuted }]}>
-                            {make ? 'Pick your model below' : 'Your EV preview appears here'}
-                        </ThemedText>
+            {/* Liquid Glass car showcase: hidden by default until make & model are selected */}
+            {make && model ? (
+                <Glass radius={24} style={[styles.hero, { height: heroH }]} tint="rgba(255,255,255,0.86)">
+                    <ThemedText style={[styles.ghost, { fontSize: Math.min(80, heroW / 4.2) }]} numberOfLines={1} adjustsFontSizeToFit>
+                        {model.split(' ')[0].toUpperCase()}
+                    </ThemedText>
+                    <Animated.Image
+                        key={`${make}-${model}`}
+                        source={getCarImage(make, model)}
+                        resizeMode="contain"
+                        accessibilityLabel={`${make} ${model}`}
+                        style={{
+                            width: heroW - 16,
+                            height: heroH - 24,
+                            opacity: reveal.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
+                            transform: [
+                                { translateX: reveal.interpolate({ inputRange: [0, 0.82, 1], outputRange: [heroW, -8, 0] }) },
+                                { scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+                            ],
+                        }}
+                    />
+                    <View style={styles.heroLabel}>
+                        <ThemedText style={styles.heroMake}>{make}</ThemedText>
+                        <ThemedText style={styles.heroModel}>{model}</ThemedText>
                     </View>
-                )}
-            </Glass>
+                </Glass>
+            ) : null}
 
             {model && cat ? (
                 <Glass radius={20} style={styles.specsBar}>
@@ -391,9 +388,6 @@ const styles = StyleSheet.create({
     heroLabel: { position: 'absolute', left: 14, bottom: 10 },
     heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5, color: '#6C6C70' },
     heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 17, color: '#000000', letterSpacing: -0.4 },
-    empty: { alignItems: 'center', gap: 8 },
-    emptyIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-    emptyText: { fontFamily: FONT_FAMILIES.medium, fontSize: 14 },
     grouped: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
     specsBar: { flexDirection: 'row' },
     specCell: { flex: 1, alignItems: 'center', paddingVertical: 10 },

@@ -7,6 +7,7 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton } from '../../components/auth/AuthShell';
 import { Glass } from '../../components/glass/Glass';
 import { useVehicles } from '../../context/VehicleContext';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 
 const LENGTH = 4;
 export const DEMO_OTP = '1234'; // demo only: nothing is sent by SMS
@@ -18,10 +19,13 @@ export default function OtpScreen({ navigation, route }: any) {
     const { updateUser } = useVehicles();
     const phone: string = route.params?.phone ?? '';
 
-    const [code, setCode] = useState(DEMO_OTP);
+    const [digits, setDigits] = useState<string[]>(DEMO_OTP.split(''));
+    const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
     const [error, setError] = useState('');
     const [left, setLeft] = useState(RESEND_SECONDS);
-    const inputRef = useRef<TextInputInstance>(null);
+    const boxRefs = useRef<(TextInputInstance | null)[]>([]);
+
+    const code = digits.join('');
 
     useEffect(() => {
         const t = setInterval(() => setLeft((s) => (s > 0 ? s - 1 : 0)), 1000);
@@ -34,7 +38,7 @@ export default function OtpScreen({ navigation, route }: any) {
         if (code.length !== LENGTH) return;
         if (code !== DEMO_OTP) {
             if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-            setError('Wrong code. Please check and try again.');
+            setError('Wrong code. Use the demo code 1234.');
             return;
         }
         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -45,93 +49,118 @@ export default function OtpScreen({ navigation, route }: any) {
     const resend = () => {
         if (left > 0) return;
         setLeft(RESEND_SECONDS);
-        setCode('');
+        setDigits(['', '', '', '']);
         setError('');
-        inputRef.current?.focus();
+        boxRefs.current[0]?.focus();
     };
+
+    const handleDigitChange = (index: number, text: string) => {
+        const clean = text.replace(/[^0-9]/g, '');
+        setError('');
+        if (clean.length > 1) {
+            const next = [...digits];
+            for (let k = 0; k < clean.length && index + k < LENGTH; k++) {
+                next[index + k] = clean[k];
+            }
+            setDigits(next);
+            const focusTo = Math.min(LENGTH - 1, index + clean.length);
+            boxRefs.current[focusTo]?.focus();
+            return;
+        }
+        const next = [...digits];
+        next[index] = clean;
+        setDigits(next);
+        if (clean && index < LENGTH - 1) {
+            boxRefs.current[index + 1]?.focus();
+        }
+    };
+
+    const handleKeyPress = (index: number, key: string) => {
+        if (key === 'Backspace' && !digits[index] && index > 0) {
+            const next = [...digits];
+            next[index - 1] = '';
+            setDigits(next);
+            boxRefs.current[index - 1]?.focus();
+        }
+    };
+
+    const glassBorder = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.85)';
 
     return (
         <AuthShell
             step={2}
-            eyebrow="VERIFICATION"
             title="Verify number"
             subtitle={`Enter the 4-digit code sent to ${masked}`}
             onBack={() => navigation.goBack()}
-            footer={
+        >
+            <View>
+                <View style={styles.boxes}>
+                    {Array.from({ length: LENGTH }).map((_, i) => {
+                        const isFocused = focusedIdx === i;
+                        return (
+                            <Glass
+                                key={i}
+                                radius={14}
+                                style={[
+                                    styles.box,
+                                    { borderColor: error ? colors.error : isFocused ? colors.primary : glassBorder },
+                                ]}
+                            >
+                                <TextInput
+                                    ref={(el) => {
+                                        boxRefs.current[i] = el;
+                                    }}
+                                    value={digits[i]}
+                                    onChangeText={(t) => handleDigitChange(i, t)}
+                                    onKeyPress={({ nativeEvent }) => handleKeyPress(i, nativeEvent.key)}
+                                    onFocus={() => setFocusedIdx(i)}
+                                    onBlur={() => setFocusedIdx((prev) => (prev === i ? null : prev))}
+                                    keyboardType="number-pad"
+                                    textContentType={i === 0 ? 'oneTimeCode' : 'none'}
+                                    autoComplete={i === 0 ? 'sms-otp' : 'off'}
+                                    maxLength={LENGTH}
+                                    selectTextOnFocus
+                                    textAlign="center"
+                                    accessibilityLabel={`OTP digit ${i + 1}`}
+                                    style={[styles.digit, { color: colors.text }]}
+                                />
+                            </Glass>
+                        );
+                    })}
+                </View>
+                {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
+            </View>
+
+            <View style={{ marginTop: 6 }}>
                 <IosAuthButton
-                    title="Verify and sign in"
+                    title="Verify & continue"
                     onPress={verify}
                     disabled={code.length !== LENGTH}
                 />
-            }
-        >
-            <Glass radius={26} style={styles.glassCard}>
-                <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>4-DIGIT CODE</ThemedText>
-                <Pressable accessibilityRole="button" accessibilityLabel="Enter code" onPress={() => inputRef.current?.focus()} style={styles.boxes}>
-                    {Array.from({ length: LENGTH }).map((_, i) => {
-                        const digit = code[i] ?? '';
-                        const active = i === code.length || (code.length === LENGTH && i === LENGTH - 1);
-                        return (
-                            <View
-                                key={i}
-                                style={[
-                                    styles.box,
-                                    {
-                                        backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.62)',
-                                        borderColor: error ? colors.error : active ? colors.primary : digit ? 'rgba(255,255,255,0.5)' : 'transparent',
-                                    },
-                                ]}
-                            >
-                                <ThemedText style={[styles.digit, { color: colors.text }]}>{digit}</ThemedText>
-                            </View>
-                        );
-                    })}
-                </Pressable>
-
-                <TextInput
-                    ref={inputRef}
-                    value={code}
-                    onChangeText={(t) => {
-                        setCode(t.replace(/[^0-9]/g, '').slice(0, LENGTH));
-                        setError('');
-                    }}
-                    keyboardType="number-pad"
-                    textContentType="oneTimeCode"
-                    autoComplete="sms-otp"
-                    maxLength={LENGTH}
-                    autoFocus
-                    style={styles.hidden}
-                    accessibilityLabel="One-time code"
-                />
-                {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
-            </Glass>
+            </View>
 
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
                 onPress={resend}
                 disabled={left > 0}
+                style={styles.resendRow}
             >
-                <Glass radius={20} interactive style={styles.resendCard}>
-                    <ThemedText style={[styles.resendHint, { color: colors.textMuted }]}>Didn&apos;t receive the code?</ThemedText>
-                    <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textMuted : colors.primary }]}>
-                        {left > 0 ? `Resend in ${left}s` : 'Resend code'}
-                    </ThemedText>
-                </Glass>
+                <ThemedText style={[styles.resendHint, { color: colors.textMuted }]}>Didn&apos;t receive the code? </ThemedText>
+                <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textSoft : colors.primary }]}>
+                    {left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
+                </ThemedText>
             </Pressable>
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    glassCard: { padding: 18 },
-    eyebrow: { fontSize: 11.5, fontWeight: '700', letterSpacing: 0.6, marginBottom: 12 },
     boxes: { flexDirection: 'row', gap: 10 },
-    box: { flex: 1, height: 62, borderRadius: 18, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-    digit: { fontWeight: '800', fontSize: 24 },
-    hidden: { position: 'absolute', opacity: 0, width: 1, height: 1 },
-    error: { fontWeight: '500', fontSize: 13, marginTop: 10 },
-    resendCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 14 },
-    resendHint: { fontSize: 13.5, fontWeight: '500' },
-    resendVal: { fontSize: 14.5, fontWeight: '700' },
+    box: { flex: 1, height: 60, borderWidth: 1.5, justifyContent: 'center' },
+    digit: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 24, textAlign: 'center' },
+    error: { fontWeight: '500', fontSize: 13, marginTop: 8, textAlign: 'center' },
+    resendRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: 8 },
+    resendHint: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5 },
+    resendVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
 });
