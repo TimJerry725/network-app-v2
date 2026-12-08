@@ -87,13 +87,9 @@ export default function ProfileScreen() {
                                     </ThemedText>
                                     <ThemedText style={[flat.caption, { color: colors.textMuted }]}>{car?.registrationNumber ?? 'Add your car to match chargers'}</ThemedText>
                                 </View>
-                                {car ? <ThemedText style={[styles.pct, { color: colors.text }]}>{car.currentBattery}%</ThemedText> : null}
                             </View>
                             {car ? (
-                                <>
-                                    <View style={[styles.track, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(118,118,128,0.16)' }]}>
-                                        <View style={[styles.fill, { width: `${car.currentBattery}%`, backgroundColor: batteryColor }]} />
-                                    </View>
+                                <View style={{ marginTop: 12 }}>
                                     <StatGrid
                                         columns={3}
                                         items={[
@@ -102,7 +98,7 @@ export default function ProfileScreen() {
                                             { label: 'Plug', value: car.connectorType },
                                         ]}
                                     />
-                                </>
+                                </View>
                             ) : null}
                             {vehicles.length > 1 ? (
                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 8 }}>
