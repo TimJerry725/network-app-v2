@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
-import { Check, ChevronDown, Minus, Plus, Search, X } from '../../components/sf/icons';
+import { Check, ChevronDown, Minus, Plus, X } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, IosAuthButton, authStyles } from '../../components/auth/AuthShell';
@@ -47,6 +47,7 @@ function Dropdown({
 }) {
     const { colors, isDark } = useAppTheme();
     const [query, setQuery] = useState('');
+    const inputRef = useRef<TextInputInstance>(null);
 
     useEffect(() => {
         if (!open) setQuery('');
@@ -62,36 +63,49 @@ function Dropdown({
                 accessibilityLabel={label}
                 accessibilityState={{ expanded: open, disabled: !!disabled }}
                 disabled={disabled}
-                onPress={onToggle}
+                onPress={() => {
+                    if (disabled) return;
+                    if (!open) {
+                        onToggle();
+                        setTimeout(() => inputRef.current?.focus(), 20);
+                    } else {
+                        inputRef.current?.blur();
+                        onToggle();
+                    }
+                }}
                 style={[styles.groupedRow, { opacity: disabled ? 0.45 : 1 }]}
             >
                 <ThemedText style={[styles.groupedLabel, { color: colors.text }]}>{label}</ThemedText>
                 <View style={styles.groupedRight}>
-                    <ThemedText style={[styles.groupedValue, { color: value ? colors.text : colors.textSoft }]} numberOfLines={1}>
-                        {value || placeholder}
-                    </ThemedText>
-                    <ChevronDown size={16} color={colors.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+                    <TextInput
+                        ref={inputRef}
+                        editable={!disabled}
+                        value={open ? query : value}
+                        onFocus={() => {
+                            if (!open && !disabled) onToggle();
+                        }}
+                        onChangeText={(t) => {
+                            if (!open && !disabled) onToggle();
+                            setQuery(t);
+                        }}
+                        placeholder={open && value ? value : placeholder}
+                        placeholderTextColor={open && value ? colors.textMuted : colors.textSoft}
+                        autoCorrect={false}
+                        textAlign="right"
+                        style={[styles.groupedInput, { color: colors.text }]}
+                        accessibilityLabel={label}
+                    />
+                    {open && query.length > 0 ? (
+                        <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
+                            <X size={16} color={colors.textMuted} />
+                        </Pressable>
+                    ) : (
+                        <ChevronDown size={16} color={colors.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+                    )}
                 </View>
             </Pressable>
             {open ? (
                 <View style={[styles.menu, { backgroundColor: isDark ? 'rgba(28,28,30,0.92)' : 'rgba(255,255,255,0.92)', borderColor: colors.border }]}>
-                    <View style={[styles.menuSearch, { borderBottomColor: colors.border }]}>
-                        <Search size={15} color={colors.textMuted} />
-                        <TextInput
-                            value={query}
-                            onChangeText={setQuery}
-                            placeholder={`Search ${label.toLowerCase()}…`}
-                            placeholderTextColor={colors.textSoft}
-                            autoCorrect={false}
-                            style={[styles.menuSearchInput, { color: colors.text }]}
-                            accessibilityLabel={`Search ${label}`}
-                        />
-                        {query.length > 0 ? (
-                            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
-                                <X size={15} color={colors.textMuted} />
-                            </Pressable>
-                        ) : null}
-                    </View>
                     <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                         {filtered.length === 0 ? (
                             <ThemedText style={[styles.noMatch, { color: colors.textMuted }]}>No matching {label.toLowerCase()}</ThemedText>
@@ -103,7 +117,10 @@ function Dropdown({
                                         key={o}
                                         accessibilityRole="menuitem"
                                         accessibilityState={{ selected: active }}
-                                        onPress={() => onSelect(o)}
+                                        onPress={() => {
+                                            inputRef.current?.blur();
+                                            onSelect(o);
+                                        }}
                                         style={({ pressed }) => [
                                             styles.option,
                                             i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
@@ -427,11 +444,9 @@ const styles = StyleSheet.create({
     groupedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 16, gap: 10 },
     groupedLabel: { fontSize: 16, fontWeight: '500' },
     groupedRight: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, justifyContent: 'flex-end' },
-    groupedValue: { fontSize: 16, fontWeight: '500', textAlign: 'right' },
+    groupedInput: { flex: 1, fontSize: 16, fontWeight: '500', textAlign: 'right', paddingVertical: 0 },
     divider: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
     menu: { marginHorizontal: 12, marginBottom: 10, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-    menuSearch: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-    menuSearchInput: { flex: 1, fontSize: 14.5, fontWeight: '500', paddingVertical: 0 },
     noMatch: { fontSize: 13.5, fontWeight: '500', textAlign: 'center', paddingVertical: 16 },
     option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, paddingHorizontal: 14 },
     optionText: { fontSize: 15, fontWeight: '500' },
