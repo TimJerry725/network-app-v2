@@ -1,5 +1,6 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { ChevronLeft } from '../sf/icons';
@@ -31,7 +32,7 @@ export function AuthShell({
     largeLogo?: boolean;
     onBack?: () => void;
     children: React.ReactNode;
-    footer: React.ReactNode;
+    footer?: React.ReactNode;
 }) {
     const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
@@ -40,14 +41,26 @@ export function AuthShell({
 
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: colors.background }]}>
+            <LinearGradient
+                colors={
+                    isDark
+                        ? ['rgba(109,184,242,0.26)', 'rgba(109,184,242,0.12)', 'rgba(109,184,242,0.03)', colors.background]
+                        : ['rgba(109,184,242,0.48)', 'rgba(109,184,242,0.22)', 'rgba(109,184,242,0.05)', colors.background]
+                }
+                locations={[0, 0.14, 0.30, 0.48]}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+            />
             <ScrollView
-                contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 12, paddingBottom: 24 }}
+                contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 32 }}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.top}>
                     {onBack ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={[styles.back, { backgroundColor: colors.surface }]}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={8} style={[styles.back, { backgroundColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.75)' }]}>
                             <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
                         </Pressable>
                     ) : (
@@ -57,29 +70,31 @@ export function AuthShell({
                     <View style={styles.back} />
                 </View>
 
-                <View style={styles.dots} accessibilityLabel={`Step ${step} of ${total}`}>
-                    {Array.from({ length: total }).map((_, i) => {
-                        const done = i < step - 1;
-                        const active = i === step - 1;
-                        return (
-                            <View
-                                key={i}
-                                style={[
-                                    styles.dot,
-                                    {
-                                        backgroundColor: active ? blue.bg : done ? mint.bg : isDark ? '#2C2C2E' : '#DFE2E7',
-                                        flex: active ? 2.2 : 1,
-                                    },
-                                ]}
-                            />
-                        );
-                    })}
-                </View>
+                {step > 1 ? (
+                    <View style={styles.dots} accessibilityLabel={`Step ${step} of ${total}`}>
+                        {Array.from({ length: total }).map((_, i) => {
+                            const done = i < step - 1;
+                            const active = i === step - 1;
+                            return (
+                                <View
+                                    key={i}
+                                    style={[
+                                        styles.dot,
+                                        {
+                                            backgroundColor: active ? colors.primary : done ? mint.bg : isDark ? '#2C2C2E' : '#DFE2E7',
+                                            flex: active ? 2.2 : 1,
+                                        },
+                                    ]}
+                                />
+                            );
+                        })}
+                    </View>
+                ) : null}
 
                 <View style={styles.headerBlock}>
                     {largeLogo ? (
                         <View style={styles.largeLogoWrap}>
-                            <AppLogo width={148} height={32} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
+                            <AppLogo width={126} height={27} solidColor={isDark ? '#FFFFFF' : '#0B0B0F'} />
                         </View>
                     ) : null}
                     {eyebrow ? <Eyebrow tone="white">{eyebrow}</Eyebrow> : null}
@@ -87,31 +102,36 @@ export function AuthShell({
                     {subtitle ? <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</ThemedText> : null}
                 </View>
 
-                <View style={{ marginTop: 16, gap: 8 }}>{children}</View>
+                <View style={{ marginTop: 24, gap: 12 }}>{children}</View>
             </ScrollView>
 
-            <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16), backgroundColor: colors.background }]}>
-                {footer}
-            </View>
+            {footer ? (
+                <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16), backgroundColor: colors.background }]}>
+                    {footer}
+                </View>
+            ) : null}
         </KeyboardAvoidingView>
     );
 }
 
-/** Primary Neo-Bento CTA button matching HomeScreen's Scan QR button. */
+/** Primary Neo-Bento CTA button. */
 export function BentoAuthButton({
     title,
     onPress,
     disabled,
     icon,
-    tone = 'blue',
+    tone = 'primary',
 }: {
     title: string;
     onPress: () => void;
     disabled?: boolean;
     icon?: React.ReactNode;
-    tone?: 'blue' | 'ink';
+    tone?: 'primary' | 'blue' | 'ink';
 }) {
-    const b = useBento(tone);
+    const { colors } = useAppTheme();
+    const b = useBento(tone === 'ink' ? 'ink' : 'blue');
+    const bg = tone === 'primary' ? colors.primary : b.bg;
+    const fg = tone === 'primary' ? '#FFFFFF' : b.fg;
     return (
         <Pressable
             accessibilityRole="button"
@@ -125,40 +145,40 @@ export function BentoAuthButton({
             style={({ pressed }) => [
                 styles.ctaBtn,
                 {
-                    backgroundColor: b.bg,
+                    backgroundColor: bg,
                     opacity: disabled ? 0.42 : pressed ? 0.88 : 1,
                 },
             ]}
         >
             {icon}
-            <ThemedText style={[styles.ctaText, { color: b.fg }]}>{title}</ThemedText>
+            <ThemedText style={[styles.ctaText, { color: fg }]}>{title}</ThemedText>
         </Pressable>
     );
 }
 
 export const authStyles = StyleSheet.create({
-    label: { fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 12 },
+    label: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13.5, marginBottom: 6, marginTop: 10 },
     input: {
-        height: 54,
-        borderRadius: 16,
-        borderWidth: 1.5,
-        paddingHorizontal: 16,
-        fontWeight: '600',
-        fontSize: 17,
+        height: 52,
+        borderRadius: 14,
+        borderWidth: 1.2,
+        paddingHorizontal: 14,
+        fontFamily: FONT_FAMILIES.semiBold,
+        fontSize: 16,
     },
 });
 
 const styles = StyleSheet.create({
     root: { flex: 1 },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    back: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    back: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
     dots: { flexDirection: 'row', gap: 6, marginTop: 12 },
     dot: { height: 4, borderRadius: 2 },
-    headerBlock: { marginTop: 18, paddingHorizontal: 4 },
-    largeLogoWrap: { marginBottom: 14, alignItems: 'flex-start' },
-    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 32, lineHeight: 38, letterSpacing: -0.9, marginTop: 4 },
-    subtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 15, lineHeight: 21, marginTop: 6 },
-    footer: { paddingHorizontal: 12, paddingTop: 10 },
-    ctaBtn: { height: 54, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-    ctaText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16 },
+    headerBlock: { marginTop: 20, alignItems: 'center', paddingHorizontal: 8 },
+    largeLogoWrap: { marginBottom: 22, alignItems: 'center' },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, textAlign: 'center' },
+    subtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 14.5, lineHeight: 20, marginTop: 6, textAlign: 'center' },
+    footer: { paddingHorizontal: 20, paddingTop: 10 },
+    ctaBtn: { height: 52, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    ctaText: { fontFamily: FONT_FAMILIES.bold, fontSize: 16 },
 });

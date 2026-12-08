@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
-import { Car, Check, ChevronDown, Minus, Plus } from '../../components/sf/icons';
+import { Check, ChevronDown, Minus, Plus } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, BentoAuthButton, authStyles } from '../../components/auth/AuthShell';
-import { Eyebrow, IconDot, Tile, useBento } from '../../components/bento/Bento';
+import { Eyebrow, Tile, useBento } from '../../components/bento/Bento';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { EV_CATALOG } from '../../constants/EvCatalog';
 import { getCarImage } from '../../constants/EvImages';
@@ -116,12 +116,20 @@ export default function AddVehicleScreen({ navigation }: any) {
     const regOk = temp ? tempReg.trim().length >= 4 : PARTS.every((p) => (parts[p.key] ?? '').length === p.len);
     const valid = !!make && !!model && regOk;
 
-    // The car slides in when a model is chosen
+    // The car drives in from the right once both make and model are chosen
     const reveal = useRef(new Animated.Value(0)).current;
     useEffect(() => {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         reveal.setValue(0);
-        if (model) Animated.spring(reveal, { toValue: 1, useNativeDriver: true, tension: 50, friction: 8 }).start();
-    }, [model, reveal]);
+        if (make && model) {
+            Animated.timing(reveal, {
+                toValue: 1,
+                duration: 580,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: true,
+            }).start();
+        }
+    }, [make, model, reveal]);
 
     const pickMake = (m: string) => {
         tap();
@@ -180,44 +188,33 @@ export default function AddVehicleScreen({ navigation }: any) {
             onBack={() => navigation.goBack()}
             footer={<BentoAuthButton title="Finish" icon={<Check size={18} color="#0B0B0F" strokeWidth={3} />} onPress={finish} disabled={!valid} />}
         >
-            {/* Bento car preview tile */}
-            <Tile tone={model ? 'white' : 'blue'} padded={false} style={[styles.hero, { height: heroH }]}>
-                {model ? (
-                    <>
-                        <ThemedText style={[styles.ghost, { fontSize: Math.min(80, heroW / 4.2) }]} numberOfLines={1} adjustsFontSizeToFit>
-                            {model.split(' ')[0].toUpperCase()}
-                        </ThemedText>
-                        <Animated.Image
-                            key={`${make}-${model}`}
-                            source={getCarImage(make, model)}
-                            resizeMode="contain"
-                            accessibilityLabel={`${make} ${model}`}
-                            style={{
-                                width: heroW - 16,
-                                height: heroH - 24,
-                                opacity: reveal,
-                                transform: [
-                                    { translateX: reveal.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) },
-                                    { scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
-                                ],
-                            }}
-                        />
-                        <View style={styles.heroLabel}>
-                            <ThemedText style={styles.heroMake}>{make}</ThemedText>
-                            <ThemedText style={styles.heroModel}>{model}</ThemedText>
-                        </View>
-                    </>
-                ) : (
-                    <View style={styles.empty}>
-                        <IconDot tone="blue" size={44}>
-                            <Car size={22} color={blue.fg} />
-                        </IconDot>
-                        <ThemedText style={[styles.emptyText, { color: blue.fg }]}>
-                            {make ? 'Now pick your model below' : 'Select your EV below'}
-                        </ThemedText>
+            {/* Bento car preview tile: hidden by default until make & model are selected */}
+            {make && model ? (
+                <Tile tone="white" padded={false} style={[styles.hero, { height: heroH }]}>
+                    <ThemedText style={[styles.ghost, { fontSize: Math.min(80, heroW / 4.2) }]} numberOfLines={1} adjustsFontSizeToFit>
+                        {model.split(' ')[0].toUpperCase()}
+                    </ThemedText>
+                    <Animated.Image
+                        key={`${make}-${model}`}
+                        source={getCarImage(make, model)}
+                        resizeMode="contain"
+                        accessibilityLabel={`${make} ${model}`}
+                        style={{
+                            width: heroW - 16,
+                            height: heroH - 24,
+                            opacity: reveal.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
+                            transform: [
+                                { translateX: reveal.interpolate({ inputRange: [0, 0.82, 1], outputRange: [heroW, -8, 0] }) },
+                                { scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+                            ],
+                        }}
+                    />
+                    <View style={styles.heroLabel}>
+                        <ThemedText style={styles.heroMake}>{make}</ThemedText>
+                        <ThemedText style={styles.heroModel}>{model}</ThemedText>
                     </View>
-                )}
-            </Tile>
+                </Tile>
+            ) : null}
 
             {/* 3-column pastel Bento specs */}
             {model && cat ? (
@@ -391,13 +388,11 @@ export default function AddVehicleScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-    hero: { alignItems: 'center', justifyContent: 'center' },
+    hero: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     ghost: { position: 'absolute', top: 10, left: 12, right: 12, textAlign: 'center', fontFamily: FONT_FAMILIES.extraBold, color: '#EFEAE2', letterSpacing: -3 },
     heroLabel: { position: 'absolute', left: 16, bottom: 12 },
     heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, color: '#6C6C70' },
     heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, color: '#000000', letterSpacing: -0.4 },
-    empty: { alignItems: 'center', gap: 10 },
-    emptyText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
     specs: { flexDirection: 'row', gap: 8 },
     spec: { flex: 1, padding: 12 },
     specV: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, marginTop: 4 },

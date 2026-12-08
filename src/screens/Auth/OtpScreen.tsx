@@ -2,12 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, TextInputInstance, View } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
-import { LogIn } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, BentoAuthButton } from '../../components/auth/AuthShell';
-import { Eyebrow, Tile } from '../../components/bento/Bento';
 import { useVehicles } from '../../context/VehicleContext';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 
 const LENGTH = 4;
 export const DEMO_OTP = '1234'; // demo only: nothing is sent by SMS
@@ -15,14 +14,17 @@ const RESEND_SECONDS = 30;
 
 /** Step 2: verify the 4-digit code sent to the phone (Neo-Bento). */
 export default function OtpScreen({ navigation, route }: any) {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
     const { updateUser } = useVehicles();
     const phone: string = route.params?.phone ?? '';
 
-    const [code, setCode] = useState(DEMO_OTP);
+    const [digits, setDigits] = useState<string[]>(DEMO_OTP.split(''));
+    const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
     const [error, setError] = useState('');
     const [left, setLeft] = useState(RESEND_SECONDS);
-    const inputRef = useRef<TextInputInstance>(null);
+    const boxRefs = useRef<(TextInputInstance | null)[]>([]);
+
+    const code = digits.join('');
 
     useEffect(() => {
         const t = setInterval(() => setLeft((s) => (s > 0 ? s - 1 : 0)), 1000);
@@ -35,7 +37,7 @@ export default function OtpScreen({ navigation, route }: any) {
         if (code.length !== LENGTH) return;
         if (code !== DEMO_OTP) {
             if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-            setError('Wrong code. Use the demo code shown below.');
+            setError('Wrong code. Use the demo code 1234.');
             return;
         }
         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -46,96 +48,119 @@ export default function OtpScreen({ navigation, route }: any) {
     const resend = () => {
         if (left > 0) return;
         setLeft(RESEND_SECONDS);
-        setCode('');
+        setDigits(['', '', '', '']);
         setError('');
-        inputRef.current?.focus();
+        boxRefs.current[0]?.focus();
     };
+
+    const handleDigitChange = (index: number, text: string) => {
+        const clean = text.replace(/[^0-9]/g, '');
+        setError('');
+        if (clean.length > 1) {
+            // Handle pasted or autofilled multi-digit code
+            const next = [...digits];
+            for (let k = 0; k < clean.length && index + k < LENGTH; k++) {
+                next[index + k] = clean[k];
+            }
+            setDigits(next);
+            const focusTo = Math.min(LENGTH - 1, index + clean.length);
+            boxRefs.current[focusTo]?.focus();
+            return;
+        }
+        const next = [...digits];
+        next[index] = clean;
+        setDigits(next);
+        if (clean && index < LENGTH - 1) {
+            boxRefs.current[index + 1]?.focus();
+        }
+    };
+
+    const handleKeyPress = (index: number, key: string) => {
+        if (key === 'Backspace' && !digits[index] && index > 0) {
+            const next = [...digits];
+            next[index - 1] = '';
+            setDigits(next);
+            boxRefs.current[index - 1]?.focus();
+        }
+    };
+
+    const fieldBg = isDark ? colors.surface : '#FFFFFF';
+    const fieldBorder = isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB';
 
     return (
         <AuthShell
             step={2}
-            eyebrow="VERIFICATION"
             title="Verify number"
-            subtitle={`Enter the 4-digit code for ${masked}`}
+            subtitle={`Enter the 4-digit code sent to ${masked}`}
             onBack={() => navigation.goBack()}
-            footer={
+        >
+            <View>
+                <View style={styles.boxes}>
+                    {Array.from({ length: LENGTH }).map((_, i) => {
+                        const isFocused = focusedIdx === i;
+                        return (
+                            <TextInput
+                                key={i}
+                                ref={(el) => {
+                                    boxRefs.current[i] = el;
+                                }}
+                                value={digits[i]}
+                                onChangeText={(t) => handleDigitChange(i, t)}
+                                onKeyPress={({ nativeEvent }) => handleKeyPress(i, nativeEvent.key)}
+                                onFocus={() => setFocusedIdx(i)}
+                                onBlur={() => setFocusedIdx((prev) => (prev === i ? null : prev))}
+                                keyboardType="number-pad"
+                                textContentType={i === 0 ? 'oneTimeCode' : 'none'}
+                                autoComplete={i === 0 ? 'sms-otp' : 'off'}
+                                maxLength={LENGTH}
+                                selectTextOnFocus
+                                textAlign="center"
+                                accessibilityLabel={`OTP digit ${i + 1}`}
+                                style={[
+                                    styles.box,
+                                    styles.digit,
+                                    {
+                                        color: colors.text,
+                                        backgroundColor: fieldBg,
+                                        borderColor: error ? colors.error : isFocused ? colors.primary : fieldBorder,
+                                    },
+                                ]}
+                            />
+                        );
+                    })}
+                </View>
+                {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
+            </View>
+
+            <View style={{ marginTop: 6 }}>
                 <BentoAuthButton
-                    title="Verify and sign in"
-                    icon={<LogIn size={18} color="#0B0B0F" strokeWidth={2.5} />}
+                    title="Verify & continue"
                     onPress={verify}
                     disabled={code.length !== LENGTH}
                 />
-            }
-        >
-            <Tile tone="white" style={styles.formTile}>
-                <Eyebrow tone="white">4-DIGIT CODE</Eyebrow>
-                <Pressable accessibilityRole="button" accessibilityLabel="Enter code" onPress={() => inputRef.current?.focus()} style={styles.boxes}>
-                    {Array.from({ length: LENGTH }).map((_, i) => {
-                        const digit = code[i] ?? '';
-                        const active = i === code.length || (code.length === LENGTH && i === LENGTH - 1);
-                        return (
-                            <View
-                                key={i}
-                                style={[
-                                    styles.box,
-                                    {
-                                        backgroundColor: colors.background,
-                                        borderColor: error ? colors.error : active ? colors.primary : digit ? colors.text : 'transparent',
-                                    },
-                                ]}
-                            >
-                                <ThemedText style={[styles.digit, { color: colors.text }]}>{digit}</ThemedText>
-                            </View>
-                        );
-                    })}
-                </Pressable>
+            </View>
 
-                {/* One hidden input captures the digits (also enables SMS autofill) */}
-                <TextInput
-                    ref={inputRef}
-                    value={code}
-                    onChangeText={(t) => {
-                        setCode(t.replace(/[^0-9]/g, '').slice(0, LENGTH));
-                        setError('');
-                    }}
-                    keyboardType="number-pad"
-                    textContentType="oneTimeCode"
-                    autoComplete="sms-otp"
-                    maxLength={LENGTH}
-                    autoFocus
-                    style={styles.hidden}
-                    accessibilityLabel="One-time code"
-                />
-                {error ? <ThemedText style={[styles.error, { color: colors.error }]}>{error}</ThemedText> : null}
-            </Tile>
-
-            {/* Resend OTP */}
-            <Tile
-                tone="white"
-                style={styles.resendTile}
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
                 onPress={left === 0 ? resend : undefined}
-                label={left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
+                style={styles.resendRow}
             >
-                <View style={styles.resendRow}>
-                    <ThemedText style={[styles.resendHint, { color: colors.textMuted }]}>Didn&apos;t receive the code?</ThemedText>
-                    <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textSoft : colors.primary }]}>
-                        {left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
-                    </ThemedText>
-                </View>
-            </Tile>
+                <ThemedText style={[styles.resendHint, { color: colors.textMuted }]}>Didn&apos;t receive the code? </ThemedText>
+                <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textSoft : colors.primary }]}>
+                    {left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
+                </ThemedText>
+            </Pressable>
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    formTile: { padding: 16 },
-    boxes: { flexDirection: 'row', gap: 10, marginTop: 12 },
-    box: { flex: 1, height: 62, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-    digit: { fontWeight: '800', fontSize: 26 },
-    hidden: { position: 'absolute', opacity: 0, width: 1, height: 1 },
-    error: { fontWeight: '600', fontSize: 13, marginTop: 12 },
-    resendTile: { padding: 16 },
-    resendRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    resendHint: { fontSize: 13.5, fontWeight: '500' },
-    resendVal: { fontSize: 14, fontWeight: '800' },
+    boxes: { flexDirection: 'row', gap: 10 },
+    box: { flex: 1, height: 60, borderRadius: 14, borderWidth: 1.5, textAlign: 'center' },
+    digit: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 24 },
+    error: { fontWeight: '600', fontSize: 13, marginTop: 8, textAlign: 'center' },
+    resendRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: 8 },
+    resendHint: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5 },
+    resendVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
 });
