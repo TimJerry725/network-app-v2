@@ -52,11 +52,11 @@ export default function PaymentScreen({ route, navigation }: any) {
                     <X size={20} color={colors.text} strokeWidth={2.5} />
                 </GlassButton>
             </View>
-            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 56, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 28, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
                 <View style={styles.hero}>
                     <View style={[styles.halo, { backgroundColor: 'rgba(52,199,89,0.12)' }]}>
                         <View style={[styles.haloInner, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
-                            <CheckCircle2 size={56} color={colors.success} strokeWidth={2} />
+                            <CheckCircle2 size={32} color={colors.success} strokeWidth={2.2} />
                         </View>
                     </View>
                     <ThemedText style={[styles.title, { color: colors.text }]}>Session Complete!</ThemedText>
@@ -144,12 +144,12 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     closeWrap: { position: 'absolute', right: 16, zIndex: 10 },
     hero: { alignItems: 'center' },
-    halo: { width: 150, height: 150, borderRadius: 75, alignItems: 'center', justifyContent: 'center' },
-    haloInner: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center' },
-    title: { fontSize: 38, fontWeight: '800', letterSpacing: -1.2, marginTop: 16 },
-    sub: { fontSize: 17, fontWeight: '500', marginTop: 8 },
-    totalLabel: { fontSize: 18, fontWeight: '500', marginTop: 20 },
-    total: { fontSize: 62, fontWeight: '900', letterSpacing: -2, marginTop: 2.0, maxWidth: '100%' },
+    halo: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
+    haloInner: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+    title: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.8, marginTop: 12 },
+    sub: { fontSize: 15, fontWeight: '500', marginTop: 4 },
+    totalLabel: { fontSize: 14, fontWeight: '500', marginTop: 14 },
+    total: { fontSize: 44, lineHeight: 54, fontWeight: '900', letterSpacing: -1.4, marginTop: 2.0, maxWidth: '100%' },
     invoice: { borderRadius: 32, padding: 20, marginTop: 20 },
     invHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     invTitle: { fontSize: 18, fontWeight: '700' },
