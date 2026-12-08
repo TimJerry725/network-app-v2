@@ -60,10 +60,10 @@ export default function PaymentScreen({ route, navigation }: any) {
                     <X size={20} color={colors.text} strokeWidth={2.5} />
                 </GlassButton>
             </View>
-            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 52, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 36, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
                 <View style={styles.hero}>
-                    <Glass radius={48} tint={isDark ? 'rgba(52,199,89,0.22)' : 'rgba(52,199,89,0.16)'} style={styles.halo}>
-                        <CheckCircle2 size={46} color={colors.success} strokeWidth={2} />
+                    <Glass radius={34} tint={isDark ? 'rgba(52,199,89,0.22)' : 'rgba(52,199,89,0.16)'} style={styles.halo}>
+                        <CheckCircle2 size={32} color={colors.success} strokeWidth={2.2} />
                     </Glass>
                     <ThemedText style={[styles.title, { color: colors.text }]}>Session Complete</ThemedText>
                     <ThemedText style={[styles.sub, { color: colors.textMuted }]}>
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     closeWrap: { position: 'absolute', right: 16, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
     hero: { alignItems: 'center' },
-    halo: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center' },
+    halo: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
     title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, marginTop: 14 },
     sub: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 4 },
     totalLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14, marginTop: 16 },
