@@ -122,7 +122,7 @@ export default function OtpScreen({ navigation, route }: any) {
                                     {
                                         color: colors.text,
                                         backgroundColor: fieldBg,
-                                        borderColor: error ? colors.error : isFocused ? colors.text : fieldBorder,
+                                        borderColor: error ? colors.error : isFocused ? colors.primary : fieldBorder,
                                     },
                                 ]}
                             />
@@ -147,7 +147,7 @@ export default function OtpScreen({ navigation, route }: any) {
                 style={styles.resendRow}
             >
                 <ThemedText style={[styles.resendHint, { color: colors.textMuted }]}>Didn&apos;t receive the code? </ThemedText>
-                <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textSoft : colors.text, textDecorationLine: left > 0 ? 'none' : 'underline' }]}>
+                <ThemedText style={[styles.resendVal, { color: left > 0 ? colors.textSoft : colors.primary }]}>
                     {left > 0 ? `Resend in ${left}s` : 'Resend OTP'}
                 </ThemedText>
             </Pressable>

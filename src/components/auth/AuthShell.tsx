@@ -46,12 +46,12 @@ export function AuthShell({
             <LinearGradient
                 colors={
                     isDark
-                        ? ['rgba(255,255,255,0.04)', 'rgba(255,255,255,0.01)', colors.background]
-                        : ['rgba(15,23,42,0.035)', 'rgba(15,23,42,0.01)', colors.background]
+                        ? ['rgba(152,134,219,0.28)', 'rgba(82,190,137,0.14)', 'rgba(152,134,219,0.03)', colors.background]
+                        : ['rgba(185,166,242,0.48)', 'rgba(149,220,184,0.26)', 'rgba(185,166,242,0.05)', colors.background]
                 }
-                locations={[0, 0.25, 0.55]}
-                start={{ x: 0.5, y: 0 }}
-                end={{ x: 0.5, y: 1 }}
+                locations={[0, 0.16, 0.34, 0.54]}
+                start={{ x: 0.15, y: 0 }}
+                end={{ x: 0.85, y: 1 }}
                 style={StyleSheet.absoluteFill}
                 pointerEvents="none"
             />
@@ -84,7 +84,7 @@ export function AuthShell({
                                     style={[
                                         styles.dot,
                                         {
-                                            backgroundColor: active ? colors.text : done ? colors.textMuted : isDark ? '#2C2C2E' : '#E5E7EB',
+                                            backgroundColor: active ? colors.primary : done ? mint.bg : isDark ? '#2C2C2E' : '#DFE2E7',
                                             flex: active ? 2.2 : 1,
                                         },
                                     ]}
@@ -117,13 +117,13 @@ export function AuthShell({
     );
 }
 
-/** Minimalist primary CTA button. */
+/** Primary Neo-Bento CTA button. */
 export function BentoAuthButton({
     title,
     onPress,
     disabled,
     icon,
-    tone = 'ink',
+    tone = 'primary',
 }: {
     title: string;
     onPress: () => void;
@@ -131,9 +131,10 @@ export function BentoAuthButton({
     icon?: React.ReactNode;
     tone?: 'primary' | 'blue' | 'ink';
 }) {
-    const { colors, isDark } = useAppTheme();
-    const bg = tone === 'primary' || tone === 'blue' ? (isDark ? '#FFFFFF' : '#0B0B0F') : (isDark ? '#FFFFFF' : '#0B0B0F');
-    const fg = isDark ? '#0B0B0F' : '#FFFFFF';
+    const { colors } = useAppTheme();
+    const b = useBento(tone === 'ink' ? 'ink' : 'blue');
+    const bg = tone === 'primary' ? colors.primary : b.bg;
+    const fg = tone === 'primary' ? '#FFFFFF' : b.fg;
     return (
         <Pressable
             accessibilityRole="button"
@@ -148,11 +149,11 @@ export function BentoAuthButton({
                 styles.ctaBtn,
                 {
                     backgroundColor: bg,
-                    opacity: disabled ? 0.35 : pressed ? 0.86 : 1,
+                    opacity: disabled ? 0.42 : pressed ? 0.88 : 1,
                 },
             ]}
         >
-            {icon ? (React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { color: fg }) : icon) : null}
+            {icon}
             <ThemedText style={[styles.ctaText, { color: fg }]}>{title}</ThemedText>
         </Pressable>
     );

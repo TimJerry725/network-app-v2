@@ -59,7 +59,7 @@ export default function LoginScreen({ navigation }: any) {
                             {
                                 color: colors.text,
                                 backgroundColor: fieldBg,
-                                borderColor: error ? colors.error : focused ? colors.text : fieldBorder,
+                                borderColor: error ? colors.error : focused ? colors.primary : fieldBorder,
                             },
                         ]}
                         accessibilityLabel="Phone number"
@@ -81,7 +81,7 @@ export default function LoginScreen({ navigation }: any) {
                 <ThemedText
                     accessibilityRole="link"
                     onPress={() => Alert.alert('Terms & Conditions', 'By using Iris EV Charging, you agree to abide by station safety guidelines, applicable kWh tariffs, and wallet billing terms.')}
-                    style={[styles.link, { color: colors.text }]}
+                    style={[styles.link, { color: colors.primary }]}
                 >
                     Terms
                 </ThemedText>
@@ -89,7 +89,7 @@ export default function LoginScreen({ navigation }: any) {
                 <ThemedText
                     accessibilityRole="link"
                     onPress={() => Alert.alert('Privacy Policy', 'Iris collects only the mobile number, vehicle profile, and session telemetry needed to locate chargers, start sessions, and issue GST receipts.')}
-                    style={[styles.link, { color: colors.text }]}
+                    style={[styles.link, { color: colors.primary }]}
                 >
                     Privacy Policy
                 </ThemedText>
@@ -107,5 +107,5 @@ const styles = StyleSheet.create({
     phone: { flex: 1, letterSpacing: 1 },
     error: { fontWeight: '600', fontSize: 13, marginTop: 8 },
     hint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, textAlign: 'center', marginTop: 6, lineHeight: 18 },
-    link: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, textDecorationLine: 'underline' },
+    link: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5 },
 });

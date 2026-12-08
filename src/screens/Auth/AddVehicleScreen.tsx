@@ -76,7 +76,7 @@ function Dropdown({
                 }}
                 style={[
                     styles.select,
-                    { backgroundColor: colors.background, borderColor: open ? colors.text : colors.border, opacity: disabled ? 0.5 : 1 },
+                    { backgroundColor: colors.background, borderColor: open ? colors.primary : 'transparent', opacity: disabled ? 0.5 : 1 },
                 ]}
             >
                 <TextInput
@@ -280,20 +280,20 @@ export default function AddVehicleScreen({ navigation }: any) {
                 </Tile>
             ) : null}
 
-            {/* 3-column minimalist specs */}
+            {/* 3-column pastel Bento specs */}
             {model && cat ? (
                 <View style={styles.specs}>
-                    <Tile tone="white" style={[styles.spec, { borderWidth: 1, borderColor: colors.border }]}>
-                        <Eyebrow tone="white">BATTERY</Eyebrow>
-                        <ThemedText style={[styles.specV, { color: colors.text }]}>{cat.defaultBattery} kWh</ThemedText>
+                    <Tile tone="blue" style={styles.spec}>
+                        <Eyebrow tone="blue">BATTERY</Eyebrow>
+                        <ThemedText style={[styles.specV, { color: blue.fg }]}>{cat.defaultBattery} kWh</ThemedText>
                     </Tile>
-                    <Tile tone="white" style={[styles.spec, { borderWidth: 1, borderColor: colors.border }]}>
-                        <Eyebrow tone="white">MAX DC</Eyebrow>
-                        <ThemedText style={[styles.specV, { color: colors.text }]}>{cat.defaultDcRate} kW</ThemedText>
+                    <Tile tone="mint" style={styles.spec}>
+                        <Eyebrow tone="mint">MAX DC</Eyebrow>
+                        <ThemedText style={[styles.specV, { color: mint.fg }]}>{cat.defaultDcRate} kW</ThemedText>
                     </Tile>
-                    <Tile tone="white" style={[styles.spec, { borderWidth: 1, borderColor: colors.border }]} onPress={scrollToRange} label="Edit estimated range">
-                        <Eyebrow tone="white">RANGE</Eyebrow>
-                        <ThemedText style={[styles.specV, { color: colors.text }]}>{range} km</ThemedText>
+                    <Tile tone="lilac" style={styles.spec} onPress={scrollToRange} label="Edit estimated range">
+                        <Eyebrow tone="lilac">RANGE</Eyebrow>
+                        <ThemedText style={[styles.specV, { color: lilac.fg }]}>{range} km</ThemedText>
                     </Tile>
                 </View>
             ) : null}
@@ -355,15 +355,15 @@ export default function AddVehicleScreen({ navigation }: any) {
                                 tap();
                                 setRange((r) => Math.min(700, r + 10));
                             }}
-                            style={[styles.stepBtn, { backgroundColor: colors.text }]}
+                            style={[styles.stepBtn, { backgroundColor: blue.bg }]}
                         >
-                            <Plus size={16} color={colors.background} strokeWidth={2.5} />
+                            <Plus size={16} color={blue.fg} strokeWidth={2.5} />
                         </Pressable>
                     </View>
                 </View>
 
                 <View style={[styles.rangeTrack, { backgroundColor: colors.background }]}>
-                    <View style={[styles.rangeFill, { backgroundColor: colors.text, width: `${Math.max(4, Math.min(100, ((range - 100) / 600) * 100))}%` }]} />
+                    <View style={[styles.rangeFill, { backgroundColor: blue.bg, width: `${Math.max(4, Math.min(100, ((range - 100) / 600) * 100))}%` }]} />
                 </View>
 
                 <View style={styles.presetRow}>
@@ -380,10 +380,10 @@ export default function AddVehicleScreen({ navigation }: any) {
                                 }}
                                 style={[
                                     styles.presetChip,
-                                    { backgroundColor: active ? colors.text : colors.background },
+                                    { backgroundColor: active ? blue.bg : colors.background },
                                 ]}
                             >
-                                <ThemedText style={[styles.presetText, { color: active ? colors.background : colors.textMuted }]}>
+                                <ThemedText style={[styles.presetText, { color: active ? blue.fg : colors.textMuted }]}>
                                     {p}
                                 </ThemedText>
                             </Pressable>
@@ -470,9 +470,9 @@ export default function AddVehicleScreen({ navigation }: any) {
                                 tap();
                                 Keyboard.dismiss();
                             }}
-                            style={[styles.accessoryOk, { backgroundColor: colors.text }]}
+                            style={[styles.accessoryOk, { backgroundColor: colors.primary }]}
                         >
-                            <ThemedText style={[styles.accessoryOkText, { color: colors.background }]}>OK</ThemedText>
+                            <ThemedText style={styles.accessoryOkText}>OK</ThemedText>
                         </Pressable>
                     </View>
                 </InputAccessoryView>

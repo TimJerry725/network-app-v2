@@ -35,7 +35,7 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
     const fieldBg = isDark ? colors.surface : '#FFFFFF';
     const fieldBorder = isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB';
     const border = (field: 'name' | 'email', ok: boolean) =>
-        touched && !ok ? colors.error : focused === field ? colors.text : fieldBorder;
+        touched && !ok ? colors.error : focused === field ? colors.primary : fieldBorder;
 
     return (
         <AuthShell
@@ -77,11 +77,11 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
                 {touched && !emailOk ? <ThemedText style={[styles.error, { color: colors.error }]}>Enter a valid email address</ThemedText> : null}
             </View>
 
-            <View style={[styles.verifiedPill, { backgroundColor: fieldBg, borderColor: fieldBorder }]}>
+            <View style={[styles.verifiedPill, { backgroundColor: isDark ? 'rgba(52,199,89,0.14)' : 'rgba(52,199,89,0.10)', borderColor: isDark ? 'rgba(52,199,89,0.28)' : 'rgba(52,199,89,0.22)' }]}>
                 <ThemedText style={[styles.phone, { color: colors.text }]}>🇮🇳 +91 {phone.slice(0, 5)} {phone.slice(5)}</ThemedText>
                 <View style={styles.verifiedTag}>
-                    <Check size={14} color={colors.text} strokeWidth={3} />
-                    <ThemedText style={[styles.verifiedText, { color: colors.text }]}>Verified</ThemedText>
+                    <Check size={14} color={colors.success} strokeWidth={3} />
+                    <ThemedText style={[styles.verifiedText, { color: colors.success }]}>Verified</ThemedText>
                 </View>
             </View>
 
