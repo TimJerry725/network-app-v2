@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import * as Haptics from 'expo-haptics';
-import { Check, ChevronDown, Minus, Plus, Search, X } from '../../components/sf/icons';
+import { Check, ChevronDown, Minus, Plus, X } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { AuthShell, BentoAuthButton, authStyles } from '../../components/auth/AuthShell';
@@ -25,7 +25,7 @@ function tap() {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 }
 
-/** Inline dropdown: a field that opens a list right below it. */
+/** Inline searchable combobox: typing directly in the input box filters the dropdown below. */
 function Dropdown({
     label,
     value,
@@ -47,6 +47,7 @@ function Dropdown({
 }) {
     const { colors } = useAppTheme();
     const [query, setQuery] = useState('');
+    const inputRef = useRef<TextInputInstance>(null);
 
     useEffect(() => {
         if (!open) setQuery('');
@@ -63,36 +64,48 @@ function Dropdown({
                 accessibilityLabel={label}
                 accessibilityState={{ expanded: open, disabled: !!disabled }}
                 disabled={disabled}
-                onPress={onToggle}
+                onPress={() => {
+                    if (disabled) return;
+                    if (!open) {
+                        onToggle();
+                        setTimeout(() => inputRef.current?.focus(), 20);
+                    } else {
+                        inputRef.current?.blur();
+                        onToggle();
+                    }
+                }}
                 style={[
                     styles.select,
                     { backgroundColor: colors.background, borderColor: open ? colors.primary : 'transparent', opacity: disabled ? 0.5 : 1 },
                 ]}
             >
-                <ThemedText style={[styles.selectText, { color: value ? colors.text : colors.textSoft }]} numberOfLines={1}>
-                    {value || placeholder}
-                </ThemedText>
-                <ChevronDown size={18} color={colors.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+                <TextInput
+                    ref={inputRef}
+                    editable={!disabled}
+                    value={open ? query : value}
+                    onFocus={() => {
+                        if (!open && !disabled) onToggle();
+                    }}
+                    onChangeText={(t) => {
+                        if (!open && !disabled) onToggle();
+                        setQuery(t);
+                    }}
+                    placeholder={open && value ? value : placeholder}
+                    placeholderTextColor={open && value ? colors.textMuted : colors.textSoft}
+                    autoCorrect={false}
+                    style={[styles.selectInput, { color: colors.text }]}
+                    accessibilityLabel={label}
+                />
+                {open && query.length > 0 ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
+                        <X size={16} color={colors.textMuted} />
+                    </Pressable>
+                ) : (
+                    <ChevronDown size={18} color={colors.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+                )}
             </Pressable>
             {open ? (
                 <View style={[styles.menu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <View style={[styles.menuSearch, { borderBottomColor: colors.border }]}>
-                        <Search size={15} color={colors.textMuted} />
-                        <TextInput
-                            value={query}
-                            onChangeText={setQuery}
-                            placeholder={`Search ${label.toLowerCase()}…`}
-                            placeholderTextColor={colors.textSoft}
-                            autoCorrect={false}
-                            style={[styles.menuSearchInput, { color: colors.text }]}
-                            accessibilityLabel={`Search ${label}`}
-                        />
-                        {query.length > 0 ? (
-                            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
-                                <X size={15} color={colors.textMuted} />
-                            </Pressable>
-                        ) : null}
-                    </View>
                     <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                         {filtered.length === 0 ? (
                             <ThemedText style={[styles.noMatch, { color: colors.textMuted }]}>No matching {label.toLowerCase()}</ThemedText>
@@ -104,7 +117,10 @@ function Dropdown({
                                         key={o}
                                         accessibilityRole="menuitem"
                                         accessibilityState={{ selected: active }}
-                                        onPress={() => onSelect(o)}
+                                        onPress={() => {
+                                            inputRef.current?.blur();
+                                            onSelect(o);
+                                        }}
                                         style={({ pressed }) => [
                                             styles.option,
                                             i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
@@ -429,10 +445,8 @@ const styles = StyleSheet.create({
     formTile: { padding: 16 },
     fieldLabel: { fontSize: 12.5, fontWeight: '700', marginTop: 12, marginBottom: 6 },
     select: { height: 50, borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    selectText: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
+    selectInput: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15, paddingVertical: 0 },
     menu: { marginTop: 6, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
-    menuSearch: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-    menuSearchInput: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 14.5, paddingVertical: 0 },
     noMatch: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5, textAlign: 'center', paddingVertical: 16 },
     option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46, paddingHorizontal: 14 },
     optionText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
