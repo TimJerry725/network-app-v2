@@ -39,7 +39,7 @@ export default function FavoritesScreen({ navigation }: any) {
             .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
     }, [allStations, isFavorite]);
 
-    const tint = isDark ? 'rgba(10,132,255,0.22)' : 'rgba(0,122,255,0.12)';
+    const tint = colors.primarySoft;
     const light = () => {
         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     };
@@ -57,7 +57,7 @@ export default function FavoritesScreen({ navigation }: any) {
     return (
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}

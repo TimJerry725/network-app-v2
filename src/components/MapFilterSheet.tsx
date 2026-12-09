@@ -110,7 +110,7 @@ const INDIAN_CHARGER_BRANDS: BrandFilterItem[] = [
     {
         id: 'chargezone',
         name: 'ChargeZone',
-        bgColor: '#34C759',
+        bgColor: '#6FBE44',
         renderIcon: () => <Zap size={13} color="#FFFFFF" fill="#FFFFFF" />,
     },
     {
@@ -365,7 +365,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                     setFilterSheetView('main');
                 }}
             >
-                <Glass radius={26} interactive tint={colors.primary} style={styles.filterSaveFull}>
+                <Glass radius={26} interactive tint={colors.primaryStrong} style={styles.filterSaveFull}>
                     <ThemedText style={styles.filterSaveFullText}>Done</ThemedText>
                 </Glass>
             </TouchableOpacity>
@@ -393,7 +393,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                     ]}
                 >
                     <LinearGradient
-                        colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                        colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
                         style={StyleSheet.absoluteFill}
@@ -447,7 +447,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                         isSelected && [
                                                             styles.segmentOptionSelected,
                                                             {
-                                                                backgroundColor: colors.primary,
+                                                                backgroundColor: colors.primaryStrong,
                                                             },
                                                         ],
                                                     ]}
@@ -513,7 +513,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                     styles.plugInlineCard,
                                                     selected
                                                         ? {
-                                                              backgroundColor: isDark ? 'rgba(10,132,255,0.2)' : 'rgba(0,122,255,0.1)',
+                                                              backgroundColor: colors.primarySoft,
                                                               borderColor: colors.primary,
                                                               borderWidth: 2,
                                                           }
@@ -536,8 +536,8 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                         styles.plugCardCheckmarkBadge,
                                                         selected
                                                             ? {
-                                                                  backgroundColor: colors.primary,
-                                                                  borderColor: colors.primary,
+                                                                  backgroundColor: colors.primaryStrong,
+                                                                  borderColor: colors.primaryStrong,
                                                               }
                                                             : {
                                                                   backgroundColor: 'transparent',
@@ -570,7 +570,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                         {
                                                             backgroundColor: isDark
                                                                 ? 'rgba(255, 255, 255, 0.14)'
-                                                                : (selected ? colors.primary : 'rgba(118,118,128,0.14)'),
+                                                                : (selected ? colors.primaryStrong : 'rgba(118,118,128,0.14)'),
                                                         },
                                                     ]}
                                                 >
@@ -628,7 +628,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                         <View style={[styles.brandAvatar, { backgroundColor: '#2563EB', borderColor: colors.surface, marginLeft: -8 }]}>
                                             <ThemedText style={[styles.brandAvatarText, { fontSize: 9 }]}>Z</ThemedText>
                                         </View>
-                                        <View style={[styles.brandAvatar, { backgroundColor: '#34C759', borderColor: colors.surface, marginLeft: -8 }]}>
+                                        <View style={[styles.brandAvatar, { backgroundColor: '#6FBE44', borderColor: colors.surface, marginLeft: -8 }]}>
                                             <Zap size={9} color="#FFF" fill="#FFF" />
                                         </View>
                                         <View style={[styles.brandAvatar, { backgroundColor: '#FF5722', borderColor: colors.surface, marginLeft: -8 }]}>
@@ -714,7 +714,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                             onClose();
                                         }}
                                     >
-                                        <Glass radius={26} interactive tint={colors.primary} style={styles.filterSaveFull}>
+                                        <Glass radius={26} interactive tint={colors.primaryStrong} style={styles.filterSaveFull}>
                                             <ThemedText style={styles.filterSaveFullText}>
                                                 {countMapFilters(tempFilterCriteria) > 0 ? `Save · ${countMapFilters(tempFilterCriteria)} filters` : 'Save'}
                                             </ThemedText>
@@ -776,7 +776,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                     styles.plugFilterCard,
                                                     selected
                                                         ? {
-                                                              backgroundColor: isDark ? 'rgba(10,132,255,0.2)' : 'rgba(0,122,255,0.1)',
+                                                              backgroundColor: colors.primarySoft,
                                                               borderColor: colors.primary,
                                                               borderWidth: 2,
                                                           }
@@ -799,8 +799,8 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                         styles.plugCardCheckmarkBadge,
                                                         selected
                                                             ? {
-                                                                  backgroundColor: colors.primary,
-                                                                  borderColor: colors.primary,
+                                                                  backgroundColor: colors.primaryStrong,
+                                                                  borderColor: colors.primaryStrong,
                                                               }
                                                             : {
                                                                   backgroundColor: 'transparent',

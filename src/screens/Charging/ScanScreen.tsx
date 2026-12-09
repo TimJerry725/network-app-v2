@@ -217,7 +217,7 @@ export default function ScanScreen({ navigation, route }: any) {
                             style={[styles.idInput, { color: colors.text }]}
                             accessibilityLabel="Charger ID"
                         />
-                        <Pressable accessibilityRole="button" accessibilityLabel="Look up charger" onPress={onGo} style={[styles.go, { backgroundColor: colors.primary }]}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Look up charger" onPress={onGo} style={[styles.go, { backgroundColor: colors.primaryStrong }]}>
                             <ThemedText style={styles.goText}>GO</ThemedText>
                         </Pressable>
                     </Glass>

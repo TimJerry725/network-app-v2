@@ -65,7 +65,7 @@ export function ScreenTitle({
 export function HeaderIcon({ children, onPress, label, active }: { children: React.ReactNode; onPress: () => void; label: string; active?: boolean }) {
     const { colors } = useAppTheme();
     return (
-        <GlassButton label={label} size={48} onPress={onPress} tint={active ? colors.primary : undefined}>
+        <GlassButton label={label} size={48} onPress={onPress} tint={active ? colors.primaryStrong : undefined}>
             {children}
         </GlassButton>
     );
@@ -174,7 +174,7 @@ export function Row({
     const { colors } = useAppTheme();
     const content = (
         <>
-            {icon ? <View style={[styles.rowIcon, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>{tintIcon(icon, colors.primary)}</View> : null}
+            {icon ? <View style={[styles.rowIcon, { backgroundColor: colors.primarySoft }]}>{tintIcon(icon, colors.primary)}</View> : null}
             <View style={{ flex: 1 }}>
                 <ThemedText style={[styles.rowTitle, { color: colors.text }, titleStyle]} numberOfLines={1}>
                     {title}
@@ -236,7 +236,7 @@ export function ExpandRow({
                 }}
                 style={styles.row}
             >
-                {icon ? <View style={[styles.rowIcon, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>{tintIcon(icon, colors.primary)}</View> : null}
+                {icon ? <View style={[styles.rowIcon, { backgroundColor: colors.primarySoft }]}>{tintIcon(icon, colors.primary)}</View> : null}
                 <View style={{ flex: 1 }}>
                     <ThemedText style={[styles.rowTitle, { color: colors.text }]} numberOfLines={1}>
                         {title}
@@ -323,7 +323,7 @@ export function Option({
             }}
             style={[
                 styles.option,
-                { borderColor: selected ? colors.primary : 'transparent', backgroundColor: selected ? 'rgba(0,122,255,0.1)' : colors.surface },
+                { borderColor: selected ? colors.primary : 'transparent', backgroundColor: selected ? colors.primarySoft : colors.surface },
                 style,
             ]}
         >

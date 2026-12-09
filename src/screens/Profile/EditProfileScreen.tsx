@@ -164,7 +164,7 @@ export default function EditProfileScreen() {
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.container, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -252,7 +252,7 @@ export default function EditProfileScreen() {
 
             <View style={[styles.saveBar, { paddingBottom: insets.bottom + 12, backgroundColor: isDark ? 'rgba(13,20,38,0.72)' : 'rgba(242,246,255,0.78)', borderTopColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.85)' }]}>
                 <Pressable accessibilityRole="button" onPress={save} style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
-                    <Glass radius={26} interactive tint={colors.primary} style={styles.saveGlassBtn}>
+                    <Glass radius={26} interactive tint={colors.primaryStrong} style={styles.saveGlassBtn}>
                         <Check size={17} color="#FFFFFF" strokeWidth={3} />
                         <ThemedText style={styles.saveGlassText}>Save changes</ThemedText>
                     </Glass>

@@ -45,8 +45,8 @@ type SkinDef = {
 
 // Four real skins: violet (money, info), lime (live, go), ink (busy, dark), paper (car, receipts).
 // The older names stay as aliases so nothing breaks, but they all resolve to those four.
-const SKIN_VIOLET: SkinDef = { colors: ['#007AFF', '#0A60D6', '#084BA8'], fg: '#FFFFFF', sub: 'rgba(255,255,255,0.75)', line: 'rgba(255,255,255,0.16)' };
-const SKIN_LIME: SkinDef = { colors: ['#4DA3FF', '#007AFF', '#0A60D6'], fg: '#FFFFFF', sub: 'rgba(255,255,255,0.8)', line: 'rgba(255,255,255,0.16)' };
+const SKIN_VIOLET: SkinDef = { colors: ['#273A92', '#1C2B6E', '#131B42'], fg: '#FFFFFF', sub: 'rgba(255,255,255,0.75)', line: 'rgba(255,255,255,0.16)' };
+const SKIN_LIME: SkinDef = { colors: ['#3D52B5', '#273A92', '#1C2B6E'], fg: '#FFFFFF', sub: 'rgba(255,255,255,0.8)', line: 'rgba(255,255,255,0.16)' };
 const SKIN_INK: SkinDef = { colors: ['#2C2C2E', '#1C1C1E', '#000000'], fg: '#FFFFFF', sub: 'rgba(255,255,255,0.6)', line: 'rgba(255,255,255,0.07)' };
 const SKIN_PAPER: SkinDef = { colors: ['#FFFFFF', '#FFFFFF'], fg: '#000000', sub: '#6C6C70', line: 'rgba(0,0,0,0.06)' };
 
@@ -355,7 +355,7 @@ export function IconBtn({
 }) {
     const { colors } = useAppTheme();
     return (
-        <GlassButton label={label} size={48} onPress={onPress} tint={active ? colors.primary : undefined}>
+        <GlassButton label={label} size={48} onPress={onPress} tint={active ? colors.primaryStrong : undefined}>
             {children}
         </GlassButton>
     );
@@ -384,7 +384,7 @@ export function Chip({
             style={[
                 styles.chipPill,
                 active
-                    ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                    ? { backgroundColor: colors.primaryStrong, borderColor: colors.primaryStrong }
                     : { backgroundColor: colors.surface, borderColor: 'transparent' },
             ]}
         >

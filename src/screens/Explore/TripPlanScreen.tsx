@@ -64,7 +64,7 @@ type RouteOption = {
     plan: TripPlan;
 };
 
-const VIOLET = '#007AFF';
+const VIOLET = '#273A92';
 const SOFT = '#5AA9FF';
 const INK = '#0B0B0F';
 
@@ -404,7 +404,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                     snapTo(SNAP_MID);
                                     setShowChargers(true);
                                 }}
-                                style={[styles.peekChargers, { backgroundColor: 'rgba(0,122,255,0.16)' }]}
+                                style={[styles.peekChargers, { backgroundColor: colors.primarySoft }]}
                             >
                                 <Zap size={13} color={colors.violet} fill={colors.violet} />
                                 <ThemedText style={[styles.peekChargersText, { color: colors.violet }]}>{recommended.length} Chargers • Drag up</ThemedText>
@@ -433,7 +433,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                             <View style={styles.triggerLeft}>
                                 <RouteIcon size={14} color={colors.violet} />
                                 <ThemedText style={[styles.triggerTitle, { color: colors.text }]}>Route Options</ThemedText>
-                                <View style={[styles.tagPill, { backgroundColor: 'rgba(0,122,255,0.18)' }]}>
+                                <View style={[styles.tagPill, { backgroundColor: colors.primarySoft }]}>
                                     <ThemedText style={[styles.tagPillText, { color: colors.violet }]}>{route.tag}</ThemedText>
                                 </View>
                             </View>
@@ -453,10 +453,10 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                             accessibilityRole="button"
                                             accessibilityLabel={`${r.tag}, ${r.name}, ${r.distanceKm} kilometres`}
                                             onPress={() => selectRoute(r.id)}
-                                            style={[styles.routeCard, { backgroundColor: sel ? 'rgba(0,122,255,0.14)' : glassInner, borderColor: sel ? colors.primary : 'transparent' }]}
+                                            style={[styles.routeCard, { backgroundColor: sel ? colors.primarySoft : glassInner, borderColor: sel ? colors.primary : 'transparent' }]}
                                         >
                                             <View style={styles.routeTop}>
-                                                <View style={[styles.routeTag, { backgroundColor: sel ? 'rgba(0,122,255,0.18)' : 'rgba(118,118,128,0.16)' }]}>
+                                                <View style={[styles.routeTag, { backgroundColor: sel ? colors.primarySoft : 'rgba(118,118,128,0.16)' }]}>
                                                     <ThemedText style={[styles.routeTagText, { color: sel ? colors.primary : colors.textMuted }]}>{r.tag}</ThemedText>
                                                 </View>
                                                 {sel ? <Check size={16} color={colors.primary} strokeWidth={3} /> : null}
@@ -530,13 +530,13 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                         const added = extraStops.includes(rec.station.id);
                                         const inPlan = isAuto || added;
                                         return (
-                                            <View key={`rec-${rec.station.id}`} style={[styles.rec, { backgroundColor: inPlan ? 'rgba(0,122,255,0.14)' : glassInner, borderColor: inPlan ? 'rgba(0,122,255,0.35)' : 'transparent' }]}>
+                                            <View key={`rec-${rec.station.id}`} style={[styles.rec, { backgroundColor: inPlan ? colors.primarySoft : glassInner, borderColor: inPlan ? colors.primary : 'transparent' }]}>
                                                 <Pressable
                                                     accessibilityRole="button"
                                                     onPress={() => navigation.navigate('StationDetails', { stationId: rec.station.id, stationSnapshot: rec.station })}
                                                     style={styles.recInfo}
                                                 >
-                                                    <View style={[styles.recAvatar, { backgroundColor: inPlan ? VIOLET : 'rgba(0,122,255,0.12)' }]}>
+                                                    <View style={[styles.recAvatar, { backgroundColor: inPlan ? VIOLET : colors.primarySoft }]}>
                                                         <Zap size={14} color={inPlan ? '#FFFFFF' : colors.violet} />
                                                     </View>
                                                     <View style={{ flex: 1 }}>
@@ -547,7 +547,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                                     </View>
                                                 </Pressable>
                                                 {isAuto ? (
-                                                    <View style={[styles.planned, { backgroundColor: 'rgba(0,122,255,0.2)' }]}>
+                                                    <View style={[styles.planned, { backgroundColor: colors.primarySoft }]}>
                                                         <Check size={12} color={colors.violet} />
                                                         <ThemedText style={[styles.plannedText, { color: colors.violet }]}>Planned</ThemedText>
                                                     </View>

@@ -201,9 +201,9 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const timeLine = history.map((h, i) => `${i === 0 ? 'M' : 'L'}${(padL + (i / Math.max(1, history.length - 1)) * plotW).toFixed(1)} ${yOf(h.powerKw / peak).toFixed(1)}`).join(' ');
 
     const rows = [
-        { label: 'Charging speed', value: `${power} kW`, icon: <Zap size={18} color={colors.primary} fill={colors.primary} />, tint: 'rgba(0,122,255,0.14)' },
-        { label: 'Elapsed time', value: fmtElapsed(elapsed), icon: <Clock size={18} color={colors.violet} />, tint: 'rgba(88,86,214,0.14)' },
-        { label: 'Energy delivered', value: `${kwh.toFixed(1)} kWh`, icon: <BatteryCharging size={18} color={colors.success} />, tint: 'rgba(52,199,89,0.16)' },
+        { label: 'Charging speed', value: `${power} kW`, icon: <Zap size={18} color={colors.primary} fill={colors.primary} />, tint: colors.primarySoft },
+        { label: 'Elapsed time', value: fmtElapsed(elapsed), icon: <Clock size={18} color={colors.violet} />, tint: colors.primarySoft },
+        { label: 'Energy delivered', value: `${kwh.toFixed(1)} kWh`, icon: <BatteryCharging size={18} color={colors.success} />, tint: 'rgba(111,190,68,0.18)' },
         { label: 'Session cost', value: formatRupees(cost, 1), icon: <Receipt size={18} color={colors.warning} />, tint: 'rgba(255,149,0,0.16)' },
     ];
 
@@ -212,7 +212,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -265,8 +265,8 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                     <Svg width={W} height={H}>
                         <Defs>
                             <SvgGradient id="fillBlue" x1="0" y1="0" x2="0" y2="1">
-                                <Stop offset="0" stopColor="#007AFF" stopOpacity="0.28" />
-                                <Stop offset="1" stopColor="#007AFF" stopOpacity="0.14" />
+                                <Stop offset="0" stopColor={colors.primary} stopOpacity="0.28" />
+                                <Stop offset="1" stopColor={colors.primary} stopOpacity="0.14" />
                             </SvgGradient>
                         </Defs>
                         {[0, 1 / 3, 2 / 3, 1].map((f) => (

@@ -35,7 +35,7 @@ export default function VehicleListScreen() {
     const header = (
         <View>
             <ThemedText style={[styles.title, { color: colors.text }]}>Sessions</ThemedText>
-            <Glass radius={28} tint={colors.primary} style={styles.hero}>
+            <Glass radius={28} tint={colors.primaryStrong} style={styles.hero}>
                 <View style={styles.heroTop}>
                     <Zap size={14} color="#FFFFFF" fill="#FFFFFF" />
                     <ThemedText style={styles.heroLabel}>Total energy charged</ThemedText>
@@ -107,7 +107,7 @@ export default function VehicleListScreen() {
     return (
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}

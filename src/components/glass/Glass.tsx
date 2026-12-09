@@ -45,7 +45,14 @@ export function Glass({
                 colorScheme={isDark ? 'dark' : 'light'}
                 tintColor={tint}
                 isInteractive={interactive}
-                style={[shape, flat]}
+                style={[
+                    shape,
+                    !tint && {
+                        borderWidth: StyleSheet.hairlineWidth * 2,
+                        borderColor: isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.85)',
+                    },
+                    flat,
+                ]}
             >
                 {children}
             </GlassView>
@@ -57,18 +64,18 @@ export function Glass({
             style={[
                 shape,
                 {
-                    borderWidth: StyleSheet.hairlineWidth * 2,
-                    borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.85)',
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 6 },
-                    shadowOpacity: isDark ? 0.35 : 0.10,
-                    shadowRadius: 18,
+                    borderWidth: 1.25,
+                    borderColor: isDark ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.92)',
+                    shadowColor: '#131B42',
+                    shadowOffset: { width: 0, height: 8 },
+                    shadowOpacity: isDark ? 0.40 : 0.12,
+                    shadowRadius: 20,
                 },
                 flat,
             ]}
         >
             <BlurView
-                intensity={isDark ? 60 : 70}
+                intensity={isDark ? 65 : 75}
                 tint={isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'}
                 style={StyleSheet.absoluteFill}
             />
@@ -76,7 +83,7 @@ export function Glass({
                 pointerEvents="none"
                 style={[
                     StyleSheet.absoluteFill,
-                    { backgroundColor: tint ?? (isDark ? 'rgba(44,44,46,0.35)' : 'rgba(255,255,255,0.55)') },
+                    { backgroundColor: tint ?? (isDark ? 'rgba(18, 24, 48, 0.36)' : 'rgba(255, 255, 255, 0.34)') },
                 ]}
             />
             {children}

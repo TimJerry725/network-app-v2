@@ -54,7 +54,7 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
         try {
             await Share.share({
                 title: `Charging Receipt - ${receipt.invoiceNo}`,
-                message: `Iris EV Charging Receipt\n` +
+                message: `Hydra EV Charging Receipt\n` +
                     `Station: ${receipt.stationName}\n` +
                     `Total Amount: ₹${receipt.totalAmountPaid.toFixed(2)}\n` +
                     `Energy Delivered: ${receipt.energyDeliveredKwh} kWh\n` +
@@ -132,7 +132,7 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
                                 <View style={styles.metricsRow}>
                                     {/* Energy Column */}
                                     <View style={styles.metricCol}>
-                                        <Zap size={16} color="#007AFF" fill="#007AFF" />
+                                        <Zap size={16} color={colors.primary} fill={colors.primary} />
                                         <ThemedText style={[styles.metricVal, { color: textColor }]}>
                                             {receipt.energyDeliveredKwh} kWh
                                         </ThemedText>
@@ -143,7 +143,7 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
 
                                     {/* Duration Column */}
                                     <View style={styles.metricCol}>
-                                        <Clock size={16} color="#007AFF" />
+                                        <Clock size={16} color={colors.primary} />
                                         <ThemedText style={[styles.metricVal, { color: textColor }]}>
                                             {receipt.durationFormatted}
                                         </ThemedText>
@@ -154,7 +154,7 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
 
                                     {/* Avg Speed Column */}
                                     <View style={styles.metricCol}>
-                                        <CircleGauge size={16} color="#007AFF" />
+                                        <CircleGauge size={16} color={colors.primary} />
                                         <ThemedText style={[styles.metricVal, { color: textColor }]}>
                                             {avgSpeed}
                                         </ThemedText>

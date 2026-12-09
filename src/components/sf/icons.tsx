@@ -51,6 +51,7 @@ function make(lucideName: string, sf: string, sfFilled?: string) {
     return Icon;
 }
 
+export const AlertCircle = make('AlertCircle', 'exclamationmark.circle', 'exclamationmark.circle.fill');
 export const ArrowDownLeft = make('ArrowDownLeft', 'arrow.down.left');
 export const ArrowLeftRight = make('ArrowLeftRight', 'arrow.left.arrow.right');
 export const ArrowRight = make('ArrowRight', 'arrow.right');

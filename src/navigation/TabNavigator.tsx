@@ -87,7 +87,7 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
                         tap();
                         goTab('Scan');
                     }}
-                    style={({ pressed }) => [styles.scan, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
+                    style={({ pressed }) => [styles.scan, { backgroundColor: colors.primaryStrong, opacity: pressed ? 0.8 : 1 }]}
                 >
                     <ScanLine size={30} color="#FFFFFF" strokeWidth={2.2} />
                 </Pressable>

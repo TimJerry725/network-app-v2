@@ -112,7 +112,7 @@ export default function FilterScreen() {
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -322,14 +322,14 @@ export default function FilterScreen() {
                                 min={0}
                                 max={50}
                                 step={1}
-                                selectedStyle={{ backgroundColor: colors.primary }}
+                                selectedStyle={{ backgroundColor: colors.primaryStrong }}
                                 unselectedStyle={{
                                     backgroundColor: isDark
                                         ? 'rgba(255, 255, 255, 0.1)'
                                         : 'rgba(0, 0, 0, 0.1)',
                                 }}
                                 markerStyle={{
-                                    backgroundColor: colors.primary,
+                                    backgroundColor: colors.primaryStrong,
                                     width: 22,
                                     height: 22,
                                     borderRadius: RADIUS.circle,

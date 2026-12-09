@@ -256,13 +256,13 @@ export default function StationDetailScreen({ route, navigation }: any) {
     };
 
     const hours = station.openTime === '24/7' ? 'Open 24 hrs' : `${station.openTime} – ${station.closeTime}`;
-    const rowTint = isDark ? 'rgba(10,132,255,0.2)' : 'rgba(0,122,255,0.10)';
+    const rowTint = isDark ? 'rgba(46,69,176,0.22)' : 'rgba(39,58,146,0.10)';
     const settingsSummary = limitNum > 0 ? `${limitMeta.label} ${limitNum}${limitMeta.unit}` : 'Not set';
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -387,7 +387,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                         }}
                                         style={[styles.row, { borderTopColor: colors.border, backgroundColor: sel ? rowTint : 'transparent', opacity: fits || sel ? 1 : 0.55 }]}
                                     >
-                                        <View style={[styles.rowIcon, { backgroundColor: sel ? colors.primary : rowTint }]}>
+                                        <View style={[styles.rowIcon, { backgroundColor: sel ? colors.primaryStrong : rowTint }]}>
                                             <ConnectorIcon type={c.type} size={20} color={sel ? '#FFFFFF' : colors.primary} />
                                         </View>
                                         <View style={{ flex: 1 }}>
@@ -402,7 +402,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                         <ThemedText style={[styles.rowStatus, { color: isFree ? colors.success : colors.textMuted }]}>
                                             {isFree ? 'Available' : c.status === 'Busy' && c.waitMinutes ? `${c.waitMinutes} min` : c.status}
                                         </ThemedText>
-                                        <View style={[styles.check, sel ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.textSoft }]}>
+                                        <View style={[styles.check, sel ? { backgroundColor: colors.primaryStrong, borderColor: colors.primaryStrong } : { borderColor: colors.textSoft }]}>
                                             {sel ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
                                         </View>
                                     </Pressable>
@@ -430,7 +430,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                                     tap();
                                                     start(c);
                                                 }}
-                                                style={({ pressed }) => [styles.actionBtn, { flex: 1.2, backgroundColor: isFree && fits ? colors.primary : colors.surfaceMuted, opacity: pressed ? 0.85 : 1 }]}
+                                                style={({ pressed }) => [styles.actionBtn, { flex: 1.2, backgroundColor: isFree && fits ? colors.primaryStrong : colors.surfaceMuted, opacity: pressed ? 0.85 : 1 }]}
                                             >
                                                 <Zap size={16} color={isFree && fits ? '#FFFFFF' : colors.textSoft} fill={isFree && fits ? '#FFFFFF' : 'none'} />
                                                 <ThemedText style={[styles.actionText, { color: isFree && fits ? '#FFFFFF' : colors.textSoft }]} numberOfLines={1}>
@@ -553,7 +553,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                             key={q}
                                             accessibilityRole="button"
                                             onPress={() => setLimitValue(String(q))}
-                                            style={[styles.quick, { backgroundColor: on ? colors.primary : colors.surface }]}
+                                            style={[styles.quick, { backgroundColor: on ? colors.primaryStrong : colors.surface }]}
                                         >
                                             <ThemedText style={[styles.quickText, { color: on ? '#FFFFFF' : colors.text }]}>{q}{limitMeta.unit}</ThemedText>
                                         </Pressable>

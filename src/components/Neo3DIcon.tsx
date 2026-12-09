@@ -174,7 +174,7 @@ export function Neo3DIcon({
             ? (isSelected ? '#000000' : '#FFFFFF')
             : '#FFFFFF';
         const borderColor = isDark
-            ? (isSelected ? '#007AFF' : 'rgba(255, 255, 255, 0.18)')
+            ? (isSelected ? '#273A92' : 'rgba(255, 255, 255, 0.18)')
             : '#000000';
 
         return (
@@ -223,7 +223,7 @@ export function Neo3DIcon({
                             <View
                                 style={[
                                     styles.heroActivePip,
-                                    { backgroundColor: isDark ? '#007AFF' : '#FFFFFF' },
+                                    { backgroundColor: isDark ? '#273A92' : '#FFFFFF' },
                                 ]}
                             />
                         )}

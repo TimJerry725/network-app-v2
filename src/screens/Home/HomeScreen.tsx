@@ -202,11 +202,11 @@ export default function HomeScreen({ navigation }: any) {
                             ref={searchRef}
                             value={search}
                             onChangeText={setSearch}
-                            placeholder="Ask Iris or search stations…"
+                            placeholder="Ask Hydra or search stations…"
                             placeholderTextColor={colors.textMuted}
                             returnKeyType="search"
                             style={[styles.searchInput, { color: colors.text }]}
-                            accessibilityLabel="Search stations or ask Iris"
+                            accessibilityLabel="Search stations or ask Hydra"
                         />
                         <Pressable
                             accessibilityRole="button"
@@ -222,7 +222,7 @@ export default function HomeScreen({ navigation }: any) {
                         </Pressable>
                     </Glass>
                     <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => { tap(); navigation.navigate('Profile'); }}>
-                        <Glass radius={24} interactive style={[styles.avatarBtn, { backgroundColor: colors.primary }]}>
+                        <Glass radius={24} interactive style={[styles.avatarBtn, { backgroundColor: colors.primaryStrong }]}>
                             <ThemedText style={[styles.avatarText, { color: '#FFFFFF' }]}>{(user.fullName || 'U').charAt(0).toUpperCase()}</ThemedText>
                         </Glass>
                     </Pressable>
@@ -243,7 +243,7 @@ export default function HomeScreen({ navigation }: any) {
                                     setQuick((q) => (q === c.id ? '' : c.id));
                                 }}
                             >
-                                <Glass radius={22} tint={active ? colors.primary : undefined} style={[styles.chip, { backgroundColor: active ? colors.primary : panelBg }]}>
+                                <Glass radius={22} tint={active ? colors.primaryStrong : undefined} style={[styles.chip, { backgroundColor: active ? colors.primaryStrong : panelBg }]}>
                                     {c.icon(fg)}
                                     <ThemedText style={[styles.chipText, { color: fg }]}>{c.label}</ThemedText>
                                 </Glass>
@@ -263,7 +263,7 @@ export default function HomeScreen({ navigation }: any) {
 
             {/* Right-hand glass buttons */}
             <View style={[styles.side, { bottom: NAV_H + 160 }]} pointerEvents="box-none">
-                <GlassButton label="Filters" size={44} onPress={() => setSheetOpen(true)} tint={filterCount > 0 ? colors.primary : undefined}>
+                <GlassButton label="Filters" size={44} onPress={() => setSheetOpen(true)} tint={filterCount > 0 ? colors.primaryStrong : undefined}>
                     <SlidersHorizontal size={19} color={filterCount > 0 ? '#FFFFFF' : colors.text} />
                 </GlassButton>
                 <GlassButton
@@ -417,7 +417,7 @@ export default function HomeScreen({ navigation }: any) {
                                             ]}
                                         >
                                         <View style={styles.cardTop}>
-                                            <View style={[styles.plugTile, { backgroundColor: 'rgba(0,122,255,0.14)' }]}>
+                                            <View style={[styles.plugTile, { backgroundColor: colors.primarySoft }]}>
                                                 <Plug size={20} color={colors.primary} />
                                             </View>
                                             <View style={{ flex: 1 }}>

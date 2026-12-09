@@ -93,7 +93,7 @@ export default function WalletScreen() {
             style={[styles.container, { backgroundColor: colors.background }]}
         >
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -186,8 +186,8 @@ export default function WalletScreen() {
                             onPress={() => setAdding(true)}
                             style={({ pressed }) => [{ marginTop: 16, opacity: pressed ? 0.9 : 1 }]}
                         >
-                            <Glass radius={24} interactive tint={colors.primary} style={styles.card}>
-                                <ThemedText style={styles.passLabel}>Iris Wallet</ThemedText>
+                            <Glass radius={24} interactive tint={colors.primaryStrong} style={styles.card}>
+                                <ThemedText style={styles.passLabel}>Hydra Wallet</ThemedText>
                                 <ThemedText style={styles.passSmall}>{hold > 0 ? 'Spendable now' : 'Balance'}</ThemedText>
                                 <ThemedText style={styles.passBalance}>{formatRupees(hold > 0 ? spendable : user.walletBalance, 2)}</ThemedText>
                                 {hold > 0 ? (
@@ -218,7 +218,7 @@ export default function WalletScreen() {
                         const ticket = disputed[c.transactionId];
                         return (
                             <View key={row.id} style={[styles.txn, { borderTopColor: colors.border }]}>
-                                <View style={[styles.txnIcon, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>
+                                <View style={[styles.txnIcon, { backgroundColor: colors.primarySoft }]}>
                                     <ArrowUpRight size={16} color={colors.text} />
                                 </View>
                                 <View style={{ flex: 1 }}>
@@ -269,7 +269,7 @@ function LedgerRow({ txn }: { txn: WalletTxn }) {
     const tone = txn.status === 'Success' || txn.status === 'Refunded' ? 'ok' : txn.status === 'Failed' ? 'stop' : 'wait';
     return (
         <View style={[styles.txn, { borderTopColor: colors.border }]}>
-            <View style={[styles.txnIcon, { backgroundColor: incoming ? 'rgba(52,199,89,0.14)' : 'rgba(0,122,255,0.12)' }]}>
+            <View style={[styles.txnIcon, { backgroundColor: incoming ? colors.secondarySoft : colors.primarySoft }]}>
                 <Icon size={16} color={incoming ? colors.success : colors.text} />
             </View>
             <View style={{ flex: 1 }}>
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     voltsCard: { marginTop: 16, borderRadius: 22, borderWidth: 0, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
     voltsTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, color: '#FFFFFF' },
     voltsSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, color: '#FFFFFF', opacity: 0.75, marginTop: 2.0 },
-    voltsBtn: { backgroundColor: '#007AFF', borderRadius: 14, paddingHorizontal: 16, height: 42, justifyContent: 'center' },
+    voltsBtn: { backgroundColor: '#273A92', borderRadius: 14, paddingHorizontal: 16, height: 42, justifyContent: 'center' },
     voltsBtnText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 13, color: '#FFFFFF' },
 
     list: { borderRadius: 24, borderWidth: 0, overflow: 'hidden' },

@@ -73,7 +73,7 @@ export function StationCard({
                         <Sticker
                             label={free > 0 ? `${free} FREE` : 'ALL BUSY'}
                             bg={free > 0 ? '#0B0B0F' : '#FF9500'}
-                            fg={free > 0 ? '#007AFF' : '#0B0B0F'}
+                            fg={free > 0 ? '#6FBE44' : '#0B0B0F'}
                             tilt={-3}
                         />
                         {!fits ? <Sticker label="NOT FOR YOUR CAR" bg="#FF3B30" fg="#FFFFFF" tilt={2} /> : null}
@@ -108,7 +108,7 @@ export function StationCard({
                     <CardField label="Distance" value={`${station.distanceKm} km`} fg={s.fg} sub={s.sub} />
                     <View style={{ alignItems: 'flex-end' }}>
                         <View style={styles.row}>
-                            <View style={[styles.freshDot, { backgroundColor: fresh ? '#007AFF' : '#FF9500' }]} />
+                            <View style={[styles.freshDot, { backgroundColor: fresh ? '#6FBE44' : '#FF9500' }]} />
                             <ThemedText style={[styles.fresh, { color: s.sub }]}>{formatAgo(age)}</ThemedText>
                         </View>
                         <View style={[styles.row, { marginTop: 4 }]}>

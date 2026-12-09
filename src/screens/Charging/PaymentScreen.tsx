@@ -47,7 +47,7 @@ export default function PaymentScreen({ route, navigation }: any) {
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -62,7 +62,7 @@ export default function PaymentScreen({ route, navigation }: any) {
             </View>
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 36, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
                 <View style={styles.hero}>
-                    <Glass radius={34} tint={isDark ? 'rgba(52,199,89,0.22)' : 'rgba(52,199,89,0.16)'} style={styles.halo}>
+                    <Glass radius={34} tint={isDark ? 'rgba(111,190,68,0.22)' : 'rgba(111,190,68,0.16)'} style={styles.halo}>
                         <CheckCircle2 size={32} color={colors.success} strokeWidth={2.2} />
                     </Glass>
                     <ThemedText style={[styles.title, { color: colors.text }]}>Session Complete</ThemedText>
@@ -78,7 +78,7 @@ export default function PaymentScreen({ route, navigation }: any) {
                 <Glass radius={26} style={styles.invoice}>
                     <View style={styles.invHead}>
                         <ThemedText style={[styles.invTitle, { color: colors.text }]}>Tax invoice</ThemedText>
-                        <View style={[styles.gst, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
+                        <View style={[styles.gst, { backgroundColor: isDark ? 'rgba(111,190,68,0.18)' : 'rgba(111,190,68,0.14)' }]}>
                             <ThemedText style={[styles.gstText, { color: colors.success }]}>GST compliant</ThemedText>
                         </View>
                     </View>
@@ -107,7 +107,7 @@ export default function PaymentScreen({ route, navigation }: any) {
                     </View>
                 </Glass>
 
-                <Glass radius={24} tint={isDark ? 'rgba(0,122,255,0.22)' : 'rgba(0,122,255,0.14)'} style={styles.batteryTile}>
+                <Glass radius={24} tint={isDark ? 'rgba(46,69,176,0.22)' : 'rgba(39,58,146,0.10)'} style={styles.batteryTile}>
                     <View style={styles.batteryRow}>
                         <BatteryCharging size={22} color={colors.primary} />
                         <ThemedText style={[styles.tileLabel, { color: colors.textMuted, marginTop: 0 }]}>Battery level</ThemedText>
@@ -116,7 +116,7 @@ export default function PaymentScreen({ route, navigation }: any) {
                 </Glass>
 
                 <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'Map' })} style={({ pressed }) => [styles.full, { opacity: pressed ? 0.85 : 1 }]}>
-                    <Glass radius={26} interactive tint={colors.primary} style={styles.actionBtn}>
+                    <Glass radius={26} interactive tint={colors.primaryStrong} style={styles.actionBtn}>
                         <ThemedText style={[styles.actionText, { color: '#FFFFFF' }]}>Return to Map</ThemedText>
                     </Glass>
                 </Pressable>

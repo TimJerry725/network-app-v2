@@ -100,7 +100,7 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -177,7 +177,7 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                     onPress={() => openPlan()}
                     style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
                 >
-                    <Glass radius={26} interactive tint={colors.primary} style={styles.planBtn}>
+                    <Glass radius={26} interactive tint={colors.primaryStrong} style={styles.planBtn}>
                         <Navigation size={17} color="#FFFFFF" />
                         <ThemedText style={styles.planBtnText}>Plan my trip</ThemedText>
                     </Glass>
@@ -255,7 +255,7 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                                     >
                                         <Glass radius={26} interactive style={styles.savedCard}>
                                             <View style={styles.savedRow}>
-                                                <View style={[styles.savedTile, { backgroundColor: isDark ? 'rgba(10,132,255,0.22)' : 'rgba(0,122,255,0.12)' }]}>
+                                                <View style={[styles.savedTile, { backgroundColor: colors.primarySoft }]}>
                                                     <RouteIcon size={22} color={colors.primary} />
                                                 </View>
                                                 <View style={{ flex: 1 }}>
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     passLbl: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 10, letterSpacing: 1.4, color: 'rgba(255,255,255,0.55)' },
     passCode: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 40, lineHeight: 46, letterSpacing: -1, color: '#FFFFFF' },
     passCity: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13, color: 'rgba(255,255,255,0.7)' },
-    swap: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#007AFF', alignItems: 'center', justifyContent: 'center' },
+    swap: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#273A92', alignItems: 'center', justifyContent: 'center' },
     perforation: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 16 },
     perfDot: { width: 6, height: 2, borderRadius: 1, backgroundColor: 'rgba(60,60,67,0.2)' },
     steppers: { flexDirection: 'row', gap: 8 },

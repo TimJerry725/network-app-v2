@@ -68,12 +68,12 @@ function AnimatedToggleSwitch({
                 styles.toggleSwitchPod,
                 {
                     backgroundColor: active
-                        ? '#34C759'
+                        ? '#6FBE44'
                         : isDark
                         ? '#1C1C24'
                         : '#E4E4EB',
                     borderColor: active
-                        ? '#34C759'
+                        ? '#6FBE44'
                         : isDark
                         ? 'rgba(255, 255, 255, 0.12)'
                         : 'rgba(0, 0, 0, 0.1)',
@@ -323,10 +323,10 @@ export default function DashboardScreen({ navigation }: any) {
                                     width: `${selectedVehicle?.currentBattery ?? 62}%`,
                                     backgroundColor:
                                         (selectedVehicle?.currentBattery ?? 62) > 40
-                                            ? '#34C759'
+                                            ? '#6FBE44'
                                             : (selectedVehicle?.currentBattery ?? 62) > 20
                                             ? '#FF9500'
-                                            : '#007AFF',
+                                            : '#273A92',
                                 },
                             ]}
                         >
@@ -362,10 +362,10 @@ export default function DashboardScreen({ navigation }: any) {
                         ]}
                     >
                         <View style={styles.podIconHeader}>
-                            <View style={[styles.podIconBadge, { backgroundColor: isDark ? 'rgba(52, 199, 89, 0.16)' : '#ECFDF5' }]}>
-                                <Cpu size={14} color="#34C759" />
+                            <View style={[styles.podIconBadge, { backgroundColor: isDark ? 'rgba(111, 190, 68, 0.16)' : '#EEF8E8' }]}>
+                                <Cpu size={14} color="#6FBE44" />
                             </View>
-                            <ThemedText style={[styles.podBadgeLabel, { color: '#34C759' }]}>
+                            <ThemedText style={[styles.podBadgeLabel, { color: '#6FBE44' }]}>
                                 HEALTH
                             </ThemedText>
                         </View>
@@ -930,7 +930,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 10,
         borderRadius: RADIUS.pill,
-        backgroundColor: '#007AFF',
+        backgroundColor: '#273A92',
     },
     stationChargeBtnText: {
         fontSize: 11,

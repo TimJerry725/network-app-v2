@@ -38,7 +38,7 @@ export interface ChatPromptBarProps {
  * - Horizontal Conversational Prompt Chips Carousel
  */
 export function ChatPromptBar({
-    placeholder = 'Ask Iris or search stations...',
+    placeholder = 'Ask Hydra or search stations...',
     value,
     onChangeText,
     onSelectPrompt,

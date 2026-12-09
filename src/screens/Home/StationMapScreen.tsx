@@ -89,15 +89,15 @@ const filterOptions = [
 ];
 
 export const FILTER_CHIP_COLORS: Record<string, { color: string }> = {
-    CCS2: { color: '#007AFF' }, // DC fast connector
-    'Type 2': { color: '#007AFF' }, // AC connector
-    Available: { color: '#34C759' }, // Tertiary: Mint (Availability)
-    '24/7': { color: '#007AFF' }, // Primary: Ice Blue
-    Amenities: { color: '#007AFF' }, // Primary: Ice Blue
+    CCS2: { color: '#273A92' }, // DC fast connector
+    'Type 2': { color: '#273A92' }, // AC connector
+    Available: { color: '#6FBE44' }, // Hydra EV green availability
+    '24/7': { color: '#273A92' }, // Primary: Hydra Cobalt
+    Amenities: { color: '#273A92' }, // Primary: Hydra Cobalt
 };
 
 function getFilterIcon(id: string, isActive: boolean, isDark: boolean) {
-    const config = FILTER_CHIP_COLORS[id] || { color: '#007AFF' };
+    const config = FILTER_CHIP_COLORS[id] || { color: '#273A92' };
     const iconColor = isActive ? '#FFFFFF' : config.color;
     switch (id) {
         case 'CCS2':
@@ -964,7 +964,7 @@ export default function StationMapScreen({ navigation }: any) {
                     >
                         {filterOptions.map((filter) => {
                             const isActive = activeFilter === filter.id;
-                            const chipTheme = FILTER_CHIP_COLORS[filter.id] || { color: '#007AFF' };
+                            const chipTheme = FILTER_CHIP_COLORS[filter.id] || { color: '#273A92' };
 
                             return (
                                 <TouchableOpacity
@@ -1020,7 +1020,7 @@ export default function StationMapScreen({ navigation }: any) {
                             onPress={() => navigation.navigate('Wallet')}
                         >
                             <View style={{ width: 22, height: 22, borderRadius: 8, backgroundColor: '#0B0B0F', alignItems: 'center', justifyContent: 'center' }}>
-                                <Wallet size={12} color="#007AFF" />
+                                <Wallet size={12} color="#273A92" />
                             </View>
                             <ThemedText style={[styles.walletHeaderText, { color: '#0B0B0F' }]}>
                                 ₹{user.walletBalance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -2288,14 +2288,14 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 8,
         backgroundColor: '#0B0B0F',
-        borderColor: '#007AFF',
+        borderColor: '#273A92',
         borderWidth: 1.5,
         borderRadius: 999,
         paddingHorizontal: 12,
         height: 34,
         maxWidth: 230,
     },
-    liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#007AFF' },
+    liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#6FBE44' },
     liveStripText: { color: '#FFFFFF', fontSize: 12, fontFamily: FONT_FAMILIES.bold },
     freshRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
     freshDot: { width: 7, height: 7, borderRadius: 4 },

@@ -43,7 +43,7 @@ export default function ProfileScreen() {
     return (
         <View style={[flat.screen, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
+                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -130,7 +130,7 @@ function Toggle({ icon, title, subtitle, value, onToggle }: { icon: React.ReactN
     const { colors } = useAppTheme();
     return (
         <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={title} onPress={onToggle} style={styles.toggleRow}>
-            <View style={[styles.rowIcon, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>{React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { color: colors.primary }) : icon}</View>
+            <View style={[styles.rowIcon, { backgroundColor: colors.primarySoft }]}>{React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { color: colors.primary }) : icon}</View>
             <View style={{ flex: 1 }}>
                 <ThemedText style={[styles.rowTitle, { color: colors.text }]}>{title}</ThemedText>
                 {subtitle ? <ThemedText style={[flat.caption, { color: colors.textMuted }]}>{subtitle}</ThemedText> : null}

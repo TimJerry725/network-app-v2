@@ -130,7 +130,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         sgstAmount: 71.60,
         totalAmountPaid: 938.80,
         currency: '₹',
-        paymentMethod: 'Iris Wallet',
+        paymentMethod: 'Hydra Wallet',
     },
     {
         transactionId: 'TRX-782410',
@@ -174,7 +174,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         sgstAmount: 66.42,
         totalAmountPaid: 870.84,
         currency: '₹',
-        paymentMethod: 'Iris Wallet',
+        paymentMethod: 'Hydra Wallet',
     },
     {
         transactionId: 'TRX-781004',
@@ -240,7 +240,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         sgstAmount: 56.70,
         totalAmountPaid: 743.40,
         currency: '₹',
-        paymentMethod: 'Iris Wallet',
+        paymentMethod: 'Hydra Wallet',
     },
     {
         transactionId: 'TRX-778910',
@@ -284,7 +284,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         sgstAmount: 61.24,
         totalAmountPaid: 802.88,
         currency: '₹',
-        paymentMethod: 'Iris Wallet',
+        paymentMethod: 'Hydra Wallet',
     },
 ];
 
@@ -480,7 +480,7 @@ export function ChargingProvider({ children }: { children: React.ReactNode }) {
             sgstAmount,
             totalAmountPaid: totalAmount,
             currency: activeSession.currency,
-            paymentMethod: 'Iris Wallet Deduction',
+            paymentMethod: 'Hydra Wallet Deduction',
         };
 
         setLatestReceipt(receipt);
