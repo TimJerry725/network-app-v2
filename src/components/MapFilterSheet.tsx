@@ -1027,7 +1027,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 16,
         paddingHorizontal: 16,
-        borderRadius: 22,
+        borderRadius: 16,
     },
     filterNavSubtitle: {
         fontSize: 12,
@@ -1086,7 +1086,7 @@ const styles = StyleSheet.create({
     filterResetFull: {
         flex: 1,
         height: 54,
-        borderRadius: 27,
+        borderRadius: 16,
         borderWidth: 1.5,
         alignItems: 'center',
         justifyContent: 'center',
@@ -1098,7 +1098,7 @@ const styles = StyleSheet.create({
     filterSaveFull: {
         flex: 2,
         height: 54,
-        borderRadius: 27,
+        borderRadius: 16,
         backgroundColor: '#007AFF',
         alignItems: 'center',
         justifyContent: 'center',
@@ -1151,7 +1151,7 @@ const styles = StyleSheet.create({
     },
     plugFilterCard: {
         width: '48%',
-        borderRadius: 22,
+        borderRadius: 16,
         paddingVertical: 16,
         paddingHorizontal: 12,
         alignItems: 'center',

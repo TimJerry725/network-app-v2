@@ -59,7 +59,7 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
                 }}
                 style={({ pressed }) => [styles.scan, { backgroundColor: BENTO.light.blue.bg, opacity: pressed ? 0.88 : 1 }]}
             >
-                <ScanLine size={30} color="#0B0B0F" strokeWidth={2.2} />
+                <ScanLine size={30} color="#FFFFFF" strokeWidth={2.2} />
             </Pressable>
         </View>
     );
@@ -86,7 +86,7 @@ export default function TabNavigator() {
 
 const styles = StyleSheet.create({
     outer: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', zIndex: 99999, elevation: 999 },
-    home: { width: 56, height: 56, borderRadius: 22, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-    scan: { width: 68, height: 68, borderRadius: 26, alignItems: 'center', justifyContent: 'center', shadowColor: '#6DB8F2', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+    home: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+    scan: { width: 68, height: 68, borderRadius: 16, alignItems: 'center', justifyContent: 'center', shadowColor: '#273A92', shadowOpacity: 0.42, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
     scanLabel: { fontSize: 11, fontWeight: '800', color: '#0B0B0F' },
 });

@@ -63,8 +63,8 @@ type RouteOption = {
     plan: TripPlan;
 };
 
-const VIOLET = '#007AFF';
-const SOFT = '#5AA9FF';
+const VIOLET = '#273A92';
+const SOFT = '#6FBE44';
 const INK = '#0B0B0F';
 
 function tap(s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) {
@@ -756,9 +756,9 @@ const styles = StyleSheet.create({
     pinText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 11, color: '#FFFFFF' },
     topBar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
     iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
-    titlePill: { flex: 1, height: 44, borderRadius: 22, borderWidth: 1, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+    titlePill: { flex: 1, height: 44, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
     titleText: { flex: 1, fontFamily: FONT_FAMILIES.extraBold, fontSize: 14 },
-    sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 16, shadowOffset: { width: 0, height: -4 } },
+    sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 16, shadowOffset: { width: 0, height: -4 } },
     headerWrap: { paddingHorizontal: 16, paddingBottom: 8 },
     handleTouch: { alignItems: 'center', paddingTop: 8, paddingBottom: 8 },
     handle: { width: 42, height: 5, borderRadius: 3 },
@@ -766,13 +766,13 @@ const styles = StyleSheet.create({
     sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 19, letterSpacing: -0.4 },
     sheetSubtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 2.0 },
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    saveBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1 },
+    saveBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1 },
     saveText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5 },
-    chevBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    chevBtn: { width: 36, height: 36, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     peekRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-    peekChargers: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 12, borderRadius: 12 },
+    peekChargers: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 12, borderRadius: 16 },
     peekChargersText: { flex: 1, fontFamily: FONT_FAMILIES.bold, fontSize: 12.5 },
-    peekNav: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 12 },
+    peekNav: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 16 },
     peekNavText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 12.5, color: '#FFFFFF' },
     content: { paddingHorizontal: 16, paddingTop: 8 },
     block: { marginTop: 16 },
@@ -811,9 +811,9 @@ const styles = StyleSheet.create({
     recAvatar: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     recName: { fontFamily: FONT_FAMILIES.bold, fontSize: 14 },
     recMeta: { fontFamily: FONT_FAMILIES.medium, fontSize: 11.5, marginTop: 1.0 },
-    planned: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 8, borderRadius: 10 },
+    planned: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 8, borderRadius: 16 },
     plannedText: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5 },
-    addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 10 },
+    addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16 },
     addText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 12 },
     sectionTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 17, letterSpacing: -0.3, marginBottom: 12 },
     step: { flexDirection: 'row', gap: 12 },
@@ -828,7 +828,7 @@ const styles = StyleSheet.create({
     stopDur: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 11.5 },
     navHint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, textAlign: 'center', marginTop: 8 },
     modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-    modalSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, padding: 18 },
+    modalSheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, borderTopWidth: 1, padding: 18 },
     modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
     modalTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 19 },
     modalTabs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
@@ -836,7 +836,7 @@ const styles = StyleSheet.create({
     modalTabLbl: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 10, letterSpacing: 0.6 },
     modalTabVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 14.5, marginTop: 2 },
     swapBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    modalSearchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, marginBottom: 10 },
+    modalSearchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, marginBottom: 10 },
     modalSearchInput: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15, paddingVertical: 0 },
     modalEmpty: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, textAlign: 'center', paddingVertical: 24 },
     locRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth },

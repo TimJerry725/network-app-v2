@@ -11,6 +11,7 @@ import { useSavedTrips, SavedTrip } from '../../context/SavedTripsContext';
 import { POPULAR_ROUTES, TRIP_LOCATIONS } from '../../constants/TripPlanner';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { Chip, IconBtn, StackHeader } from '../../components/stack/StackKit';
+import { useBento } from '../../components/bento/Bento';
 import { PulseButton } from '../../components/pulse/PulseKit';
 
 function tap(s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) {
@@ -31,15 +32,15 @@ function code3(label: string) {
 function Stepper({ label, value, unit, onChange, step, min, max }: { label: string; value: number; unit: string; onChange: (v: number) => void; step: number; min: number; max: number }) {
     const { colors } = useAppTheme();
     return (
-        <View style={[styles.stepper, { backgroundColor: 'rgba(255,255,255,0.6)' }]}>
-            <ThemedText style={[styles.stepLabel, { color: 'rgba(11,11,15,0.65)' }]}>{label}</ThemedText>
+        <View style={[styles.stepper, { backgroundColor: 'rgba(255,255,255,0.92)' }]}>
+            <ThemedText style={[styles.stepLabel, { color: 'rgba(13,19,43,0.68)' }]}>{label}</ThemedText>
             <View style={styles.stepRow}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${label}`} onPress={() => { tap(); onChange(Math.max(min, value - step)); }} style={[styles.stepBtn, { backgroundColor: '#0B0B0F' }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Decrease ${label}`} onPress={() => { tap(); onChange(Math.max(min, value - step)); }} style={[styles.stepBtn, { backgroundColor: '#273A92' }]}>
                     <Minus size={14} color="#FFFFFF" />
                 </Pressable>
-                <ThemedText style={[styles.stepVal, { color: '#0B0B0F' }]}>{value}{unit}</ThemedText>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${label}`} onPress={() => { tap(); onChange(Math.min(max, value + step)); }} style={[styles.stepBtn, { backgroundColor: '#0B0B0F' }]}>
-                    <Plus size={14} color="#FFFFFF" />
+                <ThemedText style={[styles.stepVal, { color: '#0D132B' }]}>{value}{unit}</ThemedText>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Increase ${label}`} onPress={() => { tap(); onChange(Math.min(max, value + step)); }} style={[styles.stepBtn, { backgroundColor: '#6FBE44' }]}>
+                    <Plus size={14} color="#0B0B0F" />
                 </Pressable>
             </View>
         </View>
@@ -51,7 +52,8 @@ function Stepper({ label, value, unit, onChange, step, min, max }: { label: stri
  * "Plan my trip" opens the trip page with the map and the full plan.
  */
 export default function TripPlannerScreen({ navigation, route: navRoute }: any) {
-    const { colors, isDark } = useAppTheme();
+    const { colors } = useAppTheme();
+    const lilac = useBento('lilac');
     const insets = useSafeAreaInsets();
     const { vehicles, selectedVehicle } = useVehicles();
     const { savedTrips, removeTrip } = useSavedTrips();
@@ -111,25 +113,25 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                 />
 
                 {/* Boarding pass planner */}
-                <View style={[styles.passCard, { backgroundColor: '#6DB8F2' }]}>
+                <View style={[styles.passCard, { backgroundColor: '#273A92' }]}>
                     <View style={{ padding: 16 }}>
                         <View style={styles.passRow}>
                             <Pressable accessibilityRole="button" accessibilityLabel={`From ${origin.label}`} onPress={() => setPicker('origin')} style={{ flex: 1 }}>
-                                <ThemedText style={[styles.passLbl, { color: 'rgba(11,11,15,0.6)' }]}>FROM</ThemedText>
-                                <ThemedText style={[styles.passCode, { color: '#0B0B0F' }]}>{code3(origin.label)}</ThemedText>
-                                <ThemedText style={[styles.passCity, { color: 'rgba(11,11,15,0.7)' }]} numberOfLines={1}>{origin.label}</ThemedText>
+                                <ThemedText style={[styles.passLbl, { color: 'rgba(255,255,255,0.7)' }]}>FROM</ThemedText>
+                                <ThemedText style={[styles.passCode, { color: '#FFFFFF' }]}>{code3(origin.label)}</ThemedText>
+                                <ThemedText style={[styles.passCity, { color: 'rgba(255,255,255,0.82)' }]} numberOfLines={1}>{origin.label}</ThemedText>
                             </Pressable>
                             <Pressable accessibilityRole="button" accessibilityLabel="Swap from and to" onPress={() => { tap(); setOriginId(destinationId); setDestinationId(originId); }} style={styles.swap}>
-                                <ArrowLeftRight size={20} color="#FFFFFF" strokeWidth={2.4} />
+                                <ArrowLeftRight size={20} color="#0B0B0F" strokeWidth={2.4} />
                             </Pressable>
                             <Pressable accessibilityRole="button" accessibilityLabel={`To ${destination.label}`} onPress={() => setPicker('destination')} style={{ flex: 1, alignItems: 'flex-end' }}>
-                                <ThemedText style={[styles.passLbl, { color: 'rgba(11,11,15,0.6)' }]}>TO</ThemedText>
-                                <ThemedText style={[styles.passCode, { color: '#0B0B0F' }]}>{code3(destination.label)}</ThemedText>
-                                <ThemedText style={[styles.passCity, { color: 'rgba(11,11,15,0.7)' }]} numberOfLines={1}>{destination.label}</ThemedText>
+                                <ThemedText style={[styles.passLbl, { color: 'rgba(255,255,255,0.7)' }]}>TO</ThemedText>
+                                <ThemedText style={[styles.passCode, { color: '#FFFFFF' }]}>{code3(destination.label)}</ThemedText>
+                                <ThemedText style={[styles.passCity, { color: 'rgba(255,255,255,0.82)' }]} numberOfLines={1}>{destination.label}</ThemedText>
                             </Pressable>
                         </View>
                         <View style={styles.perforation}>
-                            {Array.from({ length: 22 }).map((_, i) => <View key={i} style={[styles.perfDot, { backgroundColor: 'rgba(11,11,15,0.25)' }]} />)}
+                            {Array.from({ length: 22 }).map((_, i) => <View key={i} style={[styles.perfDot, { backgroundColor: 'rgba(255,255,255,0.28)' }]} />)}
                         </View>
                         <View style={styles.steppers}>
                             <Stepper label="Leave with" value={leaveSoc} unit="%" step={5} min={10} max={100} onChange={setLeaveSoc} />
@@ -148,9 +150,9 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                                             accessibilityRole="radio"
                                             accessibilityState={{ checked: active }}
                                             onPress={() => { tap(); setVehId(v.id); setRangeKm(v.estRangeKm || 350); setLeaveSoc(v.currentBattery || 65); }}
-                                            style={[styles.carChip, { borderColor: 'rgba(11,11,15,0.25)' }, active && { backgroundColor: '#0B0B0F', borderColor: '#0B0B0F' }]}
+                                            style={[styles.carChip, { borderColor: 'rgba(255,255,255,0.35)' }, active && { backgroundColor: '#6FBE44', borderColor: '#6FBE44' }]}
                                         >
-                                            <ThemedText style={[styles.carChipText, { color: active ? '#FFFFFF' : '#0B0B0F' }]}>{v.make} {v.model.split(' ')[0]}</ThemedText>
+                                            <ThemedText style={[styles.carChipText, { color: active ? '#0B0B0F' : '#FFFFFF' }]}>{v.make} {v.model.split(' ')[0]}</ThemedText>
                                         </Pressable>
                                     );
                                 })}
@@ -243,8 +245,8 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                                         style={[styles.savedCard, { backgroundColor: colors.surface }]}
                                     >
                                         <View style={styles.savedRow}>
-                                            <View style={[styles.savedTile, { backgroundColor: isDark ? '#9886DB' : '#B9A6F2' }]}>
-                                                <RouteIcon size={20} color="#0B0B0F" />
+                                            <View style={[styles.savedTile, { backgroundColor: lilac.bg }]}>
+                                                <RouteIcon size={20} color={lilac.fg} />
                                             </View>
                                             <View style={{ flex: 1 }}>
                                                 <ThemedText style={[styles.savedName, { color: colors.text }]} numberOfLines={2}>
@@ -290,12 +292,12 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    passCard: { borderRadius: 32, overflow: 'hidden' },
+    passCard: { borderRadius: 16, overflow: 'hidden' },
     passRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     passLbl: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 10, letterSpacing: 1.4, color: 'rgba(255,255,255,0.55)' },
     passCode: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 40, lineHeight: 46, letterSpacing: -1, color: '#FFFFFF' },
     passCity: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13, color: 'rgba(255,255,255,0.7)' },
-    swap: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#0B0B0F', alignItems: 'center', justifyContent: 'center' },
+    swap: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#6FBE44', alignItems: 'center', justifyContent: 'center' },
     perforation: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 16 },
     perfDot: { width: 6, height: 2, borderRadius: 1, backgroundColor: 'rgba(60,60,67,0.2)' },
     steppers: { flexDirection: 'row', gap: 8 },
@@ -304,26 +306,26 @@ const styles = StyleSheet.create({
     stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
     stepBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     stepVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 17, color: '#FFFFFF' },
-    carChip: { height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, justifyContent: 'center' },
+    carChip: { height: 34, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, justifyContent: 'center' },
     carChipText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5 },
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 16 },
+    sheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16 },
     sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, letterSpacing: -0.5 },
-    searchBox: { height: 46, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15, marginBottom: 8 },
+    searchBox: { height: 46, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15, marginBottom: 8 },
     cityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
     cityCode: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, width: 44 },
     cityName: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
     citySub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12 },
     closeBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-    savedCard: { borderRadius: 24, padding: 16, marginBottom: 12 },
+    savedCard: { borderRadius: 16, padding: 16, marginBottom: 12 },
     savedRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     savedTile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     savedName: { fontFamily: FONT_FAMILIES.bold, fontSize: 17 },
     savedMeta: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 2.0 },
     savedTrash: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     savedPills: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
-    savedPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 30, borderRadius: 15 },
+    savedPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 30, borderRadius: 16 },
     savedPillText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13 },
     emptySaved: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 },
     emptySavedIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },

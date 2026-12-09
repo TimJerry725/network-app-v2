@@ -102,15 +102,15 @@ export default function PaymentScreen({ route, navigation }: any) {
                 </View>
 
                 <View style={styles.tiles}>
-                    <View style={[styles.tile, { backgroundColor: '#52BE89' }]}>
-                        <Leaf size={26} color="#FFFFFF" />
-                        <ThemedText style={[styles.tileLabel, { color: 'rgba(255,255,255,0.85)' }]}>CO₂ offset</ThemedText>
-                        <ThemedText style={[styles.tileVal, { color: '#FFFFFF' }]}>{co2} kg</ThemedText>
+                    <View style={[styles.tile, { backgroundColor: '#6FBE44' }]}>
+                        <Leaf size={26} color="#0B0B0F" />
+                        <ThemedText style={[styles.tileLabel, { color: 'rgba(11,11,15,0.70)' }]}>CO₂ offset</ThemedText>
+                        <ThemedText style={[styles.tileVal, { color: '#0B0B0F' }]}>{co2} kg</ThemedText>
                     </View>
-                    <View style={[styles.tile, { backgroundColor: '#6DB8F2' }]}>
-                        <BatteryCharging size={26} color="#0B0B0F" />
-                        <ThemedText style={[styles.tileLabel, { color: 'rgba(11,11,15,0.62)' }]}>Battery level</ThemedText>
-                        <ThemedText style={[styles.tileVal, { color: '#0B0B0F' }]}>{startSoc} → {endSoc}%</ThemedText>
+                    <View style={[styles.tile, { backgroundColor: '#273A92' }]}>
+                        <BatteryCharging size={26} color="#FFFFFF" />
+                        <ThemedText style={[styles.tileLabel, { color: 'rgba(255,255,255,0.78)' }]}>Battery level</ThemedText>
+                        <ThemedText style={[styles.tileVal, { color: '#FFFFFF' }]}>{startSoc} → {endSoc}%</ThemedText>
                     </View>
                 </View>
 
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     sub: { fontSize: 15, fontWeight: '500', marginTop: 4 },
     totalLabel: { fontSize: 14, fontWeight: '500', marginTop: 14 },
     total: { fontSize: 44, lineHeight: 54, fontWeight: '900', letterSpacing: -1.4, marginTop: 2.0, maxWidth: '100%' },
-    invoice: { borderRadius: 32, padding: 20, marginTop: 20 },
+    invoice: { borderRadius: 16, padding: 20, marginTop: 20 },
     invHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     invTitle: { fontSize: 18, fontWeight: '700' },
     gst: { height: 38, paddingHorizontal: 16, borderRadius: 19, justifyContent: 'center' },
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     txnLabel: { fontSize: 19, fontWeight: '500' },
     txnVal: { fontSize: 18, fontWeight: '800' },
     tiles: { flexDirection: 'row', gap: 12, marginTop: 12 },
-    tile: { flex: 1, borderRadius: 28, padding: 16, minHeight: 120, justifyContent: 'space-between' },
+    tile: { flex: 1, borderRadius: 16, padding: 16, minHeight: 120, justifyContent: 'space-between' },
     tileLabel: { fontSize: 17, fontWeight: '600', marginTop: 8 },
     tileVal: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
     outline: { height: 64, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },

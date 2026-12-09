@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '../../components/BackButton';
 import { Clock, ChevronDown, Zap } from '../../components/sf/icons';
-import { Tile, Eyebrow, BigNumber, IconDot } from '../../components/bento/Bento';
+import { Tile, Eyebrow, BigNumber, IconDot, useBento } from '../../components/bento/Bento';
 import { ThemedText } from '../../components/ThemedText';
 import { useCharging, CompletedSessionReceipt } from '../../context/ChargingContext';
 import { useAppTheme } from '../../hooks/useAppTheme';
@@ -12,6 +12,8 @@ import { SessionReceiptModal } from '../../components/SessionReceiptModal';
 /** Sessions (iOS 27 style): large title, blue summary card, white receipt cards. */
 export default function VehicleListScreen({ navigation }: any) {
     const { colors } = useAppTheme();
+    const blue = useBento('blue');
+    const mint = useBento('mint');
     const { sessionHistory } = useCharging();
     const [showAll, setShowAll] = useState(false);
     const [selectedReceipt, setSelectedReceipt] = useState<CompletedSessionReceipt | null>(null);
@@ -39,7 +41,7 @@ export default function VehicleListScreen({ navigation }: any) {
             <View style={styles.bentoRow}>
                 <Tile tone="blue" style={{ flex: 1.25 }}>
                     <IconDot tone="blue" size={40}>
-                        <Zap size={18} color="#0B0B0F" fill="#0B0B0F" />
+                        <Zap size={18} color={blue.fg} fill={blue.fg} />
                     </IconDot>
                     <View style={{ marginTop: 10 }}>
                         <Eyebrow tone="blue">TOTAL ENERGY</Eyebrow>
@@ -53,7 +55,7 @@ export default function VehicleListScreen({ navigation }: any) {
                     </Tile>
                     <Tile tone="mint" style={{ flex: 1 }}>
                         <Eyebrow tone="mint">CO₂ AVOIDED</Eyebrow>
-                        <ThemedText style={styles.sideNum}>{co2} kg</ThemedText>
+                        <ThemedText style={[styles.sideNum, { color: mint.fg }]}>{co2} kg</ThemedText>
                     </Tile>
                 </View>
             </View>
@@ -135,7 +137,7 @@ const styles = StyleSheet.create({
     title: { fontSize: 34, lineHeight: 42, fontWeight: '800', letterSpacing: -0.8, marginBottom: 16 },
     bentoRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
     sideNum: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: '#FFFFFF', marginTop: 4 },
-    hero: { borderRadius: 28, padding: 20, marginBottom: 20 },
+    hero: { borderRadius: 16, padding: 20, marginBottom: 20 },
     heroTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     heroLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600' },
     heroVal: { color: '#FFFFFF', fontSize: 40, fontWeight: '800', letterSpacing: -1, marginTop: 8 },
@@ -154,7 +156,7 @@ const styles = StyleSheet.create({
     sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 },
     section: { fontSize: 22, fontWeight: '700' },
     count: { fontSize: 14, fontWeight: '500' },
-    card: { borderRadius: 28, padding: 16, marginBottom: 12 },
+    card: { borderRadius: 16, padding: 16, marginBottom: 12 },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     flex: { flex: 1 },
     name: { fontSize: 17, fontWeight: '700' },

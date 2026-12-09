@@ -453,7 +453,7 @@ export const stackStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-    card: { borderRadius: 24, overflow: 'hidden', flex: 1 },
+    card: { borderRadius: 16, overflow: 'hidden', flex: 1 },
     arc: { position: 'absolute', borderRadius: 999, borderWidth: 1.5 },
     stripe: { position: 'absolute', top: -60, width: 18, height: 420 },
     chip: { width: 40, height: 30, borderRadius: 7, overflow: 'hidden' },
@@ -474,11 +474,11 @@ const styles = StyleSheet.create({
         gap: 8,
         height: 38,
         paddingHorizontal: 16,
-        borderRadius: 19,
+        borderRadius: 16,
         borderWidth: 1,
     },
     chipPillText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13 },
-    segment: { flexDirection: 'row', borderRadius: 14, padding: 4 },
+    segment: { flexDirection: 'row', borderRadius: 16, padding: 4 },
     segmentItem: { flex: 1, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
     segmentText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13 },
     fieldLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 11 },

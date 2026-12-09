@@ -295,7 +295,7 @@ export default function ScanScreen({ navigation, route }: any) {
                     accessibilityLabel="Start charging"
                     onPress={onStart}
                     disabled={!connector}
-                    style={({ pressed }) => [styles.startBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
+                    style={({ pressed }) => [styles.startBtn, { backgroundColor: '#273A92', opacity: pressed ? 0.85 : 1 }]}
                 >
                     <ThemedText style={styles.startText}>Start Charging</ThemedText>
                 </Pressable>
@@ -315,8 +315,8 @@ const styles = StyleSheet.create({
     vfSection: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
     vf: { position: 'relative' },
     corner: { position: 'absolute', width: C, height: C },
-    tl: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 24 },
-    tr: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 24 },
+    tl: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 16 },
+    tr: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 16 },
     bl: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 24 },
     br: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 24 },
     qrWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
@@ -331,14 +331,14 @@ const styles = StyleSheet.create({
     idInput: { flex: 1, fontSize: 15, fontWeight: '500' },
     go: { height: 42, paddingHorizontal: 20, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     goText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
-    sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 8 },
+    sheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingHorizontal: 16, paddingTop: 8 },
     handle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
     stationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
     arrowBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     stationName: { fontSize: 15, fontWeight: '700' },
     stationSub: { fontSize: 12, fontWeight: '500', marginTop: 1 },
     connScroll: { flexGrow: 0, maxHeight: 132 },
-    connCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1.5 },
+    connCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1.5 },
     plugTile: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
     connName: { fontSize: 15, fontWeight: '700', letterSpacing: -0.2 },
     connSub: { fontSize: 12.5, fontWeight: '500', marginTop: 2 },

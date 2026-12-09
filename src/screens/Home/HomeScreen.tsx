@@ -70,6 +70,8 @@ export default function HomeScreen({ navigation }: any) {
     const fastList = (fastAll.length >= 5 ? fastAll : withDistance).slice(0, 5);
 
     const blue = useBento('blue');
+    const mint = useBento('mint');
+    const lilac = useBento('lilac');
     const ink = useBento('ink');
     const gap = 8;
     const favCount = Array.isArray(favoriteIds) ? favoriteIds.length : 0;
@@ -130,10 +132,10 @@ export default function HomeScreen({ navigation }: any) {
                     const tripTile = (
                         <Tile tone="lilac" style={{ flex: 1 }} onPress={() => navigation.navigate('Main', { screen: 'Explore' })} label="Plan a trip">
                             <IconDot tone="lilac" size={40}>
-                                <Route size={18} color="#0B0B0F" />
+                                <Route size={18} color={lilac.fg} />
                             </IconDot>
-                            <ThemedText style={[styles.planTitle, { color: '#0B0B0F', marginTop: 6 }]} numberOfLines={1}>Plan a trip</ThemedText>
-                            <ThemedText style={[styles.planSub, { color: 'rgba(11,11,15,0.62)' }]} numberOfLines={1}>
+                            <ThemedText style={[styles.planTitle, { color: lilac.fg, marginTop: 6 }]} numberOfLines={1}>Plan a trip</ThemedText>
+                            <ThemedText style={[styles.planSub, { color: lilac.sub }]} numberOfLines={1}>
                                 {savedTrips.length ? `${savedTrips.length} saved` : 'Charge on the way'}
                             </ThemedText>
                         </Tile>
@@ -234,8 +236,8 @@ export default function HomeScreen({ navigation }: any) {
                                                         <ThemedText style={styles.kwText}>{best?.power ?? '—'} kW</ThemedText>
                                                     </View>
                                                     <View style={styles.freeRow}>
-                                                        <View style={[styles.freeDot, { backgroundColor: free > 0 ? '#2E9E68' : '#EE6C58' }]} />
-                                                        <ThemedText style={[styles.freeText, { color: free > 0 ? '#2E9E68' : '#EE6C58' }]}>{free}/{total} free</ThemedText>
+                                                        <View style={[styles.freeDot, { backgroundColor: free > 0 ? colors.success : colors.error }]} />
+                                                        <ThemedText style={[styles.freeText, { color: free > 0 ? colors.success : colors.error }]}>{free}/{total} free</ThemedText>
                                                     </View>
                                                 </View>
                                             </Pressable>
@@ -288,8 +290,8 @@ export default function HomeScreen({ navigation }: any) {
                                 ))}
                             {fastList.slice(0, fastOpen ? 5 : 1).map((s, i) => (
                                 <Marker key={`f-${s.id}`} coordinate={{ latitude: s.latitude, longitude: s.longitude }} anchor={{ x: 0.5, y: 0.5 }} zIndex={10}>
-                                    <View style={[styles.rankPin, { backgroundColor: i === 0 ? '#6DB8F2' : '#0B0B0F' }]}>
-                                        <ThemedText style={[styles.rankPinText, { color: i === 0 ? '#0B0B0F' : '#FFFFFF' }]}>{i + 1}</ThemedText>
+                                    <View style={[styles.rankPin, { backgroundColor: i === 0 ? '#273A92' : '#0D132B' }]}>
+                                        <ThemedText style={[styles.rankPinText, { color: '#FFFFFF' }]}>{i + 1}</ThemedText>
                                     </View>
                                 </Marker>
                             ))}
@@ -304,9 +306,9 @@ export default function HomeScreen({ navigation }: any) {
                 <View style={[styles.row, { gap, marginTop: gap }]}>
                     <Tile tone="white" style={{ flex: 1 }} onPress={() => navigation.navigate('Main', { screen: 'Vehicles' })} label="Sessions">
                         <View style={styles.planRow}>
-                            <IconDot tone="mint" size={40}>
-                                <History size={18} color="#52BE89" />
-                            </IconDot>
+                            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.secondarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                                <History size={18} color={colors.success} />
+                            </View>
                             <View style={{ flex: 1 }}>
                                 <ThemedText style={[styles.planTitle, { color: colors.text }]}>Sessions</ThemedText>
                                 <ThemedText style={[styles.planSub, { color: colors.textMuted }]} numberOfLines={1}>
@@ -317,12 +319,12 @@ export default function HomeScreen({ navigation }: any) {
                     </Tile>
                     <Tile tone="ink" style={{ flex: 1 }} onPress={() => navigation.navigate('Main', { screen: 'Favorite' })} label="Favourites">
                         <View style={styles.planRow}>
-                            <IconDot tone="coral" size={40}>
-                                <Heart size={18} color="#EE6C58" fill="#EE6C58" />
-                            </IconDot>
+                            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(111,190,68,0.18)', alignItems: 'center', justifyContent: 'center' }}>
+                                <Heart size={18} color="#6FBE44" fill="#6FBE44" />
+                            </View>
                             <View style={{ flex: 1 }}>
                                 <ThemedText style={[styles.planTitle, { color: '#FFFFFF' }]}>Favourites</ThemedText>
-                                <ThemedText style={[styles.planSub, { color: 'rgba(255,255,255,0.65)' }]} numberOfLines={1}>
+                                <ThemedText style={[styles.planSub, { color: 'rgba(255,255,255,0.72)' }]} numberOfLines={1}>
                                     {favCount ? `${favCount} saved` : 'Save your spots'}
                                 </ThemedText>
                             </View>
@@ -340,7 +342,7 @@ export default function HomeScreen({ navigation }: any) {
                     >
                         <View style={styles.liveRow}>
                             <IconDot tone="ink" size={44}>
-                                <Zap size={20} color={ink.fg} fill={ink.fg} />
+                                <Zap size={20} color="#6FBE44" fill="#6FBE44" />
                             </IconDot>
                             <View style={{ flex: 1 }}>
                                 <Eyebrow tone="ink">CHARGING NOW</Eyebrow>
@@ -348,7 +350,7 @@ export default function HomeScreen({ navigation }: any) {
                                     {activeSession.stationName}
                                 </ThemedText>
                             </View>
-                            <ThemedText style={[styles.livePct, { color: ink.fg }]}>{Math.round(activeSession.currentSoc)}%</ThemedText>
+                            <ThemedText style={[styles.livePct, { color: '#6FBE44' }]}>{Math.round(activeSession.currentSoc)}%</ThemedText>
                         </View>
                     </Tile>
                 ) : null}
@@ -360,8 +362,8 @@ export default function HomeScreen({ navigation }: any) {
                     onPress={() => navigation.navigate('Main', { screen: 'Scan' })}
                     style={({ pressed }) => [styles.scanBtn, { backgroundColor: blue.bg, opacity: pressed ? 0.88 : 1, marginTop: gap }]}
                 >
-                    <ScanLine size={20} color="#0B0B0F" strokeWidth={2.3} />
-                    <ThemedText style={styles.scanBtnText}>Scan QR to Charge</ThemedText>
+                    <ScanLine size={20} color={blue.fg} strokeWidth={2.3} />
+                    <ThemedText style={[styles.scanBtnText, { color: blue.fg }]}>Scan QR to Charge</ThemedText>
                 </Pressable>
             </ScrollView>
         </View>
@@ -375,13 +377,13 @@ const styles = StyleSheet.create({
     title: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.8 },
     avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     avatarText: { fontSize: 18, fontWeight: '800' },
-    search: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, borderRadius: 24, paddingLeft: 16, paddingRight: 6, marginTop: 8, marginBottom: 8 },
+    search: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, borderRadius: 16, paddingLeft: 16, paddingRight: 6, marginTop: 8, marginBottom: 8 },
     searchText: { flex: 1, fontSize: 15, fontWeight: '500' },
     mic: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     row: { flexDirection: 'row' },
     fastHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, paddingBottom: 10 },
     fastList: { gap: 8, paddingHorizontal: 12, paddingBottom: 12 },
-    fastRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, paddingHorizontal: 12, height: 60 },
+    fastRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 12, height: 60 },
     rank: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#0B0B0F', alignItems: 'center', justifyContent: 'center' },
     rankText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
     fastName: { fontSize: 15, fontWeight: '800', color: '#0B0B0F' },
@@ -389,7 +391,7 @@ const styles = StyleSheet.create({
     kwPill: { height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: '#0B0B0F' },
     kwText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
     sideHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 10, paddingBottom: 0 },
-    fastCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 10 },
+    fastCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
     freeRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     freeText: { fontSize: 11, fontWeight: '700' },
     sideBody: { padding: 12, paddingTop: 6 },
@@ -409,11 +411,11 @@ const styles = StyleSheet.create({
     liveRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     livePct: { fontSize: 28, fontWeight: '800' },
     aroundHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingBottom: 8 },
-    mapWrap: { height: 224, marginHorizontal: 8, marginBottom: 8, borderRadius: 20, overflow: 'hidden' },
+    mapWrap: { height: 224, marginHorizontal: 8, marginBottom: 8, borderRadius: 16, overflow: 'hidden' },
     rankPin: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
     rankPinText: { fontSize: 12, fontWeight: '800' },
     mapDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: '#FFFFFF' },
-    me: { backgroundColor: '#2F8CF0', width: 18, height: 18, borderRadius: 9 },
+    me: { backgroundColor: '#273A92', width: 18, height: 18, borderRadius: 9 },
     planRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     planTitle: { fontSize: 15, fontWeight: '800' },
     planSub: { fontSize: 12, fontWeight: '500', marginTop: 1 },

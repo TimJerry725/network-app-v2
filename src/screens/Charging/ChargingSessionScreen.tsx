@@ -137,10 +137,10 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const timeLine = history.map((h, i) => `${i === 0 ? 'M' : 'L'}${(padL + (i / Math.max(1, history.length - 1)) * plotW).toFixed(1)} ${yOf(h.powerKw / peak).toFixed(1)}`).join(' ');
 
     const tiles = [
-        { label: 'Charging speed', value: `${power}`, unit: 'kW', icon: <Zap size={20} color="#0B0B0F" fill="#0B0B0F" />, bg: '#6DB8F2', fg: '#0B0B0F', sub: 'rgba(11,11,15,0.62)' },
-        { label: 'Elapsed time', value: fmtElapsed(elapsed), unit: 'min', icon: <Clock size={20} color="#0B0B0F" />, bg: '#F5C14D', fg: '#0B0B0F', sub: 'rgba(11,11,15,0.62)' },
-        { label: 'Energy delivered', value: kwh.toFixed(1), unit: 'kWh', icon: <BatteryCharging size={20} color="#FFFFFF" />, bg: '#52BE89', fg: '#FFFFFF', sub: 'rgba(255,255,255,0.85)' },
-        { label: 'Live session cost', value: formatRupees(cost, 1), unit: '', icon: <Receipt size={20} color="#FFFFFF" />, bg: '#EE6C58', fg: '#FFFFFF', sub: 'rgba(255,255,255,0.85)' },
+        { label: 'Charging speed', value: `${power}`, unit: 'kW', icon: <Zap size={20} color="#6FBE44" fill="#6FBE44" />, bg: '#273A92', fg: '#FFFFFF', sub: 'rgba(255,255,255,0.78)' },
+        { label: 'Elapsed time', value: fmtElapsed(elapsed), unit: 'min', icon: <Clock size={20} color="#0B0B0F" />, bg: '#F4C144', fg: '#0B0B0F', sub: 'rgba(11,11,15,0.68)' },
+        { label: 'Energy delivered', value: kwh.toFixed(1), unit: 'kWh', icon: <BatteryCharging size={20} color="#0B0B0F" />, bg: '#6FBE44', fg: '#0B0B0F', sub: 'rgba(11,11,15,0.70)' },
+        { label: 'Live session cost', value: formatRupees(cost, 1), unit: '', icon: <Receipt size={20} color="#FFFFFF" />, bg: '#3D52B5', fg: '#FFFFFF', sub: 'rgba(255,255,255,0.82)' },
     ];
 
     return (
@@ -189,8 +189,8 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                     <Svg width={W} height={H} style={{ marginTop: 8 }}>
                         <Defs>
                             <SvgGradient id="fillBlue" x1="0" y1="0" x2="0" y2="1">
-                                <Stop offset="0" stopColor="#007AFF" stopOpacity="0.28" />
-                                <Stop offset="1" stopColor="#007AFF" stopOpacity="0.14" />
+                                <Stop offset="0" stopColor={colors.primary} stopOpacity="0.28" />
+                                <Stop offset="1" stopColor={colors.primary} stopOpacity="0.08" />
                             </SvgGradient>
                         </Defs>
                         {[0, 1 / 3, 2 / 3, 1].map((f) => (
@@ -329,27 +329,27 @@ const styles = StyleSheet.create({
     activeText: { fontSize: 17, fontWeight: '600' },
     liveDot: { width: 9, height: 9, borderRadius: 5 },
     dots: { fontSize: 18, fontWeight: '800', letterSpacing: 1 },
-    card: { borderRadius: 32, borderWidth: StyleSheet.hairlineWidth * 2, padding: 20, marginTop: 16 },
+    card: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, padding: 20, marginTop: 16 },
     socHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     socLabel: { fontSize: 18, fontWeight: '500' },
     socRow: { flexDirection: 'row', alignItems: 'flex-end' },
     soc: { fontSize: 84, fontWeight: '900', letterSpacing: -4, lineHeight: 92 },
     socPct: { fontSize: 36, fontWeight: '500', marginBottom: 16, marginLeft: 2.0 },
-    seg: { flexDirection: 'row', borderRadius: 22, padding: 4, marginTop: 4 },
-    segItem: { height: 38, paddingHorizontal: 16, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+    seg: { flexDirection: 'row', borderRadius: 16, padding: 4, marginTop: 4 },
+    segItem: { height: 38, paddingHorizontal: 16, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
     segText: { fontSize: 15, fontWeight: '800', letterSpacing: 0.5 },
-    etaBar: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, borderRadius: 22, paddingHorizontal: 16, marginTop: 8 },
+    etaBar: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, borderRadius: 16, paddingHorizontal: 16, marginTop: 8 },
     etaMain: { fontSize: 19, fontWeight: '700', flex: 1 },
     etaSub: { fontSize: 17, fontWeight: '500' },
     tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
-    tile: { width: '48.4%', borderRadius: 28, padding: 14 },
+    tile: { width: '48.4%', borderRadius: 16, padding: 14 },
     tileTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     tileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     tileLabel: { fontSize: 15.5, fontWeight: '600', flexShrink: 1 },
     tileValRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
     tileVal: { fontSize: 36, fontWeight: '900', letterSpacing: -1.2 },
     tileUnit: { fontSize: 19, fontWeight: '500', marginBottom: 4 },
-    note: { borderRadius: 24, padding: 16, marginTop: 12 },
+    note: { borderRadius: 16, padding: 16, marginTop: 12 },
     noteTitle: { fontSize: 17, fontWeight: '700' },
     noteBody: { fontSize: 14.5, fontWeight: '500', lineHeight: 20, marginTop: 4 },
     stopWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16 },
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     stopTitle: { fontSize: 24, fontWeight: '700', color: '#FFFFFF' },
     stopSub: { fontSize: 15, fontWeight: '500', color: 'rgba(255,255,255,0.9)', marginTop: 1.0 },
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 20 },
+    sheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20 },
     sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
     sheetTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
     carRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth },

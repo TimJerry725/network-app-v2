@@ -54,7 +54,7 @@ export default function ProfileScreen() {
                 {/* Who you are */}
                 <Panel>
                     <View style={styles.me}>
-                        <View style={[styles.avatar, { backgroundColor: '#0B0B0F' }]}>
+                        <View style={[styles.avatar, { backgroundColor: '#273A92' }]}>
                             <ThemedText style={styles.avatarText}>{user.fullName.charAt(0)}</ThemedText>
                         </View>
                         <View style={{ flex: 1 }}>
@@ -122,7 +122,7 @@ function Toggle({ icon, title, subtitle, value, onToggle }: { icon: React.ReactN
     const { colors } = useAppTheme();
     return (
         <Pressable accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={title} onPress={onToggle} style={styles.toggleRow}>
-            <View style={[styles.rowIcon, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>{React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { color: colors.primary }) : icon}</View>
+            <View style={[styles.rowIcon, { backgroundColor: colors.primarySoft }]}>{React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { color: colors.primary }) : icon}</View>
             <View style={{ flex: 1 }}>
                 <ThemedText style={[styles.rowTitle, { color: colors.text }]}>{title}</ThemedText>
                 {subtitle ? <ThemedText style={[flat.caption, { color: colors.textMuted }]}>{subtitle}</ThemedText> : null}

@@ -12,6 +12,7 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { useSavedTrips, SavedTrip } from '../../context/SavedTripsContext';
 import { BackButton } from '../../components/BackButton';
 import { Segmented } from '../../components/stack/StackKit';
+import { useBento } from '../../components/bento/Bento';
 
 function fmtDur(mins?: number) {
     if (!mins) return '—';
@@ -38,7 +39,9 @@ export default function FavoritesScreen({ navigation }: any) {
             .sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
     }, [allStations, isFavorite]);
 
-    const tint = isDark ? '#4E9EDB' : '#6DB8F2';
+    const blue = useBento('blue');
+    const lilac = useBento('lilac');
+    const tint = blue.bg;
     const light = () => {
         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     };
@@ -85,8 +88,8 @@ export default function FavoritesScreen({ navigation }: any) {
                                   style={[styles.card, { backgroundColor: colors.surface }]}
                               >
                                   <View style={styles.row}>
-                                      <View style={[styles.tile, { backgroundColor: isDark ? '#9886DB' : '#B9A6F2' }]}>
-                                          <RouteIcon size={20} color="#0B0B0F" />
+                                      <View style={[styles.tile, { backgroundColor: lilac.bg }]}>
+                                          <RouteIcon size={20} color={lilac.fg} />
                                       </View>
                                       <View style={styles.flex}>
                                           <ThemedText style={[styles.name, { color: colors.text }]} numberOfLines={2}>
@@ -140,7 +143,7 @@ export default function FavoritesScreen({ navigation }: any) {
                                   >
                                       <View style={styles.row}>
                                           <View style={[styles.tile, { backgroundColor: tint }]}>
-                                              <Zap size={20} color="#0B0B0F" fill="#0B0B0F" />
+                                              <Zap size={20} color={blue.fg} fill={blue.fg} />
                                           </View>
                                           <View style={styles.flex}>
                                               <ThemedText style={[styles.name, { color: colors.text }]} numberOfLines={1}>{station.name}</ThemedText>
@@ -182,7 +185,7 @@ const styles = StyleSheet.create({
     content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140 },
     title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
     subtitle: { fontSize: 16, fontWeight: '500', marginTop: 2.0, marginBottom: 16 },
-    card: { borderRadius: 28, padding: 16, marginBottom: 12 },
+    card: { borderRadius: 16, padding: 16, marginBottom: 12 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     flex: { flex: 1 },
     tile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

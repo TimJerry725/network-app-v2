@@ -929,7 +929,7 @@ const styles = StyleSheet.create({
         gap: 6,
         paddingHorizontal: 16,
         paddingVertical: 10,
-        borderRadius: RADIUS.pill,
+        borderRadius: RADIUS.button,
         backgroundColor: '#007AFF',
     },
     stationChargeBtnText: {

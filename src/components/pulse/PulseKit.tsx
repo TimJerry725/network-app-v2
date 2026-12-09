@@ -21,7 +21,7 @@ import { FONT_FAMILIES } from '../../constants/Tokens';
  * - Tactile press (scale + haptic), stickers with a slight tilt
  * ──────────────────────────────────────────────────────────── */
 
-export const PULSE_RADIUS = { tile: 26, pass: 30, button: 22, chip: 999 };
+export const PULSE_RADIUS = { tile: 16, pass: 16, button: 16, chip: 999 };
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -92,10 +92,10 @@ export function PulseButton({
 }) {
     const { colors, isDark } = useAppTheme();
     const palette: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
-        lime: { bg: isDark ? '#3A3A3C' : '#0B0B0F', fg: '#FFFFFF', border: 'transparent' },
-        ink: { bg: isDark ? '#FFFFFF' : '#000000', fg: isDark ? '#000000' : '#FFFFFF', border: 'transparent' },
+        lime: { bg: isDark ? '#3249B0' : '#273A92', fg: '#FFFFFF', border: 'transparent' },
+        ink: { bg: isDark ? '#FFFFFF' : '#131B42', fg: isDark ? '#0D132B' : '#FFFFFF', border: 'transparent' },
         ghost: { bg: colors.surface, fg: colors.text, border: 'transparent' },
-        violet: { bg: isDark ? '#3A3A3C' : '#0B0B0F', fg: '#FFFFFF', border: 'transparent' },
+        violet: { bg: isDark ? '#3249B0' : '#273A92', fg: '#FFFFFF', border: 'transparent' },
         danger: { bg: colors.error, fg: '#FFFFFF', border: colors.error },
     };
     const p = palette[variant];
@@ -245,14 +245,14 @@ export function StatusChip({
 const styles = StyleSheet.create({
     button: {
         height: 56,
-        borderRadius: 28,
+        borderRadius: 16,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
         paddingHorizontal: 24,
     },
-    buttonMd: { height: 48, borderRadius: 24 },
+    buttonMd: { height: 48, borderRadius: 16 },
     buttonText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 17, letterSpacing: -0.2 },
     sticker: {
         alignSelf: 'flex-start',

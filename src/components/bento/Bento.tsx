@@ -82,10 +82,10 @@ export function Pill({ children, tone = 'white', onPress, style }: { children: R
 }
 
 const styles = StyleSheet.create({
-    tile: { borderRadius: 24, overflow: 'hidden' },
+    tile: { borderRadius: 16, overflow: 'hidden' },
     pad: { padding: 12 },
     eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
     bigRow: { flexDirection: 'row', alignItems: 'flex-end' },
     dot: { alignItems: 'center', justifyContent: 'center' },
-    pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 15, alignSelf: 'flex-start' },
+    pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30, paddingHorizontal: 12, borderRadius: 16, alignSelf: 'flex-start' },
 });

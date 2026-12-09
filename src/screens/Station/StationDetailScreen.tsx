@@ -77,6 +77,7 @@ function amenityIcon(name: string, color: string) {
 /** Station details (iOS 27 design). */
 export default function StationDetailScreen({ route, navigation }: any) {
     const { colors, isDark } = useAppTheme();
+    const bento = isDark ? BENTO.dark : BENTO.light;
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
     const { user, selectedVehicle } = useVehicles();
@@ -284,9 +285,9 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                 setLimitType(l.id);
                                 setLimitValue('');
                             }}
-                            style={[styles.setChip, { backgroundColor: on ? '#B9A6F2' : colors.surface }]}
+                            style={[styles.setChip, { backgroundColor: on ? bento.lilac.bg : colors.surface }]}
                         >
-                            <ThemedText style={[styles.setChipText, { color: on ? '#0B0B0F' : colors.text }]}>{l.label}</ThemedText>
+                            <ThemedText style={[styles.setChipText, { color: on ? bento.lilac.fg : colors.text }]}>{l.label}</ThemedText>
                         </Pressable>
                     );
                 })}
@@ -439,10 +440,10 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                                     return n;
                                                 });
                                             }}
-                                            style={({ pressed }) => [styles.trackBtn, { backgroundColor: on ? '#EE6C58' : '#B9A6F2', opacity: pressed ? 0.8 : 1 }]}
+                                            style={({ pressed }) => [styles.trackBtn, { backgroundColor: on ? '#273A92' : bento.lilac.bg, opacity: pressed ? 0.8 : 1 }]}
                                         >
-                                            {on ? <BellRing size={14} color="#FFFFFF" /> : <Bell size={14} color="#0B0B0F" />}
-                                            <ThemedText style={[styles.trackText, { color: on ? '#FFFFFF' : '#0B0B0F' }]}>
+                                            {on ? <BellRing size={14} color="#FFFFFF" /> : <Bell size={14} color={bento.lilac.fg} />}
+                                            <ThemedText style={[styles.trackText, { color: on ? '#FFFFFF' : bento.lilac.fg }]}>
                                                 {on ? `Tracking ${fmtCount(secs)}` : 'Track'}
                                             </ThemedText>
                                         </Pressable>
@@ -464,17 +465,17 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                                 tap();
                                                 setSelectedId(c.id);
                                             }}
-                                            style={[styles.conn, { backgroundColor: sel ? (isDark ? '#4E9EDB' : '#6DB8F2') : colors.background, borderColor: 'transparent', opacity: fits || sel ? 1 : 0.55 }]}
+                                            style={[styles.conn, { backgroundColor: sel ? bento.lilac.bg : colors.background, borderColor: 'transparent', opacity: fits || sel ? 1 : 0.55 }]}
                                         >
-                                            <View style={[styles.radio, sel ? { backgroundColor: '#0B0B0F', borderColor: '#0B0B0F' } : { borderColor: colors.textSoft }]}>
+                                            <View style={[styles.radio, sel ? { backgroundColor: '#273A92', borderColor: '#273A92' } : { borderColor: colors.textSoft }]}>
                                                 {sel ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
                                             </View>
-                                            <View style={[styles.connIcon, { backgroundColor: kind === 'DC' ? BENTO.light.mint.bg : BENTO.light.blue.bg }]}>
-                                                <ConnectorIcon type={c.type} size={20} color="#0B0B0F" />
+                                            <View style={[styles.connIcon, { backgroundColor: kind === 'DC' ? BENTO.light.mint.bg : BENTO.light.lilac.bg }]}>
+                                                <ConnectorIcon type={c.type} size={20} color={kind === 'DC' ? BENTO.light.mint.fg : BENTO.light.lilac.fg} />
                                             </View>
                                             <View style={{ flex: 1 }}>
                                                 <View style={styles.titleRow}>
-                                                    <ThemedText style={[styles.connTitle, { color: sel ? '#0B0B0F' : colors.text }]} numberOfLines={1}>
+                                                    <ThemedText style={[styles.connTitle, { color: sel ? bento.lilac.fg : colors.text }]} numberOfLines={1}>
                                                         {c.gunLabel ?? 'Gun'} · {c.type}
                                                     </ThemedText>
                                                     {c.id === bestId ? (
@@ -483,13 +484,13 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                                         </View>
                                                     ) : null}
                                                 </View>
-                                                <ThemedText style={[styles.connSub, { color: sel ? 'rgba(11,11,15,0.7)' : colors.textMuted }]} numberOfLines={1}>
+                                                <ThemedText style={[styles.connSub, { color: sel ? bento.lilac.sub : colors.textMuted }]} numberOfLines={1}>
                                                     {c.power} kW {kind} · ₹{allInPrice(c.pricePerKWh).toFixed(0)}/kWh{!fits ? ' · not for your car' : ''}
                                                 </ThemedText>
                                             </View>
                                             <View style={styles.statusRow}>
-                                                <View style={[styles.statusDot, { backgroundColor: isFree ? '#52BE89' : colors.textSoft }]} />
-                                                <ThemedText style={[styles.statusText, { color: isFree ? (sel ? '#0F5C3A' : '#2E9E68') : sel ? 'rgba(11,11,15,0.7)' : colors.textMuted }]}>
+                                                <View style={[styles.statusDot, { backgroundColor: isFree ? '#6FBE44' : colors.textSoft }]} />
+                                                <ThemedText style={[styles.statusText, { color: isFree ? colors.success : sel ? bento.lilac.sub : colors.textMuted }]}>
                                                     {isFree ? 'Available' : c.status === 'Busy' && c.waitMinutes ? `${c.waitMinutes}m` : c.status}
                                                 </ThemedText>
                                             </View>
@@ -538,10 +539,10 @@ export default function StationDetailScreen({ route, navigation }: any) {
                         tap();
                         if (activeConn) start(activeConn);
                     }}
-                    style={({ pressed }) => [styles.startBtn, { backgroundColor: canStart ? '#52BE89' : colors.surfaceMuted, opacity: pressed ? 0.85 : 1 }]}
+                    style={({ pressed }) => [styles.startBtn, { backgroundColor: canStart ? '#273A92' : colors.surfaceMuted, opacity: pressed ? 0.85 : 1 }]}
                 >
-                    <Zap size={18} color={canStart ? '#0B0B0F' : colors.textSoft} fill={canStart ? '#0B0B0F' : 'none'} />
-                    <ThemedText style={[styles.startText, { color: canStart ? '#0B0B0F' : colors.textSoft }]} numberOfLines={1}>
+                    <Zap size={18} color={canStart ? '#FFFFFF' : colors.textSoft} fill={canStart ? '#FFFFFF' : 'none'} />
+                    <ThemedText style={[styles.startText, { color: canStart ? '#FFFFFF' : colors.textSoft }]} numberOfLines={1}>
                         {canStart ? `Start · ${activeConn?.type} ${activeConn?.power} kW` : activeConn && !activeFree ? 'Connector busy' : 'Pick a connector'}
                     </ThemedText>
                 </Pressable>
@@ -586,17 +587,17 @@ const styles = StyleSheet.create({
     facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
     fact: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center' },
     factText: { fontSize: 13, fontWeight: '700' },
-    photo: { marginTop: 14, height: 168, borderRadius: 24, overflow: 'hidden' },
+    photo: { marginTop: 14, height: 168, borderRadius: 16, overflow: 'hidden' },
     dots: { position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', gap: 4 },
     dotPager: { height: 6, borderRadius: 3 },
     sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 18, marginBottom: 8, paddingHorizontal: 4 },
     sectionTitle: { fontSize: 20, fontWeight: '800' },
     sectionCount: { fontSize: 13, fontWeight: '600' },
     filters: { gap: 8, paddingBottom: 10 },
-    filterChip: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center' },
+    filterChip: { height: 34, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center' },
     filterText: { fontSize: 13, fontWeight: '700' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: { width: '31.9%', borderRadius: 20, padding: 12 },
+    chip: { width: '31.9%', borderRadius: 16, padding: 12 },
     chipTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     chipId: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
     chipDot: { width: 8, height: 8, borderRadius: 4 },
@@ -606,14 +607,14 @@ const styles = StyleSheet.create({
     empty: { fontSize: 13, textAlign: 'center', paddingVertical: 14 },
     showAll: { alignItems: 'center', paddingVertical: 12 },
     showAllText: { fontSize: 13, fontWeight: '700' },
-    panel: { borderRadius: 24, padding: 12, marginTop: 12 },
-    here: { borderRadius: 24, padding: 14, marginTop: 4 },
+    panel: { borderRadius: 16, padding: 12, marginTop: 12 },
+    here: { borderRadius: 16, padding: 14, marginTop: 4 },
     hereTitle: { fontSize: 16, fontWeight: '800' },
     hereSub: { fontSize: 12, fontWeight: '500', marginTop: 2 },
     hereRow: { flexDirection: 'row', gap: 8, marginTop: 10, alignItems: 'center' },
-    scanBtn: { height: 48, borderRadius: 16, paddingHorizontal: 16, backgroundColor: '#6DB8F2', flexDirection: 'row', alignItems: 'center', gap: 6 },
-    scanBtnText: { fontSize: 14, fontWeight: '800', color: '#0B0B0F' },
-    numBox: { flex: 1, height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 4 },
+    scanBtn: { height: 48, borderRadius: 16, paddingHorizontal: 16, backgroundColor: '#273A92', flexDirection: 'row', alignItems: 'center', gap: 6 },
+    scanBtnText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+    numBox: { flex: 1, height: 48, borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 4 },
     numInput: { flex: 1, fontSize: 14, fontWeight: '700' },
     goBtn: { height: 40, borderRadius: 16, paddingHorizontal: 16, backgroundColor: '#0B0B0F', justifyContent: 'center' },
     goText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
@@ -622,19 +623,19 @@ const styles = StyleSheet.create({
     groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 6 },
     numTag: { height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#F5C14D', justifyContent: 'center' },
     numTagText: { fontSize: 14, fontWeight: '800', color: '#0B0B0F' },
-    trackBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, minWidth: 84, paddingHorizontal: 14, borderRadius: 17 },
+    trackBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, minWidth: 84, paddingHorizontal: 14, borderRadius: 16 },
     trackText: { fontSize: 13, lineHeight: 17, fontWeight: '800' },
     groupMeta: { fontSize: 12, fontWeight: '600' },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     bestPill: { height: 16, paddingHorizontal: 7, borderRadius: 8, backgroundColor: '#F5C14D', alignItems: 'center', justifyContent: 'center' },
     bestText: { fontSize: 9, lineHeight: 11, fontWeight: '800', color: '#0B0B0F', textAlign: 'center', includeFontPadding: false },
     basis: { fontSize: 12, fontWeight: '500', lineHeight: 17 },
-    settingsBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44, borderRadius: 14, paddingHorizontal: 14, marginTop: 4, marginBottom: 4 },
+    settingsBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44, borderRadius: 16, paddingHorizontal: 14, marginTop: 4, marginBottom: 4 },
     settingsBtnText: { fontSize: 14, fontWeight: '700', flex: 1 },
-    settings: { borderRadius: 18, padding: 12, marginTop: 6, marginBottom: 4 },
+    settings: { borderRadius: 16, padding: 12, marginTop: 6, marginBottom: 4 },
     settingsTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
     chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-    setChip: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center' },
+    setChip: { height: 34, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center' },
     setChipText: { fontSize: 13, fontWeight: '700' },
     valueRow: { flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: 16, paddingHorizontal: 14, marginTop: 10 },
     valueInput: { flex: 1, fontSize: 18, fontWeight: '700' },
@@ -655,7 +656,7 @@ const styles = StyleSheet.create({
     statusText: { fontSize: 13, fontWeight: '700' },
     setLabel: { fontSize: 13, fontWeight: '600', marginTop: 10, paddingHorizontal: 4 },
     targets: { flexDirection: 'row', gap: 8, marginTop: 8 },
-    target: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+    target: { flex: 1, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     targetText: { fontSize: 14, fontWeight: '700' },
     note: { fontSize: 12, fontWeight: '500', marginTop: 8, paddingHorizontal: 4 },
     estRow: { flexDirection: 'row', marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },

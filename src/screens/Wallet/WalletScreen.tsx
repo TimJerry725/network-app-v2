@@ -158,8 +158,8 @@ export default function WalletScreen() {
                     </View>
                 ) : (
                     <>
-                        <Panel tone="highlight" onPress={() => setAdding(true)} accessibilityLabel="Wallet balance. Tap to add money" style={{ marginTop: 16, backgroundColor: '#EE6C58', borderColor: '#EE6C58' }}>
-                            <ThemedText style={styles.passLabel}>Iris Wallet</ThemedText>
+                        <Panel tone="highlight" onPress={() => setAdding(true)} accessibilityLabel="Wallet balance. Tap to add money" style={{ marginTop: 16, backgroundColor: '#273A92', borderColor: '#273A92' }}>
+                            <ThemedText style={styles.passLabel}>Hydra Wallet</ThemedText>
                             <ThemedText style={styles.passSmall}>{hold > 0 ? 'Spendable now' : 'Balance'}</ThemedText>
                             <ThemedText style={styles.passBalance}>{formatRupees(hold > 0 ? spendable : user.walletBalance, 2)}</ThemedText>
                             {hold > 0 ? (
@@ -188,7 +188,7 @@ export default function WalletScreen() {
                         const c = row.s;
                         return (
                             <View key={row.id} style={[styles.txn, { borderTopColor: colors.border }]}>
-                                <View style={[styles.txnIcon, { backgroundColor: 'rgba(0,122,255,0.12)' }]}>
+                                <View style={[styles.txnIcon, { backgroundColor: colors.primarySoft }]}>
                                     <ArrowUpRight size={16} color={colors.text} />
                                 </View>
                                 <View style={{ flex: 1 }}>
@@ -275,18 +275,18 @@ const styles = StyleSheet.create({
     passStatLabel: { fontFamily: FONT_FAMILIES.medium, fontSize: 11, color: 'rgba(255,255,255,0.8)', marginTop: 2.0 },
     passStatDivider: { width: 1, backgroundColor: 'rgba(255,255,255,0.3)' },
 
-    card: { borderRadius: 24, borderWidth: 0, padding: 16 },
+    card: { borderRadius: 16, borderWidth: 0, padding: 16 },
     amountRow: { flexDirection: 'row', alignItems: 'center' },
     rupee: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, marginRight: 4 },
     amountInput: { flex: 1, fontFamily: FONT_FAMILIES.extraBold, fontSize: 42, letterSpacing: -1.2, paddingVertical: 4 },
     presetRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-    preset: { flex: 1, height: 40, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    preset: { flex: 1, height: 40, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     presetText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
     methodRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
     method: {
         flex: 1,
         height: 44,
-        borderRadius: 14,
+        borderRadius: 16,
         borderWidth: 1.5,
         flexDirection: 'row',
         gap: 8,
@@ -304,13 +304,13 @@ const styles = StyleSheet.create({
     stepLine: { width: 2, flex: 1, marginVertical: 2.0 },
     stepLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14, paddingTop: 1.0 },
 
-    voltsCard: { marginTop: 16, borderRadius: 22, borderWidth: 0, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    voltsCard: { marginTop: 16, borderRadius: 16, borderWidth: 0, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
     voltsTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, color: '#FFFFFF' },
     voltsSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, color: '#FFFFFF', opacity: 0.75, marginTop: 2.0 },
-    voltsBtn: { backgroundColor: '#007AFF', borderRadius: 14, paddingHorizontal: 16, height: 42, justifyContent: 'center' },
+    voltsBtn: { backgroundColor: '#273A92', borderRadius: 16, paddingHorizontal: 16, height: 42, justifyContent: 'center' },
     voltsBtnText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 13, color: '#FFFFFF' },
 
-    list: { borderRadius: 24, borderWidth: 0, overflow: 'hidden' },
+    list: { borderRadius: 16, borderWidth: 0, overflow: 'hidden' },
     txn: {
         flexDirection: 'row',
         alignItems: 'flex-start',
