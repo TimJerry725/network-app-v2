@@ -224,10 +224,32 @@ export default function AddVehicleScreen({ navigation }: any) {
     const scrollRef = useRef<any>(null);
     const formCardY = useRef(0);
     const rangeCardY = useRef(0);
+    const rangeFocus = useRef(new Animated.Value(0)).current;
+    const rangeFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (rangeFocusTimer.current) clearTimeout(rangeFocusTimer.current);
+        };
+    }, []);
 
     const scrollToRange = () => {
         tap();
+        setOpenMenu(null);
         scrollRef.current?.scrollTo({ y: Math.max(0, rangeCardY.current - 90), animated: !reduceMotion });
+        if (rangeFocusTimer.current) clearTimeout(rangeFocusTimer.current);
+        if (reduceMotion) {
+            rangeFocus.setValue(1);
+            rangeFocusTimer.current = setTimeout(() => rangeFocus.setValue(0), 1200);
+            return;
+        }
+        rangeFocus.stopAnimation();
+        rangeFocus.setValue(0);
+        Animated.sequence([
+            Animated.timing(rangeFocus, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+            Animated.delay(450),
+            Animated.timing(rangeFocus, { toValue: 0, duration: 850, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+        ]).start();
     };
 
     useEffect(() => {
@@ -492,75 +514,91 @@ export default function AddVehicleScreen({ navigation }: any) {
                 </Glass>
             </View>
 
-            {/* Glass Range */}
-            <View
-                onLayout={(e) => {
-                    rangeCardY.current = e.nativeEvent.layout.y;
-                }}
-            >
-                <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>ESTIMATED RANGE</ThemedText>
-                <Glass radius={22} style={styles.rangeCard}>
-                    <View style={styles.rangeHead}>
-                        <ThemedText style={[styles.rangeBig, { color: colors.text }]}>{range} km</ThemedText>
-                        <View style={styles.stepperRow}>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Decrease range by 10 km"
-                                onPress={() => {
-                                    tap();
-                                    setRange((r) => Math.max(100, r - 10));
-                                }}
-                                style={[
-                                    styles.stepBtn,
-                                    { backgroundColor: wellMutedBg, borderColor: wellBorder, borderWidth: 1.5 },
-                                ]}
-                            >
-                                <Minus size={16} color={colors.text} strokeWidth={2.5} />
-                            </Pressable>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Increase range by 10 km"
-                                onPress={() => {
-                                    tap();
-                                    setRange((r) => Math.min(700, r + 10));
-                                }}
-                                style={[styles.stepBtn, { backgroundColor: isDark ? '#334BC4' : '#273A92' }]}
-                            >
-                                <Plus size={16} color="#FFFFFF" strokeWidth={2.5} />
-                            </Pressable>
-                        </View>
+            {/* Glass Range (shown only once make & model are selected) */}
+            {make && model ? (
+                <View
+                    onLayout={(e) => {
+                        rangeCardY.current = e.nativeEvent.layout.y;
+                    }}
+                >
+                    <ThemedText style={[styles.sectionHeader, { color: colors.textMuted }]}>ESTIMATED RANGE</ThemedText>
+                    <View style={styles.rangeCardWrap}>
+                        <Glass radius={22} style={styles.rangeCard}>
+                            <View style={styles.rangeHead}>
+                                <ThemedText style={[styles.rangeBig, { color: colors.text }]}>{range} km</ThemedText>
+                                <View style={styles.stepperRow}>
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Decrease range by 10 km"
+                                        onPress={() => {
+                                            tap();
+                                            setRange((r) => Math.max(100, r - 10));
+                                        }}
+                                        style={[
+                                            styles.stepBtn,
+                                            { backgroundColor: wellMutedBg, borderColor: wellBorder, borderWidth: 1.5 },
+                                        ]}
+                                    >
+                                        <Minus size={16} color={colors.text} strokeWidth={2.5} />
+                                    </Pressable>
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Increase range by 10 km"
+                                        onPress={() => {
+                                            tap();
+                                            setRange((r) => Math.min(700, r + 10));
+                                        }}
+                                        style={[styles.stepBtn, { backgroundColor: isDark ? '#334BC4' : '#273A92' }]}
+                                    >
+                                        <Plus size={16} color="#FFFFFF" strokeWidth={2.5} />
+                                    </Pressable>
+                                </View>
+                            </View>
+                            <View style={styles.presetRow}>
+                                {RANGE_PRESETS.map((p) => {
+                                    const active = range === p;
+                                    return (
+                                        <Pressable
+                                            key={p}
+                                            accessibilityRole="button"
+                                            accessibilityState={{ selected: active }}
+                                            hitSlop={{ top: 6, bottom: 6 }}
+                                            onPress={() => {
+                                                tap();
+                                                setRange(p);
+                                            }}
+                                            style={[
+                                                styles.presetChip,
+                                                {
+                                                    backgroundColor: active ? (isDark ? '#334BC4' : '#273A92') : wellMutedBg,
+                                                    borderColor: active ? (isDark ? '#334BC4' : '#273A92') : wellBorder,
+                                                    borderWidth: 1.5,
+                                                },
+                                            ]}
+                                        >
+                                            <ThemedText style={[styles.presetText, { color: active ? '#FFFFFF' : colors.text }]}>
+                                                {p}
+                                            </ThemedText>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+                        </Glass>
+                        <Animated.View
+                            pointerEvents="none"
+                            style={[
+                                StyleSheet.absoluteFill,
+                                styles.rangeHighlight,
+                                {
+                                    opacity: rangeFocus,
+                                    borderColor: colors.primary,
+                                    backgroundColor: isDark ? 'rgba(130, 152, 255, 0.16)' : 'rgba(39, 58, 146, 0.08)',
+                                },
+                            ]}
+                        />
                     </View>
-                    <View style={styles.presetRow}>
-                        {RANGE_PRESETS.map((p) => {
-                            const active = range === p;
-                            return (
-                                <Pressable
-                                    key={p}
-                                    accessibilityRole="button"
-                                    accessibilityState={{ selected: active }}
-                                    hitSlop={{ top: 6, bottom: 6 }}
-                                    onPress={() => {
-                                        tap();
-                                        setRange(p);
-                                    }}
-                                    style={[
-                                        styles.presetChip,
-                                        {
-                                            backgroundColor: active ? (isDark ? '#334BC4' : '#273A92') : wellMutedBg,
-                                            borderColor: active ? (isDark ? '#334BC4' : '#273A92') : wellBorder,
-                                            borderWidth: 1.5,
-                                        },
-                                    ]}
-                                >
-                                    <ThemedText style={[styles.presetText, { color: active ? '#FFFFFF' : colors.text }]}>
-                                        {p}
-                                    </ThemedText>
-                                </Pressable>
-                            );
-                        })}
-                    </View>
-                </Glass>
-            </View>
+                </View>
+            ) : null}
 
             {/* Glass Registration & Default */}
             <View>
@@ -785,6 +823,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
     },
     optionText: { fontSize: 15, fontWeight: '500' },
+    rangeCardWrap: { borderRadius: 22 },
+    rangeHighlight: { borderRadius: 22, borderWidth: 2 },
     rangeCard: { padding: 14 },
     rangeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     rangeBig: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
