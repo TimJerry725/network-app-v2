@@ -182,11 +182,32 @@ export default function AddVehicleScreen({ navigation }: any) {
     const scrollRef = useRef<any>(null);
     const formCardY = useRef(0);
     const rangeCardY = useRef(0);
+    const rangeFocus = useRef(new Animated.Value(0)).current;
+    const rangeFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (rangeFocusTimer.current) clearTimeout(rangeFocusTimer.current);
+        };
+    }, []);
 
     const scrollToRange = () => {
         tap();
         setOpenMenu(null);
         scrollRef.current?.scrollTo({ y: Math.max(0, rangeCardY.current - 90), animated: !reduceMotion });
+        if (rangeFocusTimer.current) clearTimeout(rangeFocusTimer.current);
+        if (reduceMotion) {
+            rangeFocus.setValue(1);
+            rangeFocusTimer.current = setTimeout(() => rangeFocus.setValue(0), 1200);
+            return;
+        }
+        rangeFocus.stopAnimation();
+        rangeFocus.setValue(0);
+        Animated.sequence([
+            Animated.timing(rangeFocus, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+            Animated.delay(450),
+            Animated.timing(rangeFocus, { toValue: 0, duration: 850, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+        ]).start();
     };
 
     useEffect(() => {
@@ -411,75 +432,94 @@ export default function AddVehicleScreen({ navigation }: any) {
                 </Tile>
             </View>
 
-            {/* Range & Registration Bento tile */}
-            <View onLayout={(e) => { rangeCardY.current = e.nativeEvent.layout.y; }}>
-                <Tile tone="white" style={[styles.formTile, styles.cardFrame, { borderColor: colors.border }]}>
-                    <View style={styles.rangeHead}>
-                        <View>
-                            <Eyebrow tone="white">ESTIMATED RANGE</Eyebrow>
-                            <ThemedText style={[styles.rangeBig, { color: colors.text }]}>{range} km</ThemedText>
-                        </View>
-                        <View style={styles.stepperRow}>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Decrease range by 10 km"
-                                onPress={() => {
-                                    tap();
-                                    setOpenMenu(null);
-                                    setRange((r) => Math.max(100, r - 10));
-                                }}
-                                style={({ pressed }) => [styles.stepBtn, { backgroundColor: colors.background, opacity: pressed ? 0.7 : 1 }]}
-                            >
-                                <Minus size={16} color={colors.text} strokeWidth={2.5} />
-                            </Pressable>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Increase range by 10 km"
-                                onPress={() => {
-                                    tap();
-                                    setOpenMenu(null);
-                                    setRange((r) => Math.min(700, r + 10));
-                                }}
-                                style={({ pressed }) => [styles.stepBtn, { backgroundColor: blue.bg, opacity: pressed ? 0.75 : 1 }]}
-                            >
-                                <Plus size={16} color={blue.fg} strokeWidth={2.5} />
-                            </Pressable>
-                        </View>
-                    </View>
-
-                    <View style={[styles.rangeTrack, { backgroundColor: colors.background }]}>
-                        <View style={[styles.rangeFill, { backgroundColor: blue.bg, width: `${Math.max(4, Math.min(100, ((range - 100) / 600) * 100))}%` }]} />
-                    </View>
-
-                    <View style={styles.presetRow}>
-                        {RANGE_PRESETS.map((p) => {
-                            const active = range === p;
-                            return (
+            {/* Estimated Range Bento tile (shown only once make & model are chosen) */}
+            {make && model ? (
+                <View onLayout={(e) => { rangeCardY.current = e.nativeEvent.layout.y; }} style={styles.rangeWrap}>
+                    <Tile tone="white" style={[styles.formTile, styles.cardFrame, { borderColor: colors.border }]}>
+                        <View style={styles.rangeHead}>
+                            <View>
+                                <Eyebrow tone="white">ESTIMATED RANGE</Eyebrow>
+                                <ThemedText style={[styles.rangeBig, { color: colors.text }]}>{range} km</ThemedText>
+                            </View>
+                            <View style={styles.stepperRow}>
                                 <Pressable
-                                    key={p}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`${p} km`}
-                                    accessibilityState={{ selected: active }}
-                                    hitSlop={{ top: 4, bottom: 4 }}
+                                    accessibilityLabel="Decrease range by 10 km"
                                     onPress={() => {
                                         tap();
                                         setOpenMenu(null);
-                                        setRange(p);
+                                        setRange((r) => Math.max(100, r - 10));
                                     }}
-                                    style={({ pressed }) => [
-                                        styles.presetChip,
-                                        { backgroundColor: active ? blue.bg : colors.background, opacity: pressed ? 0.75 : 1 },
-                                    ]}
+                                    style={({ pressed }) => [styles.stepBtn, { backgroundColor: colors.background, opacity: pressed ? 0.7 : 1 }]}
                                 >
-                                    <ThemedText style={[styles.presetText, { color: active ? blue.fg : colors.textMuted }]}>
-                                        {p}
-                                    </ThemedText>
+                                    <Minus size={16} color={colors.text} strokeWidth={2.5} />
                                 </Pressable>
-                            );
-                        })}
-                    </View>
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Increase range by 10 km"
+                                    onPress={() => {
+                                        tap();
+                                        setOpenMenu(null);
+                                        setRange((r) => Math.min(700, r + 10));
+                                    }}
+                                    style={({ pressed }) => [styles.stepBtn, { backgroundColor: blue.bg, opacity: pressed ? 0.75 : 1 }]}
+                                >
+                                    <Plus size={16} color={blue.fg} strokeWidth={2.5} />
+                                </Pressable>
+                            </View>
+                        </View>
 
-                    <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>Registration number *</ThemedText>
+                        <View style={[styles.rangeTrack, { backgroundColor: colors.background }]}>
+                            <View style={[styles.rangeFill, { backgroundColor: blue.bg, width: `${Math.max(4, Math.min(100, ((range - 100) / 600) * 100))}%` }]} />
+                        </View>
+
+                        <View style={styles.presetRow}>
+                            {RANGE_PRESETS.map((p) => {
+                                const active = range === p;
+                                return (
+                                    <Pressable
+                                        key={p}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`${p} km`}
+                                        accessibilityState={{ selected: active }}
+                                        hitSlop={{ top: 4, bottom: 4 }}
+                                        onPress={() => {
+                                            tap();
+                                            setOpenMenu(null);
+                                            setRange(p);
+                                        }}
+                                        style={({ pressed }) => [
+                                            styles.presetChip,
+                                            { backgroundColor: active ? blue.bg : colors.background, opacity: pressed ? 0.75 : 1 },
+                                        ]}
+                                    >
+                                        <ThemedText style={[styles.presetText, { color: active ? blue.fg : colors.textMuted }]}>
+                                            {p}
+                                        </ThemedText>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+                    </Tile>
+                    <Animated.View
+                        pointerEvents="none"
+                        style={[
+                            StyleSheet.absoluteFill,
+                            styles.rangeHighlight,
+                            {
+                                opacity: rangeFocus,
+                                borderColor: colors.primary,
+                                backgroundColor: isDark ? 'rgba(107, 132, 255, 0.16)' : 'rgba(39, 58, 146, 0.08)',
+                            },
+                        ]}
+                    />
+                </View>
+            ) : null}
+
+            {/* Registration Bento tile */}
+            <View>
+                <Tile tone="white" style={[styles.formTile, styles.cardFrame, { borderColor: colors.border }]}>
+                    <ThemedText style={[styles.fieldLabel, { color: colors.textMuted, marginTop: 0 }]}>Registration number *</ThemedText>
                     {temp ? (
                         <View
                             style={[
@@ -638,6 +678,8 @@ const styles = StyleSheet.create({
     noMatch: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5, textAlign: 'center', paddingVertical: 16 },
     option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46, paddingHorizontal: 14 },
     optionText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
+    rangeWrap: { borderRadius: 16 },
+    rangeHighlight: { borderRadius: 16, borderWidth: 2 },
     rangeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     rangeBig: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 26, letterSpacing: -0.6, marginTop: 2 },
     stepperRow: { flexDirection: 'row', gap: 8 },
