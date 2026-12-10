@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { MapPin, Plug, Search, X } from './sf/icons';
+import { LocateFixed, MapPin, Plug, Search, X } from './sf/icons';
 import { ThemedText } from './ThemedText';
 import { TextInput } from './ThemedTextInput';
 import { Glass, GlassButton } from './glass/Glass';
@@ -35,6 +35,8 @@ export type PlaceSearchModalProps = {
     variant?: 'glass' | 'bento';
     stations?: Station[];
     localLocations?: TripLocation[];
+    showCurrentLocation?: boolean;
+    onSelectCurrentLocation?: () => void;
     onSelectPlace: (place: {
         placeId: string;
         title: string;
@@ -60,6 +62,8 @@ export function PlaceSearchModal({
     variant = 'glass',
     stations,
     localLocations,
+    showCurrentLocation = false,
+    onSelectCurrentLocation,
     onSelectPlace,
     onSelectStation,
     onSelectLocation,
@@ -253,6 +257,44 @@ export function PlaceSearchModal({
                     keyboardShouldPersistTaps="handled"
                     contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}
                 >
+                    {showCurrentLocation && onSelectCurrentLocation ? (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Your current location"
+                            onPress={() => {
+                                tap();
+                                onSelectCurrentLocation();
+                                close();
+                            }}
+                            style={({ pressed }) => [
+                                styles.row,
+                                { borderBottomColor: colors.border, opacity: pressed ? 0.72 : 1 },
+                            ]}
+                        >
+                            <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
+                                <LocateFixed size={18} color={colors.primary} />
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                                <ThemedText
+                                    style={[styles.title, { color: colors.primary }]}
+                                    numberOfLines={1}
+                                    ellipsizeMode="tail"
+                                    adjustsFontSizeToFit={false}
+                                >
+                                    Your current location
+                                </ThemedText>
+                                <ThemedText
+                                    style={[styles.sub, { color: colors.textMuted }]}
+                                    numberOfLines={1}
+                                    ellipsizeMode="tail"
+                                    adjustsFontSizeToFit={false}
+                                >
+                                    Use GPS location
+                                </ThemedText>
+                            </View>
+                        </Pressable>
+                    ) : null}
+
                     {loading && !hasResults ? (
                         <View style={styles.centerState}>
                             <ActivityIndicator color={colors.primary} />

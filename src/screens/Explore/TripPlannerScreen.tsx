@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { ArrowLeftRight, Bookmark, Clock3, MapPin, Navigation, Plus, Minus, Route as RouteIcon, Trash2, X } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
@@ -9,6 +10,7 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { useSavedTrips, SavedTrip } from '../../context/SavedTripsContext';
 import { POPULAR_ROUTES, TRIP_LOCATIONS, findTripLocationById, registerTripLocation } from '../../constants/TripPlanner';
+import { DEFAULT_REGION } from '../../utils/geo';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { Chip, IconBtn, StackHeader } from '../../components/stack/StackKit';
 import { Glass, GlassButton } from '../../components/glass/Glass';
@@ -71,6 +73,26 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
     const [leaveSoc, setLeaveSoc] = useState(fallback.currentBattery || 65);
     const [arriveSoc, setArriveSoc] = useState(20);
     const [showSaved, setShowSaved] = useState(false);
+    const [userLoc, setUserLoc] = useState<{ latitude: number; longitude: number } | null>(null);
+
+    useEffect(() => {
+        let mounted = true;
+        (async () => {
+            try {
+                const { status } = await Location.requestForegroundPermissionsAsync();
+                if (status !== 'granted') return;
+                const last = await Location.getLastKnownPositionAsync({});
+                if (last && mounted) setUserLoc({ latitude: last.coords.latitude, longitude: last.coords.longitude });
+                const fix = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+                if (fix && mounted) setUserLoc({ latitude: fix.coords.latitude, longitude: fix.coords.longitude });
+            } catch {
+                // Location is optional
+            }
+        })();
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     const origin = findTripLocationById(originId) ?? TRIP_LOCATIONS[0];
     const destination = findTripLocationById(destinationId) ?? TRIP_LOCATIONS[1];
@@ -265,6 +287,20 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                 bias={picker === 'origin' ? origin : destination}
                 variant="glass"
                 localLocations={TRIP_LOCATIONS}
+                showCurrentLocation={picker === 'origin'}
+                onSelectCurrentLocation={() => {
+                    const coords = userLoc ?? DEFAULT_REGION;
+                    registerTripLocation({
+                        id: 'current-location',
+                        label: 'Your current location',
+                        subtitle: 'GPS location',
+                        latitude: coords.latitude,
+                        longitude: coords.longitude,
+                        altitudeM: 120,
+                        hint: 'Current GPS location',
+                    });
+                    setOriginId('current-location');
+                }}
                 onSelectPlace={(p) => {
                     const customId = `place:${p.placeId}`;
                     registerTripLocation({

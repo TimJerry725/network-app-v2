@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import MapView, { Marker, Polyline, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import {
     ArrowLeftRight,
@@ -47,6 +48,7 @@ import { PulseButton } from '../../components/pulse/PulseKit';
 import { CardField, SkinCard, SKINS, CardSkin } from '../../components/stack/StackKit';
 import { Glass, GlassButton } from '../../components/glass/Glass';
 import { PlaceSearchModal } from '../../components/PlaceSearchModal';
+import { DEFAULT_REGION } from '../../utils/geo';
 import { formatRupees } from '../../utils/pulse';
 
 type RouteOption = {
@@ -746,6 +748,35 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                 bias={placeSearchField === 'origin' ? origin : destination}
                 variant="glass"
                 localLocations={TRIP_LOCATIONS}
+                showCurrentLocation={placeSearchField === 'origin'}
+                onSelectCurrentLocation={() => {
+                    registerTripLocation({
+                        id: 'current-location',
+                        label: 'Your current location',
+                        subtitle: 'GPS location',
+                        latitude: DEFAULT_REGION.latitude,
+                        longitude: DEFAULT_REGION.longitude,
+                        altitudeM: 120,
+                        hint: 'Current GPS location',
+                    });
+                    setOriginId('current-location');
+                    Location.requestForegroundPermissionsAsync()
+                        .then(({ status }) => (status === 'granted' ? Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }) : null))
+                        .then((fix) => {
+                            if (!fix) return;
+                            registerTripLocation({
+                                id: 'current-location',
+                                label: 'Your current location',
+                                subtitle: 'GPS location',
+                                latitude: fix.coords.latitude,
+                                longitude: fix.coords.longitude,
+                                altitudeM: 120,
+                                hint: 'Current GPS location',
+                            });
+                            setOriginId('current-location');
+                        })
+                        .catch(() => {});
+                }}
                 onSelectPlace={(p) => {
                     const customId = `place:${p.placeId}`;
                     registerTripLocation({
