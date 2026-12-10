@@ -4,7 +4,7 @@ import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 'react-native
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
-import { Sparkles, Mic, Zap, ArrowUpRight, Plus, Route, Heart, History, ChevronDown, ChevronUp, ScanLine } from '../../components/sf/icons';
+import { Search, Zap, ArrowUpRight, Plus, Route, Heart, History, ChevronDown, ChevronUp, ScanLine } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { Tile, Eyebrow, IconDot, Pill, useBento } from '../../components/bento/Bento';
 import { useAppTheme } from '../../hooks/useAppTheme';
@@ -112,14 +112,11 @@ export default function HomeScreen({ navigation }: any) {
                 </View>
 
                 {/* Search */}
-                <Pressable accessibilityRole="search" accessibilityLabel="Ask Iris or search stations" onPress={openMap} style={[styles.search, { backgroundColor: colors.surface }]}>
-                    <Sparkles size={18} color={colors.primary} />
+                <Pressable accessibilityRole="search" accessibilityLabel="Search stations" onPress={openMap} style={[styles.search, { backgroundColor: colors.surface }]}>
+                    <Search size={18} color={colors.textMuted} />
                     <ThemedText style={[styles.searchText, { color: colors.textMuted }]} numberOfLines={1}>
-                        Ask Iris or search stations…
+                        Search stations…
                     </ThemedText>
-                    <View style={[styles.mic, { backgroundColor: colors.background }]}>
-                        <Mic size={16} color={colors.text} />
-                    </View>
                 </Pressable>
 
                 {/* Nearest chargers: collapsed = closest station beside wallet/trips; expanded = full-width list of five */}

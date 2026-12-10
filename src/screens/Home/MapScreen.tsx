@@ -6,8 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import {
-    Sparkles,
-    Mic,
+    Search,
     X,
     Tag,
     CircleCheck,
@@ -200,30 +199,31 @@ export default function MapScreen({ navigation }: any) {
                             <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                         </Glass>
                     </Pressable>
-                    <Glass radius={28} style={[styles.search, { flex: 1, backgroundColor: panelBg }]}>
-                        <Sparkles size={20} color={colors.primary} strokeWidth={2} />
+                    <Glass radius={28} style={[styles.search, { flex: 1, backgroundColor: panelBg, paddingRight: search ? 8 : 16 }]}>
+                        <Search size={19} color={colors.textMuted} strokeWidth={2} />
                         <TextInput
                             ref={searchRef}
                             value={search}
                             onChangeText={setSearch}
-                            placeholder="Ask Iris or search stations…"
+                            placeholder="Search stations…"
                             placeholderTextColor={colors.textMuted}
                             returnKeyType="search"
                             style={[styles.searchInput, { color: colors.text }]}
-                            accessibilityLabel="Search stations or ask Iris"
+                            accessibilityLabel="Search stations"
                         />
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={search ? 'Clear search' : 'Voice search'}
-                            onPress={() => {
-                                tap();
-                                if (search) setSearch('');
-                                else searchRef.current?.focus();
-                            }}
-                            style={[styles.mic, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(120,120,128,0.14)' }]}
-                        >
-                            {search ? <X size={18} color={colors.text} /> : <Mic size={20} color={colors.text} />}
-                        </Pressable>
+                        {search ? (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Clear search"
+                                onPress={() => {
+                                    tap();
+                                    setSearch('');
+                                }}
+                                style={[styles.mic, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(120,120,128,0.14)' }]}
+                            >
+                                <X size={18} color={colors.text} />
+                            </Pressable>
+                        ) : null}
                     </Glass>
                 </View>
 
