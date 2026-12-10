@@ -66,6 +66,7 @@ export type CompletedSessionReceipt = {
     vehicleModel: string;
     startTime: string;
     endTime: string;
+    timestampMs?: number;
     durationFormatted: string;
     startSoc: number;
     endSoc: number;
@@ -125,6 +126,34 @@ type ChargingContextType = {
     stopTrackingCharger: (stationId: string, chargerId: string) => void;
 };
 
+function makeSeedTimes(daysAgo: number, startHour: number, startMinute: number, durationMinutes: number) {
+    const start = new Date();
+    start.setDate(start.getDate() - daysAgo);
+    start.setHours(startHour, startMinute, 0, 0);
+    const end = new Date(start.getTime() + durationMinutes * 60_000);
+    const fmtClock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const prefix =
+        daysAgo === 0
+            ? 'Today'
+            : daysAgo === 1
+              ? 'Yesterday'
+              : start.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+    return {
+        timestampMs: start.getTime(),
+        startTime: `${prefix}, ${fmtClock(start)}`,
+        endTime: `${prefix}, ${fmtClock(end)}`,
+    };
+}
+
+const T0 = makeSeedTimes(0, 9, 45, 42);
+const T1 = makeSeedTimes(1, 18, 30, 35);
+const T2 = makeSeedTimes(3, 9, 40, 38);
+const T3 = makeSeedTimes(6, 14, 10, 38);
+const T4 = makeSeedTimes(12, 16, 25, 37);
+const T5 = makeSeedTimes(19, 20, 10, 35);
+const T6 = makeSeedTimes(26, 12, 30, 38);
+const T7 = makeSeedTimes(38, 15, 0, 36);
+
 const INITIAL_HISTORY: CompletedSessionReceipt[] = [
     {
         transactionId: 'TRX-783921',
@@ -133,8 +162,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         chargerId: 'SP-01',
         connectorType: 'CCS2',
         vehicleModel: 'Hyundai IONIQ 5',
-        startTime: 'Yesterday, 18:30',
-        endTime: 'Yesterday, 19:12',
+        ...T0,
         durationFormatted: '42m 15s',
         startSoc: 24,
         endSoc: 85,
@@ -155,8 +183,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         chargerId: 'TP-04',
         connectorType: 'CCS2',
         vehicleModel: 'Hyundai IONIQ 5',
-        startTime: 'Oct 09, 11:15',
-        endTime: 'Oct 09, 11:50',
+        ...T1,
         durationFormatted: '35m 20s',
         startSoc: 28,
         endSoc: 80,
@@ -177,8 +204,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         chargerId: 'ZN-02',
         connectorType: 'CCS2',
         vehicleModel: 'Hyundai IONIQ 5',
-        startTime: 'Oct 06, 09:40',
-        endTime: 'Oct 06, 10:18',
+        ...T2,
         durationFormatted: '38m 10s',
         startSoc: 18,
         endSoc: 75,
@@ -199,8 +225,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         chargerId: 'IM-01',
         connectorType: 'CCS2',
         vehicleModel: 'Hyundai IONIQ 5',
-        startTime: 'Oct 04, 14:10',
-        endTime: 'Oct 04, 14:48',
+        ...T3,
         durationFormatted: '38m 00s',
         startSoc: 30,
         endSoc: 80,
@@ -221,8 +246,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         chargerId: 'SQ-03',
         connectorType: 'CCS2',
         vehicleModel: 'Hyundai IONIQ 5',
-        startTime: 'Oct 01, 16:25',
-        endTime: 'Oct 01, 17:02',
+        ...T4,
         durationFormatted: '37m 15s',
         startSoc: 22,
         endSoc: 78,
@@ -243,8 +267,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         chargerId: 'JB-01',
         connectorType: 'CCS2',
         vehicleModel: 'Hyundai IONIQ 5',
-        startTime: 'Sep 27, 20:10',
-        endTime: 'Sep 27, 20:45',
+        ...T5,
         durationFormatted: '35m 00s',
         startSoc: 35,
         endSoc: 85,
@@ -265,8 +288,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         chargerId: 'CZ-05',
         connectorType: 'CCS2',
         vehicleModel: 'Hyundai IONIQ 5',
-        startTime: 'Sep 23, 12:30',
-        endTime: 'Sep 23, 13:08',
+        ...T6,
         durationFormatted: '38m 20s',
         startSoc: 15,
         endSoc: 75,
@@ -287,8 +309,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         chargerId: 'GL-02',
         connectorType: 'CCS2',
         vehicleModel: 'Hyundai IONIQ 5',
-        startTime: 'Sep 19, 15:00',
-        endTime: 'Sep 19, 15:36',
+        ...T7,
         durationFormatted: '36m 10s',
         startSoc: 25,
         endSoc: 80,
@@ -496,8 +517,9 @@ export function ChargingProvider({ children }: { children: React.ReactNode }) {
             chargerId: activeSession.chargerId,
             connectorType: activeSession.connectorType,
             vehicleModel: activeSession.vehicleModel,
-            startTime: activeSession.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            endTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            startTime: `Today, ${activeSession.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+            endTime: `Today, ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+            timestampMs: activeSession.startTime.getTime(),
             durationFormatted,
             startSoc: activeSession.startSoc,
             endSoc: Math.round(activeSession.currentSoc),

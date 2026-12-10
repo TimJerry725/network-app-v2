@@ -724,7 +724,7 @@ const styles = StyleSheet.create({
     side: { position: 'absolute', right: 16, gap: 8 },
     strip: { position: 'absolute', left: 0, right: 0 },
     stripHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 8 },
-    sheetTitle: { fontSize: 17, fontWeight: '700', letterSpacing: -0.3 },
+    sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
     live: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 26, paddingHorizontal: 8, borderRadius: 13 },
     liveDot: { width: 6, height: 6, borderRadius: 3 },
     liveText: { fontSize: 12, fontWeight: '700' },

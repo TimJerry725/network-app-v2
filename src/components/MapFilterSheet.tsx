@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Platform, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { BedDouble, Check, ChevronLeft, ChevronRight, Coffee, Plug, ShoppingBag, Sofa, Store, Utensils, Wifi, Bath, Zap } from './sf/icons';
@@ -8,7 +7,7 @@ import { ThemedText } from './ThemedText';
 import { Ccs2Icon } from './Ccs2Icon';
 import { Type2Icon } from './Type2Icon';
 import { ChademoIcon } from './ChademoIcon';
-import { Glass, GlassButton } from './glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from './glass/Glass';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { FONT_FAMILIES, RADIUS } from '../constants/Tokens';
 
@@ -392,32 +391,25 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                         },
                     ]}
                 >
-                    <LinearGradient
-                        colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={StyleSheet.absoluteFill}
-                    />
+                    <GlassBackdrop />
                         {filterSheetView === 'main' && (
                             <>
-                                {/* Page header: close, title, reset */}
+                                {/* Page header: close, title */}
                                 <View style={styles.filterSheetHeader}>
-                                    <View style={styles.sheetHeaderLeft}>
-                                        <GlassButton
-                                            label="Close filters"
-                                            size={42}
-                                            onPress={() => {
-                                                onClose();
-                                                setFilterSheetView('main');
-                                            }}
-                                        >
-                                            <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                                        </GlassButton>
-                                        <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
-                                            Filter
-                                        </ThemedText>
-                                    </View>
+                                    <GlassButton
+                                        label="Close filters"
+                                        size={44}
+                                        onPress={() => {
+                                            onClose();
+                                            setFilterSheetView('main');
+                                        }}
+                                    >
+                                        <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                                    </GlassButton>
                                 </View>
+                                <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
+                                    Filter
+                                </ThemedText>
 
                                 <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                                 {/* Thin divider */}
@@ -447,7 +439,7 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                                         isSelected && [
                                                             styles.segmentOptionSelected,
                                                             {
-                                                                backgroundColor: colors.primaryStrong,
+                                                                backgroundColor: isDark ? colors.primaryStrong : colors.primary,
                                                             },
                                                         ],
                                                     ]}
@@ -728,15 +720,13 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                         {filterSheetView === 'amenities' && (
                             <>
                                 <View style={styles.filterSheetHeader}>
-                                    <View style={styles.sheetHeaderLeft}>
-                                        <GlassButton label="Back to filters" size={42} onPress={() => setFilterSheetView('main')}>
-                                            <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                                        </GlassButton>
-                                        <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
-                                            Select Amenities
-                                        </ThemedText>
-                                    </View>
+                                    <GlassButton label="Back to filters" size={44} onPress={() => setFilterSheetView('main')}>
+                                        <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                                    </GlassButton>
                                 </View>
+                                <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
+                                    Select Amenities
+                                </ThemedText>
 
                                 <View style={[styles.filterSheetDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
 
@@ -839,15 +829,13 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                         {filterSheetView === 'brands' && (
                             <>
                                 <View style={styles.filterSheetHeader}>
-                                    <View style={styles.sheetHeaderLeft}>
-                                        <GlassButton label="Back to filters" size={42} onPress={() => setFilterSheetView('main')}>
-                                            <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                                        </GlassButton>
-                                        <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
-                                            Select Chargers
-                                        </ThemedText>
-                                    </View>
+                                    <GlassButton label="Back to filters" size={44} onPress={() => setFilterSheetView('main')}>
+                                        <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                                    </GlassButton>
                                 </View>
+                                <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
+                                    Select Chargers
+                                </ThemedText>
 
                                 <View style={[styles.filterSheetDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
 
@@ -1095,9 +1083,12 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
     },
     filterSheetTitle: {
-        fontSize: 28,
         fontFamily: FONT_FAMILIES.extraBold,
+        fontSize: 34,
+        lineHeight: 41,
+        fontWeight: '800',
         letterSpacing: -0.6,
+        marginTop: 4,
     },
     navChevronCircle: {
         width: 28,

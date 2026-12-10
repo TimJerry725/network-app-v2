@@ -44,7 +44,7 @@ import { useCharging } from '../../context/ChargingContext';
 import { Connector, MOCK_STATIONS, Station, ensureChargers, getStationById, isConnectorCompatible } from '../../constants/Stations';
 import { stationService } from '../../services/api/stationService';
 import { ConnectorIcon } from '../../components/stack/StationCard';
-import { Glass, GlassButton } from '../../components/glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { allInPrice, formatRupees } from '../../utils/pulse';
 
@@ -298,6 +298,9 @@ export default function StationDetailScreen({ route, navigation }: any) {
             : `${station.openTime} – ${station.closeTime}`;
     const isPrivateAccess = (station.accessType ?? 'Public').toLowerCase() !== 'public';
     const rowTint = isDark ? 'rgba(46,69,176,0.22)' : 'rgba(39,58,146,0.10)';
+    const primaryActive = isDark ? colors.primaryStrong : colors.primary;
+    const glassInner = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(255, 255, 255, 0.58)';
+    const glassInnerBorder = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.85)';
     const settingsSummary = limitNum > 0 ? `${limitMeta.label} ${limitNum}${limitMeta.unit}` : 'Not set';
 
     const heroEnd = Math.max(120, heroH);
@@ -329,12 +332,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-            <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
+            <GlassBackdrop />
 
             {/* Sticky Top Bar: collapses smoothly to Back + Station Name when scrolling */}
             <View style={[styles.stickyTop, { paddingTop: insets.top + 8 }]}>
@@ -764,23 +762,32 @@ export default function StationDetailScreen({ route, navigation }: any) {
             <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)}>
                 <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
                     <Pressable style={StyleSheet.absoluteFill} onPress={() => setSettingsOpen(false)} accessibilityLabel="Close settings" />
-                    <View style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 16 }]}>
+                    <Glass radius={30} style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
                         <View style={[styles.grab, { backgroundColor: colors.border }]} />
                         <View style={styles.sheetHead}>
-                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Smart charging</ThemedText>
-                            <Pressable accessibilityRole="button" onPress={() => setSettingsOpen(false)} hitSlop={10}>
-                                <ThemedText style={[styles.done, { color: colors.primary }]}>Done</ThemedText>
-                            </Pressable>
+                            <View style={styles.sheetTitleWrap}>
+                                <View style={[styles.sheetIconBadge, { backgroundColor: colors.primarySoft }]}>
+                                    <SlidersHorizontal size={17} color={colors.primary} />
+                                </View>
+                                <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Smart charging</ThemedText>
+                            </View>
+                            <GlassButton label="Close" size={36} onPress={() => setSettingsOpen(false)}>
+                                <X size={18} color={colors.text} />
+                            </GlassButton>
                         </View>
+
                         {activeConn ? (
-                            <ThemedText style={[styles.basis, { color: colors.textMuted }]}>
-                                For {vehicleName}
-                                {selectedVehicle ? ` (${selectedVehicle.currentBattery}%, ${selectedVehicle.batteryCapacity} kWh)` : ''} on{' '}
-                                {activeConn.type} {activeConn.power} kW: about {speedFor(activeConn).usable} kW
-                            </ThemedText>
+                            <View style={[styles.basisPill, { backgroundColor: glassInner, borderColor: glassInnerBorder }]}>
+                                <Zap size={14} color={colors.primary} fill={colors.primary} />
+                                <ThemedText style={[styles.basisText, { color: colors.textMuted }]} numberOfLines={2}>
+                                    {vehicleName}
+                                    {selectedVehicle ? ` (${selectedVehicle.currentBattery}%, ${selectedVehicle.batteryCapacity} kWh)` : ''} ·{' '}
+                                    {activeConn.type} {activeConn.power} kW (up to {speedFor(activeConn).usable} kW)
+                                </ThemedText>
+                            </View>
                         ) : null}
 
-                        <View style={[styles.segment, { backgroundColor: isDark ? 'rgba(118,118,128,0.24)' : 'rgba(118,118,128,0.12)' }]}>
+                        <Glass radius={16} style={styles.segment}>
                             {LIMITS.map((l) => {
                                 const on = limitType === l.id;
                                 return (
@@ -793,15 +800,33 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                             setLimitType(l.id);
                                             setLimitValue('');
                                         }}
-                                        style={[styles.segItem, on && { backgroundColor: colors.surface }]}
+                                        style={[
+                                            styles.segItem,
+                                            on && {
+                                                backgroundColor: primaryActive,
+                                                shadowColor: '#131B42',
+                                                shadowOpacity: 0.22,
+                                                shadowRadius: 6,
+                                                shadowOffset: { width: 0, height: 2 },
+                                                elevation: 2,
+                                            },
+                                        ]}
                                     >
-                                        <ThemedText style={[styles.segText, { color: on ? colors.text : colors.textMuted }]}>{l.label}</ThemedText>
+                                        <ThemedText style={[styles.segText, { color: on ? '#FFFFFF' : colors.textMuted }]}>{l.label}</ThemedText>
                                     </Pressable>
                                 );
                             })}
-                        </View>
+                        </Glass>
 
-                        <View style={[styles.valueBox, { backgroundColor: colors.surface }]}>
+                        <View
+                            style={[
+                                styles.valueBox,
+                                {
+                                    backgroundColor: glassInner,
+                                    borderColor: limitNum > 0 ? primaryActive : glassInnerBorder,
+                                },
+                            ]}
+                        >
                             <TextInput
                                 value={limitValue}
                                 onChangeText={(t) => setLimitValue(t.replace(/[^0-9]/g, ''))}
@@ -812,8 +837,13 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                 style={[styles.valueInput, { color: colors.text }]}
                                 accessibilityLabel="Limit value"
                             />
-                            <ThemedText style={[styles.valueUnit, { color: colors.textMuted }]}>{limitMeta.unit}</ThemedText>
+                            <View style={[styles.valueUnitBadge, { backgroundColor: limitNum > 0 ? colors.primarySoft : 'transparent' }]}>
+                                <ThemedText style={[styles.valueUnit, { color: limitNum > 0 ? colors.primary : colors.textMuted }]}>
+                                    {limitMeta.unit}
+                                </ThemedText>
+                            </View>
                         </View>
+
                         {activeConn ? (
                             <View style={styles.quickRow}>
                                 {quickFor(activeConn, limitType).map((q) => {
@@ -822,20 +852,31 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                         <Pressable
                                             key={q}
                                             accessibilityRole="button"
-                                            onPress={() => setLimitValue(String(q))}
-                                            style={[styles.quick, { backgroundColor: on ? colors.primaryStrong : colors.surface }]}
+                                            accessibilityState={{ selected: on }}
+                                            onPress={() => {
+                                                tap();
+                                                setLimitValue(String(q));
+                                            }}
+                                            style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
                                         >
-                                            <ThemedText style={[styles.quickText, { color: on ? '#FFFFFF' : colors.text }]}>
-                                                {q}
-                                                {limitMeta.unit}
-                                            </ThemedText>
+                                            <Glass
+                                                radius={18}
+                                                interactive
+                                                tint={on ? primaryActive : undefined}
+                                                style={styles.quick}
+                                            >
+                                                <ThemedText style={[styles.quickText, { color: on ? '#FFFFFF' : colors.text }]}>
+                                                    {q}
+                                                    {limitMeta.unit}
+                                                </ThemedText>
+                                            </Glass>
                                         </Pressable>
                                     );
                                 })}
                             </View>
                         ) : null}
 
-                        <View style={[styles.table, { backgroundColor: colors.surface }]}>
+                        <Glass radius={20} style={styles.tableGlass}>
                             {[
                                 ['Energy', activeEstimate.kwh > 0 ? `${activeEstimate.kwh.toFixed(1)} kWh` : '—'],
                                 ['Time', activeEstimate.mins > 0 ? fmtMins(activeEstimate.mins) : '—'],
@@ -844,16 +885,50 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             ].map(([k, v], i) => (
                                 <View key={k} style={[styles.tableRow, i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
                                     <ThemedText style={[styles.tableKey, { color: colors.textMuted }]}>{k}</ThemedText>
-                                    <ThemedText style={[styles.tableVal, { color: colors.text }]}>{v}</ThemedText>
+                                    <ThemedText
+                                        style={[
+                                            styles.tableVal,
+                                            { color: i === 3 && activeEstimate.endSoc > 0 ? colors.success : colors.text },
+                                        ]}
+                                    >
+                                        {v}
+                                    </ThemedText>
                                 </View>
                             ))}
-                        </View>
-                        {limitNum > 0 ? (
-                            <Pressable accessibilityRole="button" onPress={() => setLimitValue('')} style={styles.clear}>
-                                <ThemedText style={[styles.clearText, { color: colors.error }]}>Clear limit</ThemedText>
+                        </Glass>
+
+                        <View style={styles.sheetActions}>
+                            {limitNum > 0 ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    onPress={() => {
+                                        tap();
+                                        setLimitValue('');
+                                    }}
+                                    style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
+                                >
+                                    <Glass radius={18} interactive style={styles.sheetClearBtn}>
+                                        <ThemedText style={[styles.sheetClearText, { color: colors.error }]}>Clear</ThemedText>
+                                    </Glass>
+                                </Pressable>
+                            ) : null}
+                            <Pressable
+                                accessibilityRole="button"
+                                onPress={() => {
+                                    tap();
+                                    setSettingsOpen(false);
+                                }}
+                                style={({ pressed }) => [
+                                    styles.sheetApplyBtn,
+                                    { backgroundColor: primaryActive, opacity: pressed ? 0.85 : 1 },
+                                ]}
+                            >
+                                <ThemedText style={styles.sheetApplyText}>
+                                    {limitNum > 0 ? `Apply · ${settingsSummary}` : 'Done'}
+                                </ThemedText>
                             </Pressable>
-                        ) : null}
-                    </View>
+                        </View>
+                    </Glass>
                 </KeyboardAvoidingView>
             </Modal>
 
@@ -861,38 +936,41 @@ export default function StationDetailScreen({ route, navigation }: any) {
             <Modal visible={tariffOpen} transparent animationType="slide" onRequestClose={() => setTariffOpen(false)}>
                 <View style={styles.overlay}>
                     <Pressable style={StyleSheet.absoluteFill} onPress={() => setTariffOpen(false)} />
-                    <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16 }]}>
+                    <Glass radius={30} style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
+                        <View style={[styles.grab, { backgroundColor: colors.border }]} />
                         <View style={styles.sheetHead}>
                             <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Tariff & penalty schedule</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setTariffOpen(false)} hitSlop={10}>
-                                <X size={22} color={colors.text} />
-                            </Pressable>
+                            <GlassButton label="Close" size={36} onPress={() => setTariffOpen(false)}>
+                                <X size={18} color={colors.text} />
+                            </GlassButton>
                         </View>
                         <ThemedText style={[styles.basis, { color: colors.textMuted }]}>{station.name}</ThemedText>
-                        {[
-                            ['Energy', `₹${minPrice.toFixed(2)} / kWh`],
-                            ['GST (CGST 9% + SGST 9%)', '+18%'],
-                            ['You pay', `₹${allInPrice(minPrice).toFixed(2)} / kWh`],
-                            ['Idle fee grace', '15 min free'],
-                            ['Idle fee after that', '₹5 / min'],
-                        ].map(([k, v], i) => (
-                            <View key={k} style={[styles.tableRow, { borderTopColor: colors.border }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth }]}>
-                                <ThemedText
-                                    style={[
-                                        styles.tableKey,
-                                        {
-                                            fontFamily: i === 2 ? FONT_FAMILIES.bold : FONT_FAMILIES.medium,
-                                            color: i === 2 ? colors.text : colors.textMuted,
-                                            fontWeight: i === 2 ? '700' : '500',
-                                        },
-                                    ]}
-                                >
-                                    {k}
-                                </ThemedText>
-                                <ThemedText style={[styles.tableVal, { color: i === 4 ? colors.error : colors.text }]}>{v}</ThemedText>
-                            </View>
-                        ))}
-                    </View>
+                        <Glass radius={20} style={styles.tableGlass}>
+                            {[
+                                ['Energy', `₹${minPrice.toFixed(2)} / kWh`],
+                                ['GST (CGST 9% + SGST 9%)', '+18%'],
+                                ['You pay', `₹${allInPrice(minPrice).toFixed(2)} / kWh`],
+                                ['Idle fee grace', '15 min free'],
+                                ['Idle fee after that', '₹5 / min'],
+                            ].map(([k, v], i) => (
+                                <View key={k} style={[styles.tableRow, { borderTopColor: colors.border }, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth }]}>
+                                    <ThemedText
+                                        style={[
+                                            styles.tableKey,
+                                            {
+                                                fontFamily: i === 2 ? FONT_FAMILIES.bold : FONT_FAMILIES.medium,
+                                                color: i === 2 ? colors.text : colors.textMuted,
+                                                fontWeight: i === 2 ? '700' : '500',
+                                            },
+                                        ]}
+                                    >
+                                        {k}
+                                    </ThemedText>
+                                    <ThemedText style={[styles.tableVal, { color: i === 4 ? colors.error : colors.text }]}>{v}</ThemedText>
+                                </View>
+                            ))}
+                        </Glass>
+                    </Glass>
                 </View>
             </Modal>
         </View>
@@ -952,25 +1030,32 @@ const styles = StyleSheet.create({
     dialogBtn: { flex: 1, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     dialogBtnText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, fontWeight: '700' },
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 16 },
+    sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: 18 },
     grab: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 12 },
-    sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    sheetTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+    sheetIconBadge: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
     sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
-    done: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 17, fontWeight: '600' },
-    basis: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 6, marginBottom: 12 },
-    segment: { flexDirection: 'row', borderRadius: 12, padding: 3 },
-    segItem: { flex: 1, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    basis: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, fontWeight: '500', lineHeight: 18, marginBottom: 12 },
+    basisPill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16, borderWidth: 1, marginBottom: 12 },
+    basisText: { flex: 1, fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, lineHeight: 17, fontWeight: '500' },
+    segment: { flexDirection: 'row', borderRadius: 16, padding: 4 },
+    segItem: { flex: 1, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     segText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, fontWeight: '700' },
-    valueBox: { flexDirection: 'row', alignItems: 'center', height: 64, borderRadius: 18, paddingHorizontal: 18, marginTop: 14 },
+    valueBox: { flexDirection: 'row', alignItems: 'center', height: 62, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 16, marginTop: 12 },
     valueInput: { flex: 1, fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, fontWeight: '800' },
-    valueUnit: { fontFamily: FONT_FAMILIES.bold, fontSize: 18, fontWeight: '700', marginLeft: 8 },
-    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-    quick: { height: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center' },
+    valueUnitBadge: { height: 32, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+    valueUnit: { fontFamily: FONT_FAMILIES.bold, fontSize: 16, fontWeight: '700' },
+    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+    quick: { height: 36, paddingHorizontal: 16, justifyContent: 'center' },
     quickText: { fontFamily: FONT_FAMILIES.bold, fontSize: 14, fontWeight: '700' },
-    table: { borderRadius: 18, marginTop: 14, paddingHorizontal: 16 },
+    tableGlass: { marginTop: 14, paddingHorizontal: 16 },
     tableRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 13 },
     tableKey: { fontFamily: FONT_FAMILIES.medium, fontSize: 15 },
     tableVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, fontWeight: '700' },
-    clear: { alignItems: 'center', paddingVertical: 12 },
-    clearText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15, fontWeight: '600' },
+    sheetActions: { flexDirection: 'row', gap: 10, marginTop: 16 },
+    sheetClearBtn: { height: 50, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+    sheetClearText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, fontWeight: '700' },
+    sheetApplyBtn: { flex: 1, height: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+    sheetApplyText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
 });

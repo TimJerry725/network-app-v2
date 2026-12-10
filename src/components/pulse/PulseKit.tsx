@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
         marginTop: 24,
         marginBottom: 12,
     },
-    sectionTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, letterSpacing: -0.5 },
+    sectionTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800' },
     sectionAction: { fontFamily: FONT_FAMILIES.bold, fontSize: 13 },
     statusChip: {
         flexDirection: 'row',

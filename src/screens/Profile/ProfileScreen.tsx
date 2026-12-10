@@ -1,6 +1,5 @@
 import React from 'react';
 import { Alert, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -13,7 +12,7 @@ import { useWallet } from '../../context/WalletContext';
 import { useCharging } from '../../context/ChargingContext';
 import { Chip } from '../../components/stack/StackKit';
 import { Divider, HeaderIcon, Row, ScreenTitle, Section, StatGrid, flat } from '../../components/flat/FlatKit';
-import { Glass } from '../../components/glass/Glass';
+import { Glass, GlassBackdrop } from '../../components/glass/Glass';
 import { formatRupees } from '../../utils/pulse';
 
 const CAR_IMAGE = require('../../../assets/images/profile-car.webp');
@@ -42,15 +41,10 @@ export default function ProfileScreen() {
 
     return (
         <View style={[flat.screen, { backgroundColor: colors.background }]}>
-            <LinearGradient
-                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
+            <GlassBackdrop />
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: insets.bottom + 96 }} showsVerticalScrollIndicator={false}>
                 <ScreenTitle
-                    title=""
+                    title="Profile"
                     onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
                     right={
                         <HeaderIcon label="Edit profile" onPress={() => navigation.navigate('EditProfile', { tab: 'profile' })}>

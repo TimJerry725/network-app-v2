@@ -319,10 +319,11 @@ const styles = StyleSheet.create({
         paddingBottom: 12,
     },
     summaryTitle: {
-        fontSize: 32,
+        fontFamily: FONT_FAMILIES.extraBold,
+        fontSize: 34,
         fontWeight: '800',
-        letterSpacing: -0.8,
-        lineHeight: 38,
+        letterSpacing: -0.6,
+        lineHeight: 41,
     },
     closeCircle: {
         width: 44,

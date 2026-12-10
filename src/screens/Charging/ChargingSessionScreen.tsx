@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Linking, Modal, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -11,7 +10,7 @@ import { useVehicles } from '../../context/VehicleContext';
 import { useCharging } from '../../context/ChargingContext';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { MOCK_STATIONS, Station, findStationByConnector, getRecommendedConnector, getStationById } from '../../constants/Stations';
-import { Glass, GlassButton } from '../../components/glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { formatRupees } from '../../utils/pulse';
 
 function tap() {
@@ -217,12 +216,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-            <LinearGradient
-                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
+            <GlassBackdrop />
 
             <View style={[styles.content, { paddingTop: insets.top + 8, paddingHorizontal: 16 }]}>
                 {/* Header bar with left-aligned station name & short address */}
@@ -255,7 +249,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                                 <ThemedText style={[styles.socPct, { color: colors.textMuted }]}>%</ThemedText>
                             </View>
                         </View>
-                        <View style={[styles.seg, { backgroundColor: isDark ? 'rgba(118,118,128,0.24)' : 'rgba(118,118,128,0.12)' }]}>
+                        <View style={[styles.seg, { backgroundColor: isDark ? 'rgba(118,118,128,0.24)' : 'rgba(19,27,65,0.08)' }]}>
                             {(['speed', 'time'] as const).map((m) => (
                                 <Pressable
                                     key={m}
@@ -264,10 +258,10 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                                     onPress={() => setMode(m)}
                                     style={[
                                         styles.segItem,
-                                        mode === m && { backgroundColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.85)' },
+                                        mode === m && { backgroundColor: isDark ? colors.primaryStrong : colors.primary },
                                     ]}
                                 >
-                                    <ThemedText style={[styles.segText, { color: mode === m ? colors.text : colors.textMuted }]}>
+                                    <ThemedText style={[styles.segText, { color: mode === m ? '#FFFFFF' : colors.textMuted }]}>
                                         {m === 'speed' ? 'By battery' : 'By time'}
                                     </ThemedText>
                                 </Pressable>
@@ -463,7 +457,7 @@ const styles = StyleSheet.create({
     content: { flex: 1 },
     topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     topTitleWrap: { flex: 1, alignItems: 'flex-start', justifyContent: 'center' },
-    topStationName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4 },
+    topStationName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -0.3 },
     topStationAddr: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, lineHeight: 16, fontWeight: '500', marginTop: 1 },
     dots: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, fontWeight: '800', letterSpacing: 1 },
     socHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
@@ -499,7 +493,7 @@ const styles = StyleSheet.create({
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
     sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: 20 },
     sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+    sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
     carRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth },
     carName: { fontFamily: FONT_FAMILIES.bold, fontSize: 17, fontWeight: '700' },
 });

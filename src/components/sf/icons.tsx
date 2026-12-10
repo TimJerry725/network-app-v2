@@ -63,6 +63,7 @@ export const Bell = make('Bell', 'bell', 'bell.fill');
 export const BellRing = make('BellRing', 'bell.badge', 'bell.badge.fill');
 export const Bookmark = make('Bookmark', 'bookmark', 'bookmark.fill');
 export const BookmarkCheck = make('BookmarkCheck', 'bookmark.fill', 'bookmark.fill');
+export const Calendar = make('Calendar', 'calendar');
 export const Camera = make('Camera', 'camera', 'camera.fill');
 export const Car = make('Car', 'car', 'car.fill');
 export const Check = make('Check', 'checkmark');

@@ -47,7 +47,7 @@ export function ScreenTitle({
             {onBack || right ? (
                 <View style={styles.titleTop}>
                     {onBack ? (
-                        <GlassButton label="Back" size={48} onPress={onBack}>
+                        <GlassButton label="Back" size={44} onPress={onBack}>
                             <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                         </GlassButton>
                     ) : (
@@ -65,7 +65,7 @@ export function ScreenTitle({
 export function HeaderIcon({ children, onPress, label, active }: { children: React.ReactNode; onPress: () => void; label: string; active?: boolean }) {
     const { colors } = useAppTheme();
     return (
-        <GlassButton label={label} size={48} onPress={onPress} tint={active ? colors.primaryStrong : undefined}>
+        <GlassButton label={label} size={44} onPress={onPress} tint={active ? colors.primaryStrong : undefined}>
             {children}
         </GlassButton>
     );
@@ -365,11 +365,11 @@ const styles = StyleSheet.create({
     titleTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, marginBottom: 8 },
     titleRight: { flexDirection: 'row', gap: 8 },
     back: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    title: { fontSize: 34, fontWeight: '800', lineHeight: 42, letterSpacing: -1.2 },
-    subtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 4, lineHeight: 20 },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, fontWeight: '800', lineHeight: 41, letterSpacing: -0.6, marginTop: 8 },
+    subtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 15, fontWeight: '500', marginTop: 4, lineHeight: 20 },
     section: { marginTop: 24 },
     sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    sectionTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 18 },
+    sectionTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800' },
     sectionAction: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
     panel: { borderRadius: 24, borderWidth: 0, overflow: 'hidden' },
     panelPad: { padding: 16 },

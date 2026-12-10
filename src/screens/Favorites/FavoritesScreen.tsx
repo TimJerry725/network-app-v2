@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Clock3, Heart, MapPin, Route as RouteIcon, Trash2, Zap } from '../../components/sf/icons';
@@ -12,7 +11,8 @@ import { useIndiaChargingStations } from '../../hooks/useIndiaChargingStations';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useSavedTrips, SavedTrip } from '../../context/SavedTripsContext';
 import { Segmented } from '../../components/stack/StackKit';
-import { Glass } from '../../components/glass/Glass';
+import { Glass, GlassBackdrop } from '../../components/glass/Glass';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 
 function fmtDur(mins?: number) {
     if (!mins) return '—';
@@ -56,12 +56,7 @@ export default function FavoritesScreen({ navigation }: any) {
 
     return (
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-            <LinearGradient
-                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
+            <GlassBackdrop />
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 <ThemedText style={[styles.title, { color: colors.text }]}>Favourites</ThemedText>
                 <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>Your favourite stations and trips</ThemedText>
@@ -192,8 +187,8 @@ export default function FavoritesScreen({ navigation }: any) {
 const styles = StyleSheet.create({
     safe: { flex: 1 },
     content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140 },
-    title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
-    subtitle: { fontSize: 16, fontWeight: '500', marginTop: 2.0, marginBottom: 16 },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6 },
+    subtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 15, fontWeight: '500', marginTop: 4, marginBottom: 16 },
     cardWrap: { marginBottom: 12 },
     card: { padding: 16 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -208,6 +203,6 @@ const styles = StyleSheet.create({
     price: { marginLeft: 'auto', fontSize: 15, fontWeight: '700' },
     empty: { alignItems: 'center', paddingVertical: 64, paddingHorizontal: 28 },
     emptyIcon: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-    emptyTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
+    emptyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', marginBottom: 8 },
     emptyBody: { fontSize: 15, textAlign: 'center', lineHeight: 21 },
 });

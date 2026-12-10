@@ -2,14 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, InputAccessoryView, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { AlertCircle, ChevronLeft, X } from '../sf/icons';
 import { ThemedText } from '../ThemedText';
 import { AppLogo } from '../AppLogo';
-import { Glass, GlassButton } from '../glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from '../glass/Glass';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { FONT_FAMILIES } from '../../constants/Tokens';
+
+export const HydraGlassBackdrop = GlassBackdrop;
 
 /** Respect OS reduced-motion setting across onboarding animations. */
 export function useReduceMotion(): boolean {
@@ -28,58 +29,6 @@ export function useReduceMotion(): boolean {
         };
     }, []);
     return reduced;
-}
-
-/**
- * Shared Liquid Glass backdrop with soft radial Hydra orbs + full-bleed Layer Blur
- * so background color blooms feel airy and diffused without hard circle edges.
- */
-export function HydraGlassBackdrop() {
-    const { isDark } = useAppTheme();
-
-    return (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <LinearGradient
-                colors={isDark ? ['#060916', '#0B132B', '#060916'] : ['#E5ECFC', '#F2F5FC', '#E6F5E0']}
-                start={{ x: 0.05, y: 0 }}
-                end={{ x: 0.95, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
-            <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 400 840">
-                <Defs>
-                    <RadialGradient id="hydraOrbTop" cx="50%" cy="50%" rx="50%" ry="50%">
-                        <Stop offset="0%" stopColor={isDark ? '#3B54D6' : '#273A92'} stopOpacity={isDark ? '0.56' : '0.34'} />
-                        <Stop offset="30%" stopColor={isDark ? '#3249B0' : '#273A92'} stopOpacity={isDark ? '0.34' : '0.20'} />
-                        <Stop offset="60%" stopColor={isDark ? '#3249B0' : '#4157BD'} stopOpacity={isDark ? '0.13' : '0.08'} />
-                        <Stop offset="85%" stopColor={isDark ? '#3249B0' : '#4157BD'} stopOpacity="0.02" />
-                        <Stop offset="100%" stopColor={isDark ? '#3249B0' : '#4157BD'} stopOpacity="0" />
-                    </RadialGradient>
-                    <RadialGradient id="hydraOrbMid" cx="50%" cy="50%" rx="50%" ry="50%">
-                        <Stop offset="0%" stopColor="#6FBE44" stopOpacity={isDark ? '0.30' : '0.26'} />
-                        <Stop offset="30%" stopColor="#6FBE44" stopOpacity={isDark ? '0.17' : '0.15'} />
-                        <Stop offset="60%" stopColor="#6FBE44" stopOpacity={isDark ? '0.06' : '0.06'} />
-                        <Stop offset="85%" stopColor="#6FBE44" stopOpacity="0.015" />
-                        <Stop offset="100%" stopColor="#6FBE44" stopOpacity="0" />
-                    </RadialGradient>
-                    <RadialGradient id="hydraOrbCore" cx="50%" cy="50%" rx="50%" ry="50%">
-                        <Stop offset="0%" stopColor={isDark ? '#6B84FF' : '#3D52B5'} stopOpacity={isDark ? '0.24' : '0.18'} />
-                        <Stop offset="45%" stopColor={isDark ? '#6B84FF' : '#3D52B5'} stopOpacity={isDark ? '0.09' : '0.07'} />
-                        <Stop offset="100%" stopColor={isDark ? '#6B84FF' : '#3D52B5'} stopOpacity="0" />
-                    </RadialGradient>
-                    <RadialGradient id="hydraOrbBottom" cx="50%" cy="50%" rx="50%" ry="50%">
-                        <Stop offset="0%" stopColor={isDark ? '#3249B0' : '#273A92'} stopOpacity={isDark ? '0.42' : '0.28'} />
-                        <Stop offset="35%" stopColor={isDark ? '#3249B0' : '#273A92'} stopOpacity={isDark ? '0.22' : '0.14'} />
-                        <Stop offset="68%" stopColor={isDark ? '#3249B0' : '#273A92'} stopOpacity="0.05" />
-                        <Stop offset="100%" stopColor={isDark ? '#3249B0' : '#273A92'} stopOpacity="0" />
-                    </RadialGradient>
-                </Defs>
-                <Circle cx="310" cy="235" r="245" fill="url(#hydraOrbTop)" />
-                <Circle cx="75" cy="405" r="230" fill="url(#hydraOrbMid)" />
-                <Circle cx="215" cy="365" r="195" fill="url(#hydraOrbCore)" />
-                <Circle cx="305" cy="610" r="240" fill="url(#hydraOrbBottom)" />
-            </Svg>
-        </View>
-    );
 }
 
 /** High-contrast input well surface tokens inside translucent Liquid Glass cards. */
@@ -352,7 +301,7 @@ const styles = StyleSheet.create({
     dot: { height: 4, borderRadius: 2 },
     headerBlock: { marginTop: 18, alignItems: 'flex-start' },
     largeLogoWrap: { marginBottom: 14 },
-    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.7, textAlign: 'left' },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, textAlign: 'left' },
     ctaBtn: {
         height: 54,
         borderRadius: 16,

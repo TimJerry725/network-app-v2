@@ -18,7 +18,7 @@ import { ThemedText } from '../ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { Squish } from '../pulse/PulseKit';
-import { GlassButton } from '../glass/Glass';
+import { Glass, GlassButton } from '../glass/Glass';
 
 try {
     if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -324,20 +324,30 @@ export function StackHeader({
     right?: React.ReactNode;
 }) {
     const { colors } = useAppTheme();
+    const inlineTabHeader = !onBack && !eyebrow && Boolean(title);
     return (
         <View style={styles.header}>
-            <View style={styles.headerRow}>
-                {onBack ? (
-                    <GlassButton label="Back" size={48} onPress={onBack}>
-                        <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
-                    </GlassButton>
-                ) : (
-                    <View />
-                )}
-                <View style={styles.headerRight}>{right}</View>
-            </View>
-            {eyebrow ? <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>{eyebrow}</ThemedText> : null}
-            {title ? <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText> : null}
+            {inlineTabHeader ? (
+                <View style={styles.headerRow}>
+                    <ThemedText style={[styles.title, { color: colors.text, flex: 1, marginTop: 0 }]}>{title}</ThemedText>
+                    <View style={styles.headerRight}>{right}</View>
+                </View>
+            ) : (
+                <>
+                    <View style={styles.headerRow}>
+                        {onBack ? (
+                            <GlassButton label="Back" size={44} onPress={onBack}>
+                                <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                            </GlassButton>
+                        ) : (
+                            <View />
+                        )}
+                        <View style={styles.headerRight}>{right}</View>
+                    </View>
+                    {eyebrow ? <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>{eyebrow}</ThemedText> : null}
+                    {title ? <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText> : null}
+                </>
+            )}
         </View>
     );
 }
@@ -355,7 +365,7 @@ export function IconBtn({
 }) {
     const { colors } = useAppTheme();
     return (
-        <GlassButton label={label} size={48} onPress={onPress} tint={active ? colors.primaryStrong : undefined}>
+        <GlassButton label={label} size={44} onPress={onPress} tint={active ? colors.primaryStrong : undefined}>
             {children}
         </GlassButton>
     );
@@ -403,9 +413,10 @@ export function Segmented<T extends string>({
     value: T;
     onChange: (v: T) => void;
 }) {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
+    const activeBg = isDark ? colors.primaryStrong : colors.primary;
     return (
-        <View style={[styles.segment, { backgroundColor: 'rgba(118,118,128,0.16)' }]}>
+        <Glass radius={16} style={styles.segment}>
             {options.map((o) => {
                 const active = o.value === value;
                 return (
@@ -417,15 +428,25 @@ export function Segmented<T extends string>({
                             tap();
                             onChange(o.value);
                         }}
-                        style={[styles.segmentItem, active && { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 }]}
+                        style={[
+                            styles.segmentItem,
+                            active && {
+                                backgroundColor: activeBg,
+                                shadowColor: '#131B42',
+                                shadowOpacity: 0.22,
+                                shadowRadius: 6,
+                                shadowOffset: { width: 0, height: 2 },
+                                elevation: 2,
+                            },
+                        ]}
                     >
-                        <ThemedText style={[styles.segmentText, { color: active ? colors.text : colors.textMuted }]}>
+                        <ThemedText style={[styles.segmentText, { color: active ? '#FFFFFF' : colors.textMuted }]}>
                             {o.label}
                         </ThemedText>
                     </Pressable>
                 );
             })}
-        </View>
+        </Glass>
     );
 }
 
@@ -465,8 +486,8 @@ const styles = StyleSheet.create({
     header: { marginBottom: 16 },
     headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
     headerRight: { flexDirection: 'row', gap: 8 },
-    eyebrow: { fontSize: 15, fontWeight: '600', marginTop: 16 },
-    title: { fontSize: 34, fontWeight: '800', lineHeight: 42, letterSpacing: -0.8, marginTop: 4 },
+    eyebrow: { fontFamily: FONT_FAMILIES.medium, fontSize: 15, fontWeight: '500', marginTop: 12 },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, fontWeight: '800', lineHeight: 41, letterSpacing: -0.6, marginTop: 8 },
     iconBtn: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     chipPill: {
         flexDirection: 'row',

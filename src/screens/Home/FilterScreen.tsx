@@ -17,8 +17,7 @@ import { ChevronLeft, BatteryCharging, ChevronRight, MapPin, SlidersHorizontal, 
 import { Ccs2Icon } from '../../components/Ccs2Icon';
 import { ChademoIcon } from '../../components/ChademoIcon';
 import { CredButton } from '../../components/CredButton';
-import { Glass } from '../../components/glass/Glass';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { Neo3DSelectTile } from '../../components/Neo3DSelectTile';
 import { ThemedText } from '../../components/ThemedText';
 import { Type2Icon } from '../../components/Type2Icon';
@@ -111,46 +110,26 @@ export default function FilterScreen() {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-            <LinearGradient
-                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
+            <GlassBackdrop />
             {/* Header */}
             <View
                 style={[
                     styles.header,
                     {
-                        paddingTop: Math.max(insets.top, 16),
-                        borderBottomColor: colors.cardBorder,
+                        paddingTop: insets.top + 8,
                     },
                 ]}
             >
-                <TouchableOpacity
+                <GlassButton
+                    label="Back"
+                    size={44}
                     onPress={() => {
                         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         navigation.goBack();
                     }}
-                    style={[
-                        styles.backButton,
-                        {
-                            backgroundColor: isDark ? '#1C1C24' : '#FFFFFF',
-                            borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.12)',
-                            borderBottomColor: isDark ? '#060608' : '#C8C8D0',
-                        },
-                    ]}
-                    activeOpacity={0.8}
                 >
-                    <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
-                </TouchableOpacity>
-
-                <View style={styles.headerTitleWrap}>
-                    <ThemedText style={[styles.eyebrow, { color: colors.primary }]}>
-                        HARDWARE FILTERS
-                    </ThemedText>
-                    <ThemedText style={[styles.headerTitle, { color: colors.text }]}>Filter Options</ThemedText>
-                </View>
+                    <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                </GlassButton>
 
                 <TouchableOpacity
                     onPress={handleClear}
@@ -167,10 +146,12 @@ export default function FilterScreen() {
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
+                <ThemedText style={[styles.headerTitle, { color: colors.text }]}>Filter Options</ThemedText>
+
                 {/* Charger Type */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeaderRow}>
-                        <ThemedText style={styles.sectionTitle}>CHARGER TYPE</ThemedText>
+                        <ThemedText style={styles.sectionTitle}>Charger type</ThemedText>
                         <ThemedText style={[styles.sectionSubtitle, { color: colors.textMuted }]}>
                             Fast DC or Destination AC
                         </ThemedText>
@@ -200,7 +181,7 @@ export default function FilterScreen() {
                 {/* Connector Type */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeaderRow}>
-                        <ThemedText style={styles.sectionTitle}>CONNECTOR INTERFACE</ThemedText>
+                        <ThemedText style={styles.sectionTitle}>Connector interface</ThemedText>
                         <ThemedText style={[styles.sectionSubtitle, { color: colors.textMuted }]}>
                             Select matching vehicle port
                         </ThemedText>
@@ -248,7 +229,7 @@ export default function FilterScreen() {
                 {/* Peak Power */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeaderRow}>
-                        <ThemedText style={styles.sectionTitle}>MINIMUM POWER THRESHOLD</ThemedText>
+                        <ThemedText style={styles.sectionTitle}>Minimum power</ThemedText>
                         <ThemedText style={[styles.sectionSubtitle, { color: colors.textMuted }]}>
                             Output rating kW
                         </ThemedText>
@@ -302,7 +283,7 @@ export default function FilterScreen() {
                 {/* Tariff Range */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeaderRow}>
-                        <ThemedText style={styles.sectionTitle}>TARIFF RANGE (₹/KWH)</ThemedText>
+                        <ThemedText style={styles.sectionTitle}>Tariff range (₹/kWh)</ThemedText>
                         <ThemedText style={[styles.sectionSubtitle, { color: colors.textMuted }]}>
                             ₹{filters.tariffRange[0]} — ₹{filters.tariffRange[1]} per kWh
                         </ThemedText>
@@ -454,43 +435,28 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: SPACING.lg,
-        paddingBottom: SPACING.md,
-        borderBottomWidth: 1,
-    },
-    backButton: {
-        width: 38,
-        height: 38,
-        borderRadius: RADIUS.circle,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-    },
-    headerTitleWrap: {
-        alignItems: 'center',
-    },
-    eyebrow: {
-        fontSize: 10,
-        fontFamily: FONT_FAMILIES.sansExtraBold,
-        fontWeight: '800',
-        letterSpacing: 1.4,
-        marginBottom: 2,
+        paddingBottom: 8,
     },
     headerTitle: {
-        fontSize: 17,
-        fontFamily: FONT_FAMILIES.serifHeading,
+        fontFamily: FONT_FAMILIES.extraBold,
+        fontSize: 34,
+        lineHeight: 41,
         fontWeight: '800',
+        letterSpacing: -0.6,
+        marginBottom: 14,
     },
     clearHeaderButton: {
         paddingVertical: 6,
         paddingHorizontal: 8,
     },
     resetText: {
-        fontSize: 13,
-        fontFamily: FONT_FAMILIES.sansSemiBold,
+        fontSize: 15,
+        fontFamily: FONT_FAMILIES.semiBold,
         fontWeight: '600',
     },
     scrollContent: {
-        padding: SPACING.lg,
+        paddingHorizontal: SPACING.lg,
+        paddingTop: 8,
         paddingBottom: 40,
     },
     section: {
@@ -499,19 +465,18 @@ const styles = StyleSheet.create({
     sectionHeaderRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: 'baseline',
         marginBottom: SPACING.sm,
     },
     sectionTitle: {
-        fontSize: 11,
-        fontFamily: FONT_FAMILIES.sansExtraBold,
+        fontFamily: FONT_FAMILIES.extraBold,
+        fontSize: 22,
         fontWeight: '800',
-        letterSpacing: 1.2,
-        opacity: 0.9,
     },
     sectionSubtitle: {
-        fontSize: 11,
-        fontFamily: FONT_FAMILIES.sansMedium,
+        fontSize: 13,
+        fontFamily: FONT_FAMILIES.medium,
+        fontWeight: '500',
     },
     row: {
         flexDirection: 'row',

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { TextInput } from '../../components/ThemedTextInput';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +13,7 @@ import { EV_CATALOG } from '../../constants/EvCatalog';
 import { Chip, Segmented } from '../../components/stack/StackKit';
 import { ScreenTitle } from '../../components/flat/FlatKit';
 import { PulseButton } from '../../components/pulse/PulseKit';
-import { Glass, GlassButton } from '../../components/glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 
 const CONNECTORS: ConnectorStandard[] = ['CCS2', 'Type 2', 'CHAdeMO', 'GB/T'];
 
@@ -163,12 +162,7 @@ export default function EditProfileScreen() {
 
     return (
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.container, { backgroundColor: colors.background }]}>
-            <LinearGradient
-                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
+            <GlassBackdrop />
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 6, paddingHorizontal: 16, paddingBottom: insets.bottom + 120 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <ScreenTitle title={tab === 'profile' ? 'Edit profile' : 'Your cars'} onBack={() => navigation.goBack()} />
                 <View style={{ height: 12 }} />

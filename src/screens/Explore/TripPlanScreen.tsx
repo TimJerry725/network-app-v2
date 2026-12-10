@@ -48,7 +48,7 @@ import { tripPlannerService } from '../../services/api/tripPlannerService';
 import { buildRouteOptionCoordinates, getRouteCorridorNames } from '../../utils/tripRoutes';
 import { PulseButton } from '../../components/pulse/PulseKit';
 import { CardField, SkinCard, SKINS, CardSkin } from '../../components/stack/StackKit';
-import { Glass, GlassButton } from '../../components/glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { PlaceSearchModal } from '../../components/PlaceSearchModal';
 import { DEFAULT_REGION } from '../../utils/geo';
 import { formatRupees } from '../../utils/pulse';
@@ -698,12 +698,14 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
 
             <Modal visible={routePicker !== null} animationType="fade" presentationStyle="fullScreen" onRequestClose={() => setRoutePicker(null)}>
                 <View style={[styles.routePage, { backgroundColor: colors.background, paddingTop: insets.top + 8 }]}>
+                    <GlassBackdrop />
                     <View style={styles.modalHead}>
-                        <ThemedText style={[styles.modalTitle, { color: colors.text }]}>Change route</ThemedText>
+                        <View style={{ width: 44 }} />
                         <GlassButton label="Close" size={44} onPress={() => setRoutePicker(null)}>
                             <X size={20} color={colors.text} strokeWidth={2.4} />
                         </GlassButton>
                     </View>
+                    <ThemedText style={[styles.modalTitle, { color: colors.text }]}>Change route</ThemedText>
 
                     <Glass radius={24} style={styles.routeCardGlass}>
                         <View style={styles.dirWrap}>
@@ -920,7 +922,7 @@ const styles = StyleSheet.create({
     handleTouch: { alignItems: 'center', paddingTop: 8, paddingBottom: 8 },
     handle: { width: 42, height: 5, borderRadius: 3 },
     headerRow: { flexDirection: 'row', alignItems: 'center' },
-    sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 19, letterSpacing: -0.4 },
+    sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
     sheetSubtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 2.0 },
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     saveBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1 },
@@ -972,7 +974,7 @@ const styles = StyleSheet.create({
     plannedText: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5 },
     addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 10 },
     addText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 12 },
-    sectionTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 17, letterSpacing: -0.3, marginBottom: 12 },
+    sectionTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', marginBottom: 12 },
     step: { flexDirection: 'row', gap: 12 },
     stepCol: { alignItems: 'center', width: 16 },
     dot: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
@@ -986,8 +988,8 @@ const styles = StyleSheet.create({
     navHint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, textAlign: 'center', marginTop: 8 },
     routePage: { flex: 1, paddingHorizontal: 16 },
     routeCardGlass: { borderRadius: 24, padding: 14, marginBottom: 4 },
-    modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-    modalTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+    modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    modalTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, marginTop: 8, marginBottom: 14 },
     dirWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     dirTrack: { width: 20, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, gap: 6 },
     dirDotOrigin: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: '#FFFFFF' },

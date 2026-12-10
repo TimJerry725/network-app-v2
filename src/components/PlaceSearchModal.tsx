@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { LocateFixed, MapPin, Plug, Search, X } from './sf/icons';
 import { ThemedText } from './ThemedText';
 import { TextInput } from './ThemedTextInput';
-import { Glass, GlassButton } from './glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from './glass/Glass';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { FONT_FAMILIES } from '../constants/Tokens';
 import { Station } from '../constants/Stations';
@@ -205,11 +205,12 @@ export function PlaceSearchModal({
     return (
         <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={close}>
             <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top + 8 }]}>
+                {variant === 'glass' ? <GlassBackdrop /> : null}
                 <View style={styles.header}>
                     {variant === 'glass' ? (
                         <Glass
                             radius={28}
-                            style={[styles.searchBar, { flex: 1, backgroundColor: colors.surface, paddingRight: query ? 8 : 14 }]}
+                            style={[styles.searchBar, { flex: 1, paddingRight: query ? 8 : 14 }]}
                         >
                             {inputRowContent}
                         </Glass>

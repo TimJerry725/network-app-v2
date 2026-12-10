@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, CheckCircle2, BatteryCharging, Download, Flag } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { getStationById, MOCK_STATIONS, Station } from '../../constants/Stations';
 import { useAppTheme } from '../../hooks/useAppTheme';
-import { Glass, GlassButton } from '../../components/glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { CompletedSessionReceipt, useCharging } from '../../context/ChargingContext';
 import { useWallet } from '../../context/WalletContext';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
@@ -46,12 +45,7 @@ export default function PaymentScreen({ route, navigation }: any) {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-            <LinearGradient
-                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
+            <GlassBackdrop />
             <View style={[styles.closeWrap, { top: insets.top + 8 }]} pointerEvents="box-none">
                 <GlassButton label="Download receipt" size={44} onPress={() => setShowFull(true)}>
                     <Download size={20} color={colors.text} strokeWidth={2.2} />
@@ -139,7 +133,7 @@ const styles = StyleSheet.create({
     closeWrap: { position: 'absolute', right: 16, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
     hero: { alignItems: 'center' },
     halo: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
-    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, marginTop: 14 },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, marginTop: 14 },
     sub: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 4 },
     totalLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14, marginTop: 16 },
     total: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 44, lineHeight: 52, letterSpacing: -1.4, marginTop: 2.0, maxWidth: '100%' },

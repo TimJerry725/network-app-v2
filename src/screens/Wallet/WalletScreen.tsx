@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, Alert, Pressable, KeyboardAvoidingView, Platform, Linking } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { TextInput } from '../../components/ThemedTextInput';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +26,7 @@ import { useVehicles } from '../../context/VehicleContext';
 import { useWallet, WalletTxn } from '../../context/WalletContext';
 import { useCharging } from '../../context/ChargingContext';
 import { PulseButton, SectionTitle, StatusChip } from '../../components/pulse/PulseKit';
-import { Glass, GlassButton } from '../../components/glass/Glass';
+import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { formatRupees, sessionHoldAmount } from '../../utils/pulse';
 
 const PRESETS = [200, 500, 1000, 2000];
@@ -92,12 +91,7 @@ export default function WalletScreen() {
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={[styles.container, { backgroundColor: colors.background }]}
         >
-            <LinearGradient
-                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-            />
+            <GlassBackdrop />
             <ScrollView
                 contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40, paddingHorizontal: 16 }}
                 keyboardShouldPersistTaps="handled"
@@ -105,9 +99,8 @@ export default function WalletScreen() {
             >
                 <View style={styles.header}>
                     <GlassButton label="Back" size={44} onPress={() => navigation.goBack()}>
-                        <ChevronLeft size={20} color={colors.text} strokeWidth={2.5} />
+                        <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                     </GlassButton>
-                    <ThemedText style={[styles.title, { color: colors.text }]}>Wallet</ThemedText>
                     <GlassButton
                         label="Wallet help"
                         size={44}
@@ -121,10 +114,11 @@ export default function WalletScreen() {
                         <LifeBuoy size={18} color={colors.text} />
                     </GlassButton>
                 </View>
+                <ThemedText style={[styles.title, { color: colors.text }]}>Wallet</ThemedText>
 
                 {/* One wallet card: shows the balance, and turns into the add-money card when tapped */}
                 {adding ? (
-                    <Glass radius={24} style={[styles.card, { marginTop: 16 }]}>
+                    <Glass radius={24} style={[styles.card, { marginTop: 12 }]}>
                         <View style={styles.addHead}>
                             <ThemedText style={[styles.addTitle, { color: colors.text }]}>Add money</ThemedText>
                             <GlassButton label="Back to balance" size={34} onPress={() => setAdding(false)}>
@@ -184,7 +178,7 @@ export default function WalletScreen() {
                             accessibilityRole="button"
                             accessibilityLabel="Wallet balance. Tap to add money"
                             onPress={() => setAdding(true)}
-                            style={({ pressed }) => [{ marginTop: 16, opacity: pressed ? 0.9 : 1 }]}
+                            style={({ pressed }) => [{ marginTop: 12, opacity: pressed ? 0.9 : 1 }]}
                         >
                             <Glass radius={24} interactive tint={colors.primaryStrong} style={styles.card}>
                                 <ThemedText style={styles.passLabel}>Hydra Wallet</ThemedText>
@@ -291,7 +285,7 @@ function LedgerRow({ txn }: { txn: WalletTxn }) {
 const styles = StyleSheet.create({
     container: { flex: 1 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, letterSpacing: -0.4 },
+    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, marginTop: 8 },
     circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
 
     passTop: { flexDirection: 'row', justifyContent: 'space-between' },
