@@ -633,16 +633,24 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
 
             <MapFilterSheet visible={showFilters} criteria={filters} onClose={() => setShowFilters(false)} onApply={(n) => { setFilters(n); setShowFilters(false); }} />
 
-            <Modal visible={routePicker !== null} transparent animationType="slide" onRequestClose={() => setRoutePicker(null)}>
-                <View style={styles.modalOverlay}>
-                    <View style={[styles.modalSheet, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: Math.max(insets.bottom, 16) }]}>
-                        <View style={styles.modalHead}>
-                            <ThemedText style={[styles.modalTitle, { color: colors.text }]}>Change route</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setRoutePicker(null)} hitSlop={10}>
-                                <X size={20} color={colors.textMuted} />
-                            </Pressable>
-                        </View>
+            <Modal visible={routePicker !== null} animationType="fade" presentationStyle="fullScreen" onRequestClose={() => setRoutePicker(null)}>
+                <View style={[styles.routePage, { backgroundColor: colors.background, paddingTop: insets.top + 8 }]}>
+                    <View style={styles.modalHead}>
+                        <ThemedText style={[styles.modalTitle, { color: colors.text }]}>Change route</ThemedText>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Close"
+                            onPress={() => setRoutePicker(null)}
+                            style={({ pressed }) => [
+                                styles.routeCloseBtn,
+                                { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                            ]}
+                        >
+                            <X size={20} color={colors.text} strokeWidth={2.4} />
+                        </Pressable>
+                    </View>
 
+                    <View style={[styles.routeCardBento, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                         <View style={styles.dirWrap}>
                             <View style={styles.dirTrack}>
                                 <View style={[styles.dirDotOrigin, { borderColor: VIOLET }]} />
@@ -732,8 +740,14 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                 </View>
                             </Pressable>
                         </View>
+                    </View>
 
-                        <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                    <ScrollView
+                        style={{ flex: 1, marginTop: 12 }}
+                        showsVerticalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled"
+                        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) }}
+                    >
                             {TRIP_LOCATIONS.map((loc) => {
                                 const activeId = routePicker === 'origin' ? originId : destinationId;
                                 const selected = loc.id === activeId;
@@ -768,7 +782,6 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                 );
                             })}
                         </ScrollView>
-                    </View>
                 </View>
             </Modal>
 
@@ -913,11 +926,12 @@ const styles = StyleSheet.create({
     stopBadge: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 11.5 },
     stopDur: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 11.5 },
     navHint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, textAlign: 'center', marginTop: 8 },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-    modalSheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, borderTopWidth: 1, padding: 18 },
+    routePage: { flex: 1, paddingHorizontal: 16 },
+    routeCloseBtn: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    routeCardBento: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 4 },
     modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-    modalTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 19 },
-    dirWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
+    modalTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, letterSpacing: -0.4 },
+    dirWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     dirTrack: { width: 20, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, gap: 6 },
     dirDotOrigin: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: '#FFFFFF' },
     dirDots: { gap: 4, alignItems: 'center' },
