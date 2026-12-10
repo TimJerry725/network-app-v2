@@ -403,9 +403,10 @@ export function Segmented<T extends string>({
     value: T;
     onChange: (v: T) => void;
 }) {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
+    const activeBg = isDark ? colors.primaryStrong : colors.primary;
     return (
-        <View style={[styles.segment, { backgroundColor: 'rgba(118,118,128,0.16)' }]}>
+        <View style={[styles.segment, { backgroundColor: colors.surfaceMuted, borderColor: colors.border, borderWidth: 1 }]}>
             {options.map((o) => {
                 const active = o.value === value;
                 return (
@@ -417,9 +418,12 @@ export function Segmented<T extends string>({
                             tap();
                             onChange(o.value);
                         }}
-                        style={[styles.segmentItem, active && { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 }]}
+                        style={[
+                            styles.segmentItem,
+                            active && { backgroundColor: activeBg },
+                        ]}
                     >
-                        <ThemedText style={[styles.segmentText, { color: active ? colors.text : colors.textMuted }]}>
+                        <ThemedText style={[styles.segmentText, { color: active ? '#FFFFFF' : colors.textMuted }]}>
                             {o.label}
                         </ThemedText>
                     </Pressable>

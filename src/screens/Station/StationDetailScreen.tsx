@@ -320,7 +320,13 @@ export default function StationDetailScreen({ route, navigation }: any) {
             : `${station.openTime} – ${station.closeTime}`;
     const isPrivateAccess = (station.accessType ?? 'Public').toLowerCase() !== 'public';
     const selectedTint = isDark ? 'rgba(107, 132, 255, 0.16)' : 'rgba(39, 58, 146, 0.08)';
+    const activePrimary = isDark ? colors.primaryStrong : colors.primary;
     const settingsSummary = limitNum > 0 ? `${limitMeta.label} ${limitNum}${limitMeta.unit}` : 'Not set';
+    const bentoBlue = isDark ? BENTO.dark.blue : BENTO.light.blue;
+    const bentoLilac = isDark ? BENTO.dark.lilac : BENTO.light.lilac;
+    const bentoCoral = isDark ? BENTO.dark.coral : BENTO.light.coral;
+    const bentoMint = isDark ? BENTO.dark.mint : BENTO.light.mint;
+    const bentoSun = isDark ? BENTO.dark.sun : BENTO.light.sun;
 
     const heroEnd = Math.max(120, heroH);
     const heroOpacity = scrollY.interpolate({
@@ -907,7 +913,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                 </View>
             </Modal>
 
-            {/* Charge settings bottom sheet */}
+            {/* Smart charging bottom sheet (Bento 2x2 Tile style) */}
             <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)}>
                 <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
                     <Pressable
@@ -915,23 +921,57 @@ export default function StationDetailScreen({ route, navigation }: any) {
                         onPress={() => setSettingsOpen(false)}
                         accessibilityLabel="Close settings"
                     />
-                    <View style={[styles.sheet, { backgroundColor: colors.background, paddingBottom: insets.bottom + 16 }]}>
+                    <View
+                        style={[
+                            styles.sheet,
+                            {
+                                backgroundColor: colors.background,
+                                borderTopColor: colors.border,
+                                paddingBottom: Math.max(16, insets.bottom + 8),
+                            },
+                        ]}
+                    >
                         <View style={[styles.grab, { backgroundColor: colors.border }]} />
                         <View style={styles.sheetHead}>
-                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Smart charging</ThemedText>
-                            <Pressable accessibilityRole="button" onPress={() => setSettingsOpen(false)} hitSlop={10}>
-                                <ThemedText style={[styles.done, { color: colors.primary }]}>Done</ThemedText>
+                            <View style={{ flex: 1 }}>
+                                <ThemedText style={[styles.sheetEyebrow, { color: colors.primary }]}>SMART CHARGING</ThemedText>
+                                <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Set charging target</ThemedText>
+                            </View>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Close"
+                                onPress={() => {
+                                    tap();
+                                    setSettingsOpen(false);
+                                }}
+                                style={({ pressed }) => [
+                                    styles.sheetCloseBtn,
+                                    {
+                                        backgroundColor: colors.surface,
+                                        borderColor: colors.border,
+                                        opacity: pressed ? 0.75 : 1,
+                                    },
+                                ]}
+                            >
+                                <X size={18} color={colors.text} />
                             </Pressable>
                         </View>
+
                         {activeConn ? (
-                            <ThemedText style={[styles.basis, { color: colors.textMuted }]}>
-                                For {vehicleName}
-                                {selectedVehicle ? ` (${selectedVehicle.currentBattery}%, ${selectedVehicle.batteryCapacity} kWh)` : ''} on{' '}
-                                {activeConn.type} {activeConn.power} kW: about {speedFor(activeConn).usable} kW
-                            </ThemedText>
+                            <View style={[styles.basisBento, { backgroundColor: bentoLilac.bg }]}>
+                                <View style={[styles.basisIconDot, { backgroundColor: bentoLilac.chip }]}>
+                                    <Zap size={14} color={bentoLilac.fg} fill={bentoLilac.fg} />
+                                </View>
+                                <ThemedText style={[styles.basisText, { color: bentoLilac.fg }]} numberOfLines={2}>
+                                    {vehicleName}
+                                    {selectedVehicle ? ` (${selectedVehicle.currentBattery}%, ${selectedVehicle.batteryCapacity} kWh)` : ''} · up to{' '}
+                                    {speedFor(activeConn).usable} kW on {activeConn.type}
+                                </ThemedText>
+                            </View>
                         ) : null}
 
-                        <View style={[styles.segment, { backgroundColor: colors.surfaceMuted }]}>
+                        {/* Primary-colored Bento segmented tabs */}
+                        <View style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                             {LIMITS.map((l) => {
                                 const on = limitType === l.id;
                                 return (
@@ -944,9 +984,9 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                             setLimitType(l.id);
                                             setLimitValue('');
                                         }}
-                                        style={[styles.segItem, on && { backgroundColor: colors.surface }]}
+                                        style={[styles.segItem, on && { backgroundColor: activePrimary }]}
                                     >
-                                        <ThemedText style={[styles.segText, { color: on ? colors.text : colors.textMuted }]}>
+                                        <ThemedText style={[styles.segText, { color: on ? '#FFFFFF' : colors.textMuted }]}>
                                             {l.label}
                                         </ThemedText>
                                     </Pressable>
@@ -954,20 +994,47 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             })}
                         </View>
 
-                        <View style={[styles.valueBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                            <TextInput
-                                value={limitValue}
-                                onChangeText={(t) => setLimitValue(t.replace(/[^0-9]/g, ''))}
-                                keyboardType="number-pad"
-                                maxLength={5}
-                                placeholder={`Enter ${limitMeta.word}`}
-                                placeholderTextColor={colors.textSoft}
-                                style={[styles.valueInput, { color: colors.text }]}
-                                accessibilityLabel="Limit value"
-                            />
-                            <ThemedText style={[styles.valueUnit, { color: colors.textMuted }]}>{limitMeta.unit}</ThemedText>
+                        {/* Input Bento Card */}
+                        <View
+                            style={[
+                                styles.valueBox,
+                                {
+                                    backgroundColor: colors.surface,
+                                    borderColor: limitNum > 0 ? activePrimary : colors.border,
+                                    borderWidth: limitNum > 0 ? 2 : 1,
+                                },
+                            ]}
+                        >
+                            <View style={{ flex: 1 }}>
+                                <ThemedText style={[styles.valueEyebrow, { color: colors.textMuted }]}>
+                                    TARGET {limitMeta.label.toUpperCase()}
+                                </ThemedText>
+                                <TextInput
+                                    value={limitValue}
+                                    onChangeText={(t) => setLimitValue(t.replace(/[^0-9]/g, ''))}
+                                    keyboardType="number-pad"
+                                    maxLength={5}
+                                    placeholder={`Enter ${limitMeta.word}`}
+                                    placeholderTextColor={colors.textSoft}
+                                    style={[styles.valueInput, { color: colors.text }]}
+                                    accessibilityLabel="Limit value"
+                                />
+                            </View>
+                            <View
+                                style={[
+                                    styles.valueUnitBadge,
+                                    { backgroundColor: limitNum > 0 ? activePrimary : bentoLilac.bg },
+                                ]}
+                            >
+                                <ThemedText
+                                    style={[styles.valueUnit, { color: limitNum > 0 ? '#FFFFFF' : bentoLilac.fg }]}
+                                >
+                                    {limitMeta.unit}
+                                </ThemedText>
+                            </View>
                         </View>
 
+                        {/* Quick-select Bento preset tiles */}
                         {activeConn ? (
                             <View style={styles.quickRow}>
                                 {quickFor(activeConn, limitType).map((q) => {
@@ -976,13 +1043,19 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                         <Pressable
                                             key={q}
                                             accessibilityRole="button"
-                                            onPress={() => setLimitValue(String(q))}
+                                            accessibilityState={{ selected: on }}
+                                            onPress={() => {
+                                                tap();
+                                                setLimitValue(String(q));
+                                            }}
                                             style={[
                                                 styles.quick,
-                                                { backgroundColor: on ? '#273A92' : colors.surface, borderColor: colors.border, borderWidth: on ? 0 : 1 },
+                                                {
+                                                    backgroundColor: on ? activePrimary : bentoLilac.bg,
+                                                },
                                             ]}
                                         >
-                                            <ThemedText style={[styles.quickText, { color: on ? '#FFFFFF' : colors.text }]}>
+                                            <ThemedText style={[styles.quickText, { color: on ? '#FFFFFF' : bentoLilac.fg }]}>
                                                 {q}
                                                 {limitMeta.unit}
                                             </ThemedText>
@@ -992,12 +1065,138 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             </View>
                         ) : null}
 
-                        <View style={[styles.table, { backgroundColor: colors.surface }]}>
+                        {/* 2x2 Neo-Bento Estimate Tile Grid */}
+                        <View style={styles.estimateGrid}>
+                            <View style={styles.estimateRow}>
+                                <View style={[styles.estimateTile, { backgroundColor: bentoBlue.bg }]}>
+                                    <ThemedText style={[styles.estimateEyebrow, { color: bentoBlue.sub }]}>ENERGY</ThemedText>
+                                    <ThemedText style={[styles.estimateVal, { color: bentoBlue.fg }]}>
+                                        {activeEstimate.kwh > 0 ? `${activeEstimate.kwh.toFixed(1)} kWh` : '—'}
+                                    </ThemedText>
+                                </View>
+                                <View style={[styles.estimateTile, { backgroundColor: bentoLilac.bg }]}>
+                                    <ThemedText style={[styles.estimateEyebrow, { color: bentoLilac.sub }]}>TIME</ThemedText>
+                                    <ThemedText style={[styles.estimateVal, { color: bentoLilac.fg }]}>
+                                        {activeEstimate.mins > 0 ? fmtMins(activeEstimate.mins) : '—'}
+                                    </ThemedText>
+                                </View>
+                            </View>
+                            <View style={styles.estimateRow}>
+                                <View style={[styles.estimateTile, { backgroundColor: bentoCoral.bg }]}>
+                                    <ThemedText style={[styles.estimateEyebrow, { color: bentoCoral.sub }]}>EST. COST</ThemedText>
+                                    <ThemedText style={[styles.estimateVal, { color: bentoCoral.fg }]}>
+                                        {activeEstimate.cost > 0 ? formatRupees(activeEstimate.cost) : '—'}
+                                    </ThemedText>
+                                </View>
+                                <View style={[styles.estimateTile, { backgroundColor: bentoMint.bg }]}>
+                                    <ThemedText style={[styles.estimateEyebrow, { color: bentoMint.sub }]}>FINISH SOC</ThemedText>
+                                    <ThemedText style={[styles.estimateVal, { color: bentoMint.fg }]}>
+                                        {selectedVehicle ? `${activeEstimate.endSoc}%` : '—'}
+                                    </ThemedText>
+                                </View>
+                            </View>
+                        </View>
+
+                        <View style={styles.sheetActions}>
+                            {limitNum > 0 ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    onPress={() => {
+                                        tap();
+                                        setLimitValue('');
+                                    }}
+                                    style={({ pressed }) => [
+                                        styles.sheetClearBtn,
+                                        {
+                                            backgroundColor: colors.surface,
+                                            borderColor: colors.border,
+                                            opacity: pressed ? 0.75 : 1,
+                                        },
+                                    ]}
+                                >
+                                    <ThemedText style={[styles.sheetClearText, { color: colors.error }]}>Clear</ThemedText>
+                                </Pressable>
+                            ) : null}
+                            <Pressable
+                                accessibilityRole="button"
+                                onPress={() => {
+                                    tap();
+                                    setSettingsOpen(false);
+                                }}
+                                style={({ pressed }) => [
+                                    styles.sheetApplyBtn,
+                                    { backgroundColor: activePrimary, opacity: pressed ? 0.85 : 1 },
+                                ]}
+                            >
+                                <ThemedText style={styles.sheetApplyText}>
+                                    {limitNum > 0 ? `Apply · ${settingsSummary}` : 'Done'}
+                                </ThemedText>
+                            </Pressable>
+                        </View>
+                    </View>
+                </KeyboardAvoidingView>
+            </Modal>
+
+            {/* Tariff and penalty schedule (Bento tile cards) */}
+            <Modal visible={tariffOpen} transparent animationType="slide" onRequestClose={() => setTariffOpen(false)}>
+                <View style={styles.overlay}>
+                    <Pressable style={StyleSheet.absoluteFill} onPress={() => setTariffOpen(false)} />
+                    <View
+                        style={[
+                            styles.sheet,
+                            {
+                                backgroundColor: colors.background,
+                                borderTopColor: colors.border,
+                                paddingBottom: Math.max(16, insets.bottom + 8),
+                            },
+                        ]}
+                    >
+                        <View style={[styles.grab, { backgroundColor: colors.border }]} />
+                        <View style={styles.sheetHead}>
+                            <View style={{ flex: 1 }}>
+                                <ThemedText style={[styles.sheetEyebrow, { color: colors.primary }]} numberOfLines={1}>
+                                    {station.name.toUpperCase()}
+                                </ThemedText>
+                                <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Tariff & penalty schedule</ThemedText>
+                            </View>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Close"
+                                onPress={() => {
+                                    tap();
+                                    setTariffOpen(false);
+                                }}
+                                style={({ pressed }) => [
+                                    styles.sheetCloseBtn,
+                                    {
+                                        backgroundColor: colors.surface,
+                                        borderColor: colors.border,
+                                        opacity: pressed ? 0.75 : 1,
+                                    },
+                                ]}
+                            >
+                                <X size={18} color={colors.text} />
+                            </Pressable>
+                        </View>
+
+                        <View style={styles.estimateRow}>
+                            <View style={[styles.estimateTile, { backgroundColor: bentoBlue.bg }]}>
+                                <ThemedText style={[styles.estimateEyebrow, { color: bentoBlue.sub }]}>ALL-IN RATE</ThemedText>
+                                <ThemedText style={[styles.estimateVal, { color: bentoBlue.fg }]}>
+                                    ₹{allInPrice(minPrice).toFixed(2)}/kWh
+                                </ThemedText>
+                            </View>
+                            <View style={[styles.estimateTile, { backgroundColor: bentoSun.bg }]}>
+                                <ThemedText style={[styles.estimateEyebrow, { color: bentoSun.sub }]}>IDLE PENALTY</ThemedText>
+                                <ThemedText style={[styles.estimateVal, { color: bentoSun.fg }]}>₹5 / min</ThemedText>
+                            </View>
+                        </View>
+
+                        <View style={[styles.table, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                             {[
-                                ['Energy', activeEstimate.kwh > 0 ? `${activeEstimate.kwh.toFixed(1)} kWh` : '—'],
-                                ['Time', activeEstimate.mins > 0 ? fmtMins(activeEstimate.mins) : '—'],
-                                ['Cost', activeEstimate.cost > 0 ? formatRupees(activeEstimate.cost) : '—'],
-                                ['Battery at finish', selectedVehicle ? `${activeEstimate.endSoc}%` : '—'],
+                                ['Energy base rate', `₹${minPrice.toFixed(2)} / kWh`],
+                                ['GST (CGST 9% + SGST 9%)', '+18%'],
+                                ['Idle fee grace window', '15 min free'],
                             ].map(([k, v], i) => (
                                 <View
                                     key={k}
@@ -1006,59 +1205,11 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                         i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
                                     ]}
                                 >
-                                    <ThemedText style={[styles.tableKey, { color: colors.textMuted }]}>{k}</ThemedText>
+                                    <ThemedText style={[styles.tableKey, { color: colors.textMuted, fontWeight: '500' }]}>{k}</ThemedText>
                                     <ThemedText style={[styles.tableVal, { color: colors.text }]}>{v}</ThemedText>
                                 </View>
                             ))}
                         </View>
-
-                        {limitNum > 0 ? (
-                            <Pressable accessibilityRole="button" onPress={() => setLimitValue('')} style={styles.clear}>
-                                <ThemedText style={[styles.clearText, { color: colors.error }]}>Clear limit</ThemedText>
-                            </Pressable>
-                        ) : null}
-                    </View>
-                </KeyboardAvoidingView>
-            </Modal>
-
-            {/* Tariff and penalty schedule */}
-            <Modal visible={tariffOpen} transparent animationType="slide" onRequestClose={() => setTariffOpen(false)}>
-                <View style={styles.overlay}>
-                    <Pressable style={StyleSheet.absoluteFill} onPress={() => setTariffOpen(false)} />
-                    <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16 }]}>
-                        <View style={[styles.grab, { backgroundColor: colors.border }]} />
-                        <View style={styles.sheetHead}>
-                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Tariff & penalty schedule</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setTariffOpen(false)} hitSlop={10}>
-                                <X size={22} color={colors.text} />
-                            </Pressable>
-                        </View>
-                        <ThemedText style={[styles.basis, { color: colors.textMuted }]}>{station.name}</ThemedText>
-                        {[
-                            ['Energy', `₹${minPrice.toFixed(2)} / kWh`],
-                            ['GST (CGST 9% + SGST 9%)', '+18%'],
-                            ['You pay', `₹${allInPrice(minPrice).toFixed(2)} / kWh`],
-                            ['Idle fee grace', '15 min free'],
-                            ['Idle fee after that', '₹5 / min'],
-                        ].map(([k, v], i) => (
-                            <View
-                                key={k}
-                                style={[
-                                    styles.tableRow,
-                                    i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
-                                ]}
-                            >
-                                <ThemedText
-                                    style={[
-                                        styles.tableKey,
-                                        { color: i === 2 ? colors.text : colors.textMuted, fontWeight: i === 2 ? '700' : '500' },
-                                    ]}
-                                >
-                                    {k}
-                                </ThemedText>
-                                <ThemedText style={[styles.tableVal, { color: i === 4 ? colors.error : colors.text }]}>{v}</ThemedText>
-                            </View>
-                        ))}
                     </View>
                 </View>
             </Modal>
@@ -1128,26 +1279,39 @@ const styles = StyleSheet.create({
     dialogActions: { flexDirection: 'row', gap: 10, marginTop: 6 },
     dialogBtn: { flex: 1, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     dialogBtnText: { fontSize: 15, fontWeight: '700' },
-    overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
+    overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+    sheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, borderTopWidth: 1, padding: 16 },
     grab: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 12 },
-    sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    sheetEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, marginBottom: 2 },
+    sheetCloseBtn: { width: 38, height: 38, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
-    done: { fontSize: 17, fontWeight: '700' },
-    basis: { fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 6, marginBottom: 12 },
-    segment: { flexDirection: 'row', borderRadius: 16, padding: 3 },
-    segItem: { flex: 1, height: 34, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+    basisBento: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, marginBottom: 12 },
+    basisIconDot: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    basisText: { flex: 1, fontSize: 12.5, lineHeight: 17, fontWeight: '600' },
+    segment: { flexDirection: 'row', borderRadius: 16, borderWidth: 1, padding: 4 },
+    segItem: { flex: 1, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     segText: { fontSize: 13, fontWeight: '700' },
-    valueBox: { flexDirection: 'row', alignItems: 'center', height: 60, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, marginTop: 14 },
-    valueInput: { flex: 1, fontSize: 26, fontWeight: '800' },
-    valueUnit: { fontSize: 18, fontWeight: '700', marginLeft: 8 },
-    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-    quick: { height: 36, paddingHorizontal: 16, borderRadius: 16, justifyContent: 'center' },
-    quickText: { fontSize: 14, fontWeight: '700' },
-    table: { borderRadius: 16, marginTop: 14, paddingHorizontal: 16 },
-    tableRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 13 },
-    tableKey: { fontSize: 15 },
-    tableVal: { fontSize: 15, fontWeight: '700' },
-    clear: { alignItems: 'center', paddingVertical: 12 },
-    clearText: { fontSize: 15, fontWeight: '600' },
+    valueBox: { flexDirection: 'row', alignItems: 'center', minHeight: 68, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, marginTop: 12 },
+    valueEyebrow: { fontSize: 10.5, fontWeight: '700', letterSpacing: 0.5, marginBottom: 2 },
+    valueInput: { fontSize: 26, fontWeight: '800', paddingVertical: 0 },
+    valueUnitBadge: { height: 36, minWidth: 42, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
+    valueUnit: { fontSize: 15, fontWeight: '800' },
+    quickRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+    quick: { flex: 1, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    quickText: { fontSize: 14, fontWeight: '800' },
+    estimateGrid: { gap: 8, marginTop: 12 },
+    estimateRow: { flexDirection: 'row', gap: 8 },
+    estimateTile: { flex: 1, borderRadius: 16, padding: 12 },
+    estimateEyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
+    estimateVal: { fontSize: 20, lineHeight: 25, fontWeight: '800', marginTop: 4 },
+    table: { borderRadius: 16, borderWidth: 1, marginTop: 10, paddingHorizontal: 14 },
+    tableRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 },
+    tableKey: { fontSize: 14.5 },
+    tableVal: { fontSize: 14.5, fontWeight: '700' },
+    sheetActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+    sheetClearBtn: { height: 50, borderRadius: 16, borderWidth: 1, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+    sheetClearText: { fontSize: 15, fontWeight: '700' },
+    sheetApplyBtn: { flex: 1, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+    sheetApplyText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
 });
