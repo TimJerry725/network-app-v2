@@ -283,14 +283,6 @@ export function PlaceSearchModal({
                                 >
                                     Your current location
                                 </ThemedText>
-                                <ThemedText
-                                    style={[styles.sub, { color: colors.textMuted }]}
-                                    numberOfLines={1}
-                                    ellipsizeMode="tail"
-                                    adjustsFontSizeToFit={false}
-                                >
-                                    Use GPS location
-                                </ThemedText>
                             </View>
                         </Pressable>
                     ) : null}
@@ -328,16 +320,6 @@ export function PlaceSearchModal({
                                 >
                                     {p.title}
                                 </ThemedText>
-                                {p.subtitle ? (
-                                    <ThemedText
-                                        style={[styles.sub, { color: colors.textMuted }]}
-                                        numberOfLines={1}
-                                        ellipsizeMode="tail"
-                                        adjustsFontSizeToFit={false}
-                                    >
-                                        {p.subtitle}
-                                    </ThemedText>
-                                ) : null}
                             </View>
                         </Pressable>
                     ))}
@@ -369,16 +351,6 @@ export function PlaceSearchModal({
                                 >
                                     {loc.label}
                                 </ThemedText>
-                                {loc.subtitle ? (
-                                    <ThemedText
-                                        style={[styles.sub, { color: colors.textMuted }]}
-                                        numberOfLines={1}
-                                        ellipsizeMode="tail"
-                                        adjustsFontSizeToFit={false}
-                                    >
-                                        {loc.subtitle}
-                                    </ThemedText>
-                                ) : null}
                             </View>
                         </Pressable>
                     ))}
