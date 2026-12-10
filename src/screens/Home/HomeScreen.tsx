@@ -1,7 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
+import {
+    Animated,
+    PanResponder,
+    Platform,
+    Pressable,
+    ScrollView,
+    ScrollViewInstance,
+    StyleSheet,
+    View,
+    useWindowDimensions,
+} from 'react-native';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
-import { TextInput } from '../../components/ThemedTextInput';
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
@@ -12,7 +21,10 @@ import {
     Tag,
     CircleCheck,
     CreditCard,
+    Landmark,
+    Plus,
     SlidersHorizontal,
+    Utensils,
     LocateFixed,
     ArrowUpRight,
     Wifi,
@@ -41,11 +53,12 @@ import { CarPinIcon } from '../../components/CarPinIcon';
 import { Ccs2Icon } from '../../components/Ccs2Icon';
 import { Type2Icon } from '../../components/Type2Icon';
 import { Glass, GlassButton } from '../../components/glass/Glass';
+import { PlaceSearchModal } from '../../components/PlaceSearchModal';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { DEFAULT_REGION, distanceKm } from '../../utils/geo';
 import { allInPrice, formatRupees } from '../../utils/pulse';
 
-type QuickFilter = '' | 'CCS2' | 'Type 2' | 'Available';
+type QuickFilter = '' | 'CCS2' | 'Type 2' | 'Available' | 'ATM' | 'Restaurant';
 
 const NEARBY_KM = 25;
 const NEARBY_MAX = 12;
@@ -83,9 +96,10 @@ export default function HomeScreen({ navigation }: any) {
 
     const mapRef = useRef<MapView>(null);
     const listRef = useRef<ScrollViewInstance>(null);
-    const searchRef = useRef<TextInputInstance>(null);
     const [search, setSearch] = useState('');
-    const [quick, setQuick] = useState<QuickFilter>('CCS2');
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [selectedPlace, setSelectedPlace] = useState<{ title: string; latitude: number; longitude: number } | null>(null);
+    const [quick, setQuick] = useState<QuickFilter>('');
     const [criteria, setCriteria] = useState<MapFilterState>(DEFAULT_MAP_FILTERS);
     const [sheetOpen, setSheetOpen] = useState(false);
     const [userLoc, setUserLoc] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -111,7 +125,7 @@ export default function HomeScreen({ navigation }: any) {
     }, []);
 
     const stations = useMemo(() => {
-        const ref = userLoc ?? DEFAULT_REGION;
+        const ref = selectedPlace ?? userLoc ?? DEFAULT_REGION;
         const q = search.trim().toLowerCase();
         const list = allStations
             .filter((s) => {
@@ -119,6 +133,8 @@ export default function HomeScreen({ navigation }: any) {
                 if (!stationMatchesMapFilters(s, criteria)) return false;
                 if (quick === 'CCS2' || quick === 'Type 2') return s.connectors.some((c) => c.type === quick);
                 if (quick === 'Available') return s.connectors.some((c) => c.status === 'Available');
+                if (quick === 'ATM') return s.amenities.some((a) => /atm|bank/i.test(a));
+                if (quick === 'Restaurant') return s.amenities.some((a) => /restaurant|food court|cafe|coffee/i.test(a));
                 return true;
             })
             .map((s) => {
@@ -150,16 +166,28 @@ export default function HomeScreen({ navigation }: any) {
     const TILE_STEP = TILE_W + TILE_GAP;
     const TILE_SIDE_PAD = Math.max(16, (screenW - TILE_W) / 2);
     const NAV_H = insets.bottom + 96;
+    const snapOffsets = useMemo(
+        () => stations.map((_, i) => (i === 0 ? 0 : Math.max(0, 16 + i * TILE_STEP - TILE_SIDE_PAD))),
+        [stations, TILE_STEP, TILE_SIDE_PAD]
+    );
 
     const scrollToTileIndex = (idx: number) => {
-        if (idx < 0 || idx >= stations.length) return;
-        listRef.current?.scrollTo({ x: Math.max(0, idx * TILE_STEP), animated: true });
+        if (idx < 0 || idx >= snapOffsets.length) return;
+        listRef.current?.scrollTo({ x: snapOffsets[idx], animated: true });
     };
 
     const syncCenteredStation = (offsetX: number) => {
-        if (stations.length === 0) return;
-        const idx = Math.max(0, Math.min(stations.length - 1, Math.round(offsetX / TILE_STEP)));
-        const centered = stations[idx];
+        if (stations.length === 0 || snapOffsets.length === 0) return;
+        let bestIdx = 0;
+        let bestDist = Math.abs(offsetX - snapOffsets[0]);
+        for (let i = 1; i < snapOffsets.length; i++) {
+            const d = Math.abs(offsetX - snapOffsets[i]);
+            if (d < bestDist) {
+                bestDist = d;
+                bestIdx = i;
+            }
+        }
+        const centered = stations[bestIdx];
         if (centered && centered.id !== selected?.id) {
             tap();
             setSelectedId(centered.id);
@@ -170,6 +198,8 @@ export default function HomeScreen({ navigation }: any) {
         { id: 'CCS2', label: 'CCS2', icon: (c) => <Ccs2Icon size={16} color={c} /> },
         { id: 'Type 2', label: 'Type 2', icon: (c) => <Type2Icon size={16} color={c} /> },
         { id: 'Available', label: 'Available', icon: (c) => <CircleCheck size={16} color={quick === 'Available' ? c : colors.success} /> },
+        { id: 'ATM', label: 'ATM', icon: (c) => <Landmark size={15} color={c} /> },
+        { id: 'Restaurant', label: 'Restaurant', icon: (c) => <Utensils size={15} color={c} /> },
     ];
 
     const pinColor = (s: Station) => {
@@ -218,35 +248,49 @@ export default function HomeScreen({ navigation }: any) {
                 ) : null}
             </MapView>
 
-            {/* Top: search, chips, wallet */}
+            {/* Top: search, avatar, filter chips */}
             <View style={{ paddingTop: insets.top + 6 }} pointerEvents="box-none">
                 <View style={[styles.pad, styles.searchRow]}>
-                    <Glass radius={28} style={[styles.search, { flex: 1, backgroundColor: panelBg, paddingRight: search ? 8 : 16 }]}>
-                        <Search size={19} color={colors.textMuted} strokeWidth={2} />
-                        <TextInput
-                            ref={searchRef}
-                            value={search}
-                            onChangeText={setSearch}
-                            placeholder="Search stations…"
-                            placeholderTextColor={colors.textMuted}
-                            returnKeyType="search"
-                            style={[styles.searchInput, { color: colors.text }]}
-                            accessibilityLabel="Search stations"
-                        />
-                        {search ? (
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Clear search"
-                                onPress={() => {
-                                    tap();
-                                    setSearch('');
-                                }}
-                                style={[styles.mic, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(120,120,128,0.14)' }]}
+                    <Pressable
+                        accessibilityRole="search"
+                        accessibilityLabel="Search places or stations"
+                        onPress={() => {
+                            tap();
+                            setSearchOpen(true);
+                        }}
+                        style={{ flex: 1 }}
+                    >
+                        <Glass radius={28} interactive style={[styles.search, { backgroundColor: panelBg, paddingRight: selectedPlace || search ? 8 : 16 }]}>
+                            <Search size={19} color={colors.textMuted} strokeWidth={2} />
+                            <ThemedText
+                                style={[styles.searchPlaceholder, { color: selectedPlace || search ? colors.text : colors.textMuted }]}
+                                numberOfLines={1}
+                                ellipsizeMode="tail"
+                                adjustsFontSizeToFit={false}
                             >
-                                <X size={18} color={colors.text} />
-                            </Pressable>
-                        ) : null}
-                    </Glass>
+                                {selectedPlace?.title || search || 'Search stations…'}
+                            </ThemedText>
+                            {selectedPlace || search ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Clear search"
+                                    hitSlop={6}
+                                    onPress={(e) => {
+                                        e.stopPropagation?.();
+                                        tap();
+                                        setSelectedPlace(null);
+                                        setSearch('');
+                                        if (userLoc) {
+                                            mapRef.current?.animateToRegion({ ...userLoc, latitudeDelta: 0.06, longitudeDelta: 0.06 }, 450);
+                                        }
+                                    }}
+                                    style={[styles.mic, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(120,120,128,0.14)' }]}
+                                >
+                                    <X size={18} color={colors.text} />
+                                </Pressable>
+                            ) : null}
+                        </Glass>
+                    </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => { tap(); navigation.navigate('Profile'); }}>
                         <Glass radius={24} interactive style={[styles.avatarBtn, { backgroundColor: colors.primaryStrong }]}>
                             <ThemedText style={[styles.avatarText, { color: '#FFFFFF' }]}>{(user.fullName || 'U').charAt(0).toUpperCase()}</ThemedText>
@@ -255,40 +299,71 @@ export default function HomeScreen({ navigation }: any) {
                 </View>
 
                 <View style={[styles.pad, styles.chipRow]}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.chips}>
-                    {chips.map((c) => {
-                        const active = quick === c.id;
-                        const fg = active ? '#FFFFFF' : colors.text;
-                        return (
-                            <Pressable
-                                key={c.id}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: active }}
-                                onPress={() => {
-                                    tap();
-                                    setQuick((q) => (q === c.id ? '' : c.id));
-                                }}
-                            >
-                                <Glass radius={22} tint={active ? colors.primaryStrong : undefined} style={[styles.chip, { backgroundColor: active ? colors.primaryStrong : panelBg }]}>
-                                    {c.icon(fg)}
-                                    <ThemedText style={[styles.chipText, { color: fg }]}>{c.label}</ThemedText>
-                                </Glass>
-                            </Pressable>
-                        );
-                    })}
-                </ScrollView>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.chips}>
+                        {chips.map((c) => {
+                            const active = quick === c.id;
+                            const fg = active ? '#FFFFFF' : colors.text;
+                            return (
+                                <Pressable
+                                    key={c.id}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected: active }}
+                                    onPress={() => {
+                                        tap();
+                                        setQuick((q) => (q === c.id ? '' : c.id));
+                                    }}
+                                >
+                                    <Glass radius={22} tint={active ? colors.primaryStrong : undefined} style={[styles.chip, { backgroundColor: active ? colors.primaryStrong : panelBg }]}>
+                                        {c.icon(fg)}
+                                        <ThemedText style={[styles.chipText, { color: fg }]}>{c.label}</ThemedText>
+                                    </Glass>
+                                </Pressable>
+                            );
+                        })}
+                    </ScrollView>
+                </View>
 
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Wallet ${formatRupees(user.walletBalance, 2)}`} onPress={() => navigation.navigate('Wallet')}>
-                        <Glass radius={20} style={[styles.wallet, { backgroundColor: panelBg }]}>
-                            <CreditCard size={16} color={colors.success} />
-                            <ThemedText style={[styles.walletValue, { color: colors.text }]}>{formatRupees(user.walletBalance, 2)}</ThemedText>
+                {/* Wallet pill below filters in the right corner */}
+                <View style={[styles.pad, styles.walletRow]} pointerEvents="box-none">
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Wallet balance ${formatRupees(user.walletBalance, 2)}. Tap to open wallet`}
+                        onPress={() => {
+                            tap();
+                            navigation.navigate('Wallet');
+                        }}
+                        style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
+                    >
+                        <Glass radius={22} interactive style={[styles.walletPill, { backgroundColor: panelBg }]}>
+                            <View style={[styles.walletIconWrap, { backgroundColor: 'rgba(111, 190, 68, 0.18)' }]}>
+                                <CreditCard size={14} color={colors.success} />
+                            </View>
+                            <ThemedText style={[styles.walletValue, { color: colors.text }]} numberOfLines={1}>
+                                {formatRupees(user.walletBalance, 0)}
+                            </ThemedText>
+                            <View style={[styles.walletPlus, { backgroundColor: colors.primarySoft }]}>
+                                <Plus size={12} color={colors.primary} strokeWidth={2.8} />
+                            </View>
                         </Glass>
                     </Pressable>
                 </View>
             </View>
 
             {/* Right-hand glass buttons */}
-            <View style={[styles.side, { bottom: NAV_H + 160 }]} pointerEvents="box-none">
+            <View
+                style={[
+                    styles.side,
+                    {
+                        bottom:
+                            activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED'
+                                ? NAV_H + 206
+                                : trackedChargers.length > 0
+                                  ? NAV_H + 112
+                                  : NAV_H + 178,
+                    },
+                ]}
+                pointerEvents="box-none"
+            >
                 <GlassButton label="Filters" size={44} onPress={() => setSheetOpen(true)} tint={filterCount > 0 ? colors.primaryStrong : undefined}>
                     <SlidersHorizontal size={19} color={filterCount > 0 ? '#FFFFFF' : colors.text} />
                 </GlassButton>
@@ -491,8 +566,7 @@ export default function HomeScreen({ navigation }: any) {
                             ref={listRef}
                             horizontal
                             showsHorizontalScrollIndicator={false}
-                            snapToInterval={TILE_STEP}
-                            snapToAlignment="start"
+                            snapToOffsets={snapOffsets.length > 1 ? snapOffsets : undefined}
                             decelerationRate="fast"
                             scrollEventThrottle={16}
                             onScrollEndDrag={(e) => {
@@ -501,7 +575,7 @@ export default function HomeScreen({ navigation }: any) {
                                 }
                             }}
                             onMomentumScrollEnd={(e) => syncCenteredStation(e.nativeEvent.contentOffset.x)}
-                            contentContainerStyle={[styles.list, { paddingHorizontal: TILE_SIDE_PAD }]}
+                            contentContainerStyle={[styles.list, { paddingLeft: 16, paddingRight: TILE_SIDE_PAD }]}
                         >
                             {stations.length === 0 ? (
                                 <Glass radius={24} style={[styles.card, { width: TILE_W }]}>
@@ -595,6 +669,36 @@ export default function HomeScreen({ navigation }: any) {
             </View>
 
             <MapFilterSheet visible={sheetOpen} criteria={criteria} onClose={() => setSheetOpen(false)} onApply={(c) => { setCriteria(c); setSheetOpen(false); }} />
+
+            <PlaceSearchModal
+                visible={searchOpen}
+                onClose={() => setSearchOpen(false)}
+                placeholder="Search places or stations…"
+                initialQuery={selectedPlace?.title ?? search}
+                bias={selectedPlace ?? userLoc ?? DEFAULT_REGION}
+                variant="glass"
+                stations={allStations}
+                onSelectPlace={(p) => {
+                    setSelectedPlace({ title: p.title, latitude: p.latitude, longitude: p.longitude });
+                    setSearch('');
+                    setSelectedId(null);
+                    mapRef.current?.animateToRegion(
+                        { latitude: p.latitude - 0.012, longitude: p.longitude, latitudeDelta: 0.06, longitudeDelta: 0.06 },
+                        500
+                    );
+                }}
+                onSelectStation={(st) => {
+                    setSelectedPlace(null);
+                    setSearch('');
+                    setSelectedId(st.id);
+                    const idx = stations.findIndex((x) => x.id === st.id);
+                    if (idx >= 0) scrollToTileIndex(idx);
+                }}
+                onSubmitFallback={(q) => {
+                    setSelectedPlace(null);
+                    setSearch(q);
+                }}
+            />
         </View>
     );
 }
@@ -604,16 +708,19 @@ const styles = StyleSheet.create({
     pad: { paddingHorizontal: 16 },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     avatarBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 18, fontWeight: '800' },
+    avatarText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, fontWeight: '800' },
     search: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 8 },
-    searchInput: { flex: 1, fontSize: 15, fontWeight: '500' },
+    searchPlaceholder: { flex: 1, fontSize: 15, fontWeight: '500' },
     mic: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
     chipRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
     chips: { gap: 8, paddingRight: 4 },
     chip: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
     chipText: { fontSize: 13, fontWeight: '600' },
-    wallet: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
-    walletValue: { fontSize: 13, fontWeight: '700' },
+    walletRow: { alignItems: 'flex-end', marginTop: 8 },
+    walletPill: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: 8 },
+    walletIconWrap: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+    walletPlus: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+    walletValue: { fontFamily: FONT_FAMILIES.bold, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
     side: { position: 'absolute', right: 16, gap: 8 },
     strip: { position: 'absolute', left: 0, right: 0 },
     stripHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 8 },

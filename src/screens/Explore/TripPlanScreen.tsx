@@ -3,7 +3,6 @@ import {
     ActivityIndicator,
     Alert,
     Animated,
-    KeyboardAvoidingView,
     Linking,
     Modal,
     PanResponder,
@@ -36,11 +35,10 @@ import {
     Zap,
 } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
-import { TextInput } from '../../components/ThemedTextInput';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { useSavedTrips } from '../../context/SavedTripsContext';
-import { TRIP_LOCATIONS, TripLocation, TripPlan, TripStop, createTripPlan } from '../../constants/TripPlanner';
+import { TRIP_LOCATIONS, TripLocation, TripPlan, TripStop, createTripPlan, findTripLocationById, registerTripLocation } from '../../constants/TripPlanner';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { DEFAULT_MAP_FILTERS, MapFilterSheet, MapFilterState, countMapFilters, stationMatchesMapFilters } from '../../components/MapFilterSheet';
 import { tripPlannerService } from '../../services/api/tripPlannerService';
@@ -48,6 +46,7 @@ import { buildRouteOptionCoordinates, getRouteCorridorNames } from '../../utils/
 import { PulseButton } from '../../components/pulse/PulseKit';
 import { CardField, SkinCard, SKINS, CardSkin } from '../../components/stack/StackKit';
 import { Glass, GlassButton } from '../../components/glass/Glass';
+import { PlaceSearchModal } from '../../components/PlaceSearchModal';
 import { formatRupees } from '../../utils/pulse';
 
 type RouteOption = {
@@ -95,7 +94,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const [originId, setOriginId] = useState<string>(p.originId ?? 'coimbatore');
     const [destinationId, setDestinationId] = useState<string>(p.destinationId ?? 'bengaluru');
     const [routePicker, setRoutePicker] = useState<'origin' | 'destination' | null>(null);
-    const [routeQuery, setRouteQuery] = useState('');
+    const [placeSearchField, setPlaceSearchField] = useState<'origin' | 'destination' | null>(null);
     const arriveSoc: number = p.arriveSoc ?? 20;
 
     useEffect(() => {
@@ -126,8 +125,8 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const [showRouteOptions, setShowRouteOptions] = useState(false);
     const [showChargers, setShowChargers] = useState(false);
 
-    const origin: TripLocation = useMemo(() => TRIP_LOCATIONS.find((l) => l.id === originId) ?? TRIP_LOCATIONS[0], [originId]);
-    const destination: TripLocation = useMemo(() => TRIP_LOCATIONS.find((l) => l.id === destinationId) ?? TRIP_LOCATIONS[1], [destinationId]);
+    const origin: TripLocation = useMemo(() => findTripLocationById(originId) ?? TRIP_LOCATIONS[0], [originId]);
+    const destination: TripLocation = useMemo(() => findTripLocationById(destinationId) ?? TRIP_LOCATIONS[1], [destinationId]);
     const saved = isTripSaved(originId, destinationId);
 
     const mk = (focus: 'Fastest' | 'Comfort' | 'Budget') =>
@@ -637,12 +636,12 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
 
             <MapFilterSheet visible={showFilters} criteria={filters} onClose={() => setShowFilters(false)} onApply={(n) => { setFilters(n); setShowFilters(false); }} />
 
-            <Modal visible={routePicker !== null} transparent animationType="slide" onRequestClose={() => { setRoutePicker(null); setRouteQuery(''); }}>
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalOverlay}>
+            <Modal visible={routePicker !== null} transparent animationType="slide" onRequestClose={() => setRoutePicker(null)}>
+                <View style={styles.modalOverlay}>
                     <Glass radius={28} style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
                         <View style={styles.modalHead}>
                             <ThemedText style={[styles.modalTitle, { color: colors.text }]}>Change route</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => { setRoutePicker(null); setRouteQuery(''); }} hitSlop={10}>
+                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setRoutePicker(null)} hitSlop={10}>
                                 <X size={20} color={colors.textMuted} />
                             </Pressable>
                         </View>
@@ -650,7 +649,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                         <View style={styles.modalTabs}>
                             <Pressable
                                 accessibilityRole="button"
-                                onPress={() => { tap(); setRoutePicker('origin'); setRouteQuery(''); }}
+                                onPress={() => { tap(); setRoutePicker('origin'); }}
                                 style={[
                                     styles.modalTab,
                                     { backgroundColor: routePicker === 'origin' ? VIOLET : glassInner },
@@ -673,7 +672,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                             </Pressable>
                             <Pressable
                                 accessibilityRole="button"
-                                onPress={() => { tap(); setRoutePicker('destination'); setRouteQuery(''); }}
+                                onPress={() => { tap(); setRoutePicker('destination'); }}
                                 style={[
                                     styles.modalTab,
                                     { backgroundColor: routePicker === 'destination' ? VIOLET : glassInner },
@@ -684,77 +683,93 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                             </Pressable>
                         </View>
 
-                        <View style={[styles.modalSearchWrap, { backgroundColor: glassInner, borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' }]}>
+                        <Pressable
+                            accessibilityRole="search"
+                            accessibilityLabel={routePicker === 'origin' ? 'Search starting place' : 'Search destination place'}
+                            onPress={() => {
+                                tap();
+                                const target = routePicker ?? 'destination';
+                                setRoutePicker(null);
+                                setPlaceSearchField(target);
+                            }}
+                            style={[styles.modalSearchWrap, { backgroundColor: glassInner, borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' }]}
+                        >
                             <Search size={16} color={colors.textMuted} />
-                            <TextInput
-                                value={routeQuery}
-                                onChangeText={setRouteQuery}
-                                placeholder={routePicker === 'origin' ? 'Type starting city…' : 'Type destination city…'}
-                                placeholderTextColor={colors.textSoft}
-                                autoCorrect={false}
-                                returnKeyType="search"
-                                style={[styles.modalSearchInput, { color: colors.text }]}
-                                accessibilityLabel={routePicker === 'origin' ? 'Search starting city' : 'Search destination city'}
-                            />
-                            {routeQuery.length > 0 ? (
-                                <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setRouteQuery('')} hitSlop={8}>
-                                    <X size={16} color={colors.textMuted} />
-                                </Pressable>
-                            ) : null}
-                        </View>
+                            <ThemedText style={[styles.modalSearchInput, { color: colors.textMuted }]}>
+                                {routePicker === 'origin' ? 'Search starting place…' : 'Search destination…'}
+                            </ThemedText>
+                        </Pressable>
 
                         <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                            {(() => {
-                                const q = routeQuery.trim().toLowerCase();
-                                const matches = q
-                                    ? TRIP_LOCATIONS.filter((l) => `${l.label} ${l.subtitle ?? ''}`.toLowerCase().includes(q))
-                                    : TRIP_LOCATIONS;
-                                if (matches.length === 0) {
-                                    return (
-                                        <ThemedText style={[styles.modalEmpty, { color: colors.textMuted }]}>
-                                            No matching cities for “{routeQuery.trim()}”
-                                        </ThemedText>
-                                    );
-                                }
-                                return matches.map((loc) => {
-                                    const activeId = routePicker === 'origin' ? originId : destinationId;
-                                    const selected = loc.id === activeId;
-                                    return (
-                                        <Pressable
-                                            key={loc.id}
-                                            accessibilityRole="button"
-                                            onPress={() => {
-                                                tap();
-                                                if (routePicker === 'origin') {
-                                                    if (loc.id === destinationId) setDestinationId(originId);
-                                                    setOriginId(loc.id);
-                                                } else {
-                                                    if (loc.id === originId) setOriginId(destinationId);
-                                                    setDestinationId(loc.id);
-                                                }
-                                                setRoutePicker(null);
-                                                setRouteQuery('');
-                                            }}
-                                            style={({ pressed }) => [
-                                                styles.locRow,
-                                                { borderTopColor: colors.border, opacity: pressed ? 0.65 : 1 },
-                                            ]}
-                                        >
-                                            <View style={{ flex: 1 }}>
-                                                <ThemedText style={[styles.locTitle, { color: selected ? VIOLET : colors.text }]}>{loc.label}</ThemedText>
-                                                {loc.subtitle ? (
-                                                    <ThemedText style={[styles.locSub, { color: colors.textMuted }]} numberOfLines={1}>{loc.subtitle}</ThemedText>
-                                                ) : null}
-                                            </View>
-                                            {selected ? <Check size={18} color={VIOLET} strokeWidth={2.5} /> : null}
-                                        </Pressable>
-                                    );
-                                });
-                            })()}
+                            {TRIP_LOCATIONS.map((loc) => {
+                                const activeId = routePicker === 'origin' ? originId : destinationId;
+                                const selected = loc.id === activeId;
+                                return (
+                                    <Pressable
+                                        key={loc.id}
+                                        accessibilityRole="button"
+                                        onPress={() => {
+                                            tap();
+                                            if (routePicker === 'origin') {
+                                                if (loc.id === destinationId) setDestinationId(originId);
+                                                setOriginId(loc.id);
+                                            } else {
+                                                if (loc.id === originId) setOriginId(destinationId);
+                                                setDestinationId(loc.id);
+                                            }
+                                            setRoutePicker(null);
+                                        }}
+                                        style={({ pressed }) => [
+                                            styles.locRow,
+                                            { borderTopColor: colors.border, opacity: pressed ? 0.65 : 1 },
+                                        ]}
+                                    >
+                                        <View style={{ flex: 1 }}>
+                                            <ThemedText style={[styles.locTitle, { color: selected ? VIOLET : colors.text }]}>{loc.label}</ThemedText>
+                                            {loc.subtitle ? (
+                                                <ThemedText style={[styles.locSub, { color: colors.textMuted }]} numberOfLines={1}>{loc.subtitle}</ThemedText>
+                                            ) : null}
+                                        </View>
+                                        {selected ? <Check size={18} color={VIOLET} strokeWidth={2.5} /> : null}
+                                    </Pressable>
+                                );
+                            })}
                         </ScrollView>
                     </Glass>
-                </KeyboardAvoidingView>
+                </View>
             </Modal>
+
+            <PlaceSearchModal
+                visible={placeSearchField !== null}
+                onClose={() => setPlaceSearchField(null)}
+                placeholder={placeSearchField === 'origin' ? 'Search starting place…' : 'Search destination…'}
+                bias={placeSearchField === 'origin' ? origin : destination}
+                variant="glass"
+                localLocations={TRIP_LOCATIONS}
+                onSelectPlace={(p) => {
+                    const customId = `place:${p.placeId}`;
+                    registerTripLocation({
+                        id: customId,
+                        label: p.title,
+                        subtitle: p.subtitle || 'India',
+                        latitude: p.latitude,
+                        longitude: p.longitude,
+                        altitudeM: 120,
+                        hint: p.subtitle || p.title,
+                    });
+                    if (placeSearchField === 'origin') setOriginId(customId);
+                    else setDestinationId(customId);
+                }}
+                onSelectLocation={(loc) => {
+                    if (placeSearchField === 'origin') {
+                        if (loc.id === destinationId) setDestinationId(originId);
+                        setOriginId(loc.id);
+                    } else {
+                        if (loc.id === originId) setOriginId(destinationId);
+                        setDestinationId(loc.id);
+                    }
+                }}
+            />
         </View>
     );
 }

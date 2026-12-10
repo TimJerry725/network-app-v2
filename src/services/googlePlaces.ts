@@ -3,6 +3,16 @@ import { getGoogleMapsApiKey } from './googleMaps';
 
 const GOOGLE_PLACES_NEARBY_URL =
     'https://places.googleapis.com/v1/places:searchNearby';
+const GOOGLE_PLACES_AUTOCOMPLETE_URL =
+    'https://places.googleapis.com/v1/places:autocomplete';
+const GOOGLE_PLACES_DETAILS_URL =
+    'https://places.googleapis.com/v1/places/';
+
+export type PlaceSuggestion = {
+    placeId: string;
+    title: string;
+    subtitle: string;
+};
 const REAL_STATION_IMAGE =
     'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=1000';
 const IN_EV_SEARCH_CENTERS = [
@@ -261,4 +271,90 @@ export async function fetchIndiaGoogleChargingStations() {
                 station.latitude >= 8.0 && station.latitude <= 37.0 && station.longitude >= 68.0 && station.longitude <= 97.0
         )
         .slice(0, 140);
+}
+
+/** Fetch Google Places autocomplete suggestions biased toward India or the active map center. */
+export async function searchPlaceSuggestions(
+    query: string,
+    bias?: { latitude: number; longitude: number }
+): Promise<PlaceSuggestion[]> {
+    const trimmed = query.trim();
+    const apiKey = getGoogleMapsApiKey();
+    if (!apiKey || trimmed.length < 2) {
+        return [];
+    }
+
+    try {
+        const response = await fetch(GOOGLE_PLACES_AUTOCOMPLETE_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Goog-Api-Key': apiKey,
+            },
+            body: JSON.stringify({
+                input: trimmed,
+                includedRegionCodes: ['IN'],
+                ...(bias
+                    ? {
+                          locationBias: {
+                              circle: {
+                                  center: {
+                                      latitude: bias.latitude,
+                                      longitude: bias.longitude,
+                                  },
+                                  radius: 50000,
+                              },
+                          },
+                      }
+                    : null),
+            }),
+        });
+
+        if (!response.ok) return [];
+        const data = await response.json();
+        const suggestions: any[] = Array.isArray(data?.suggestions) ? data.suggestions : [];
+        return suggestions
+            .map((s) => s?.placePrediction)
+            .filter((p) => p?.placeId)
+            .slice(0, 8)
+            .map((p) => ({
+                placeId: String(p.placeId),
+                title: String(p.structuredFormat?.mainText?.text || p.text?.text || ''),
+                subtitle: String(p.structuredFormat?.secondaryText?.text || ''),
+            }))
+            .filter((item) => item.title.length > 0);
+    } catch {
+        return [];
+    }
+}
+
+/** Resolve latitude/longitude for a Google Places autocomplete suggestion. */
+export async function getPlaceCoordinates(
+    placeId: string
+): Promise<{ latitude: number; longitude: number; name?: string; address?: string } | null> {
+    const apiKey = getGoogleMapsApiKey();
+    if (!apiKey || !placeId) return null;
+
+    try {
+        const response = await fetch(`${GOOGLE_PLACES_DETAILS_URL}${encodeURIComponent(placeId)}`, {
+            method: 'GET',
+            headers: {
+                'X-Goog-Api-Key': apiKey,
+                'X-Goog-FieldMask': 'location,displayName,formattedAddress',
+            },
+        });
+        if (!response.ok) return null;
+        const data = await response.json();
+        const lat = data?.location?.latitude;
+        const lng = data?.location?.longitude;
+        if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+        return {
+            latitude: lat,
+            longitude: lng,
+            name: data?.displayName?.text,
+            address: data?.formattedAddress,
+        };
+    } catch {
+        return null;
+    }
 }
