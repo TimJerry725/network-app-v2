@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { TextInput } from '../../components/ThemedTextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { ArrowLeftRight, Bookmark, Clock3, MapPin, Navigation, Plus, Minus, Route as RouteIcon, Trash2, X } from '../../components/sf/icons';
@@ -8,11 +7,12 @@ import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { useSavedTrips, SavedTrip } from '../../context/SavedTripsContext';
-import { POPULAR_ROUTES, TRIP_LOCATIONS } from '../../constants/TripPlanner';
+import { POPULAR_ROUTES, TRIP_LOCATIONS, findTripLocationById, registerTripLocation } from '../../constants/TripPlanner';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { Chip, IconBtn, StackHeader } from '../../components/stack/StackKit';
 import { useBento } from '../../components/bento/Bento';
 import { PulseButton } from '../../components/pulse/PulseKit';
+import { PlaceSearchModal } from '../../components/PlaceSearchModal';
 
 function tap(s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) {
     if (Platform.OS !== 'web') Haptics.impactAsync(s).catch(() => {});
@@ -67,15 +67,14 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
     const [originId, setOriginId] = useState('coimbatore');
     const [destinationId, setDestinationId] = useState('bengaluru');
     const [picker, setPicker] = useState<'origin' | 'destination' | null>(null);
-    const [query, setQuery] = useState('');
     const [vehId, setVehId] = useState(fallback.id);
     const [rangeKm, setRangeKm] = useState(fallback.estRangeKm || 350);
     const [leaveSoc, setLeaveSoc] = useState(fallback.currentBattery || 65);
     const [arriveSoc, setArriveSoc] = useState(20);
     const [showSaved, setShowSaved] = useState(false);
 
-    const origin = TRIP_LOCATIONS.find((l) => l.id === originId) ?? TRIP_LOCATIONS[0];
-    const destination = TRIP_LOCATIONS.find((l) => l.id === destinationId) ?? TRIP_LOCATIONS[1];
+    const origin = findTripLocationById(originId) ?? TRIP_LOCATIONS[0];
+    const destination = findTripLocationById(destinationId) ?? TRIP_LOCATIONS[1];
 
     const openPlan = (o = originId, d = destinationId) => {
         tap(Haptics.ImpactFeedbackStyle.Medium);
@@ -95,8 +94,6 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
         navigation.setParams({ openTrip: undefined });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navRoute?.params?.openTrip]);
-
-    const filteredLocations = TRIP_LOCATIONS.filter((l) => `${l.label} ${l.subtitle}`.toLowerCase().includes(query.trim().toLowerCase()));
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -170,41 +167,33 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
                 <PulseButton title="Plan my trip" icon={<Navigation size={17} color="#FFFFFF" />} onPress={() => openPlan()} />
             </ScrollView>
 
-            {/* City picker */}
-            <Modal visible={picker !== null} transparent animationType="slide" onRequestClose={() => setPicker(null)}>
-                <View style={styles.overlay}>
-                    <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16 }]}>
-                        <View style={styles.sheetHead}>
-                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>{picker === 'origin' ? 'Starting from' : 'Going to'}</ThemedText>
-                            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setPicker(null)} hitSlop={10}>
-                                <X size={20} color={colors.text} />
-                            </Pressable>
-                        </View>
-                        <TextInput value={query} onChangeText={setQuery} placeholder="Search city" placeholderTextColor={colors.textSoft} style={[styles.searchBox, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]} />
-                        <ScrollView style={{ maxHeight: 380 }} keyboardShouldPersistTaps="handled">
-                            {filteredLocations.map((l) => (
-                                <Pressable
-                                    key={l.id}
-                                    accessibilityRole="button"
-                                    onPress={() => {
-                                        if (picker === 'origin') setOriginId(l.id);
-                                        else setDestinationId(l.id);
-                                        setPicker(null);
-                                        setQuery('');
-                                    }}
-                                    style={[styles.cityRow, { borderColor: colors.border }]}
-                                >
-                                    <ThemedText style={[styles.cityCode, { color: colors.primary }]}>{code3(l.label)}</ThemedText>
-                                    <View style={{ flex: 1 }}>
-                                        <ThemedText style={[styles.cityName, { color: colors.text }]}>{l.label}</ThemedText>
-                                        <ThemedText style={[styles.citySub, { color: colors.textMuted }]} numberOfLines={1}>{l.subtitle}</ThemedText>
-                                    </View>
-                                </Pressable>
-                            ))}
-                        </ScrollView>
-                    </View>
-                </View>
-            </Modal>
+            {/* Full-screen Google Maps-style Place Search */}
+            <PlaceSearchModal
+                visible={picker !== null}
+                onClose={() => setPicker(null)}
+                placeholder={picker === 'origin' ? 'Search starting place…' : 'Search destination…'}
+                bias={picker === 'origin' ? origin : destination}
+                variant="bento"
+                localLocations={TRIP_LOCATIONS}
+                onSelectPlace={(p) => {
+                    const customId = `place:${p.placeId}`;
+                    registerTripLocation({
+                        id: customId,
+                        label: p.title,
+                        subtitle: p.subtitle || 'India',
+                        latitude: p.latitude,
+                        longitude: p.longitude,
+                        altitudeM: 120,
+                        hint: p.subtitle || p.title,
+                    });
+                    if (picker === 'origin') setOriginId(customId);
+                    else setDestinationId(customId);
+                }}
+                onSelectLocation={(l) => {
+                    if (picker === 'origin') setOriginId(l.id);
+                    else setDestinationId(l.id);
+                }}
+            />
 
             {/* Saved trips: bento cards matching Favourites */}
             <Modal visible={showSaved} transparent animationType="slide" onRequestClose={() => setShowSaved(false)}>

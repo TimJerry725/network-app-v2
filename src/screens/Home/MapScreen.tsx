@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
-import { TextInput } from '../../components/ThemedTextInput';
+import { Animated, PanResponder, Platform, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
@@ -39,6 +38,7 @@ import { CarPinIcon } from '../../components/CarPinIcon';
 import { Ccs2Icon } from '../../components/Ccs2Icon';
 import { Type2Icon } from '../../components/Type2Icon';
 import { Glass, GlassButton } from '../../components/glass/Glass';
+import { PlaceSearchModal } from '../../components/PlaceSearchModal';
 import { DEFAULT_REGION, distanceKm } from '../../utils/geo';
 import { allInPrice, formatRupees } from '../../utils/pulse';
 
@@ -74,8 +74,9 @@ export default function MapScreen({ navigation }: any) {
 
     const mapRef = useRef<MapView>(null);
     const listRef = useRef<ScrollViewInstance>(null);
-    const searchRef = useRef<TextInputInstance>(null);
     const [search, setSearch] = useState('');
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [selectedPlace, setSelectedPlace] = useState<{ title: string; latitude: number; longitude: number } | null>(null);
     const [quick, setQuick] = useState<QuickFilter>('CCS2');
     const [criteria, setCriteria] = useState<MapFilterState>(DEFAULT_MAP_FILTERS);
     const [sheetOpen, setSheetOpen] = useState(false);
@@ -102,7 +103,7 @@ export default function MapScreen({ navigation }: any) {
     }, []);
 
     const stations = useMemo(() => {
-        const ref = userLoc ?? DEFAULT_REGION;
+        const ref = selectedPlace ?? userLoc ?? DEFAULT_REGION;
         const q = search.trim().toLowerCase();
         const list = allStations
             .filter((s) => {
@@ -199,32 +200,46 @@ export default function MapScreen({ navigation }: any) {
                             <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                         </Glass>
                     </Pressable>
-                    <Glass radius={28} style={[styles.search, { flex: 1, backgroundColor: panelBg, paddingRight: search ? 8 : 16 }]}>
-                        <Search size={19} color={colors.textMuted} strokeWidth={2} />
-                        <TextInput
-                            ref={searchRef}
-                            value={search}
-                            onChangeText={setSearch}
-                            placeholder="Search stations…"
-                            placeholderTextColor={colors.textMuted}
-                            returnKeyType="search"
-                            style={[styles.searchInput, { color: colors.text }]}
-                            accessibilityLabel="Search stations"
-                        />
-                        {search ? (
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Clear search"
-                                onPress={() => {
-                                    tap();
-                                    setSearch('');
-                                }}
-                                style={[styles.mic, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(120,120,128,0.14)' }]}
+                    <Pressable
+                        accessibilityRole="search"
+                        accessibilityLabel="Search places or stations"
+                        onPress={() => {
+                            tap();
+                            setSearchOpen(true);
+                        }}
+                        style={{ flex: 1 }}
+                    >
+                        <Glass radius={28} interactive style={[styles.search, { backgroundColor: panelBg, paddingRight: selectedPlace || search ? 8 : 16 }]}>
+                            <Search size={19} color={colors.textMuted} strokeWidth={2} />
+                            <ThemedText
+                                style={[styles.searchInput, { color: selectedPlace || search ? colors.text : colors.textMuted }]}
+                                numberOfLines={1}
+                                ellipsizeMode="tail"
+                                adjustsFontSizeToFit={false}
                             >
-                                <X size={18} color={colors.text} />
-                            </Pressable>
-                        ) : null}
-                    </Glass>
+                                {selectedPlace?.title || search || 'Search stations…'}
+                            </ThemedText>
+                            {selectedPlace || search ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Clear search"
+                                    hitSlop={6}
+                                    onPress={(e) => {
+                                        e.stopPropagation?.();
+                                        tap();
+                                        setSelectedPlace(null);
+                                        setSearch('');
+                                        if (userLoc) {
+                                            mapRef.current?.animateToRegion({ ...userLoc, latitudeDelta: 0.06, longitudeDelta: 0.06 }, 450);
+                                        }
+                                    }}
+                                    style={[styles.mic, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(120,120,128,0.14)' }]}
+                                >
+                                    <X size={18} color={colors.text} />
+                                </Pressable>
+                            ) : null}
+                        </Glass>
+                    </Pressable>
                 </View>
 
                 <View style={[styles.pad, styles.chipRow]}>
@@ -365,6 +380,36 @@ export default function MapScreen({ navigation }: any) {
             </View>
 
             <MapFilterSheet visible={sheetOpen} criteria={criteria} onClose={() => setSheetOpen(false)} onApply={(c) => { setCriteria(c); setSheetOpen(false); }} />
+
+            <PlaceSearchModal
+                visible={searchOpen}
+                onClose={() => setSearchOpen(false)}
+                placeholder="Search places or stations…"
+                initialQuery={selectedPlace?.title ?? search}
+                bias={selectedPlace ?? userLoc ?? DEFAULT_REGION}
+                variant="bento"
+                stations={allStations}
+                onSelectPlace={(p) => {
+                    setSelectedPlace({ title: p.title, latitude: p.latitude, longitude: p.longitude });
+                    setSearch('');
+                    setSelectedId(null);
+                    mapRef.current?.animateToRegion(
+                        { latitude: p.latitude - 0.012, longitude: p.longitude, latitudeDelta: 0.06, longitudeDelta: 0.06 },
+                        500
+                    );
+                }}
+                onSelectStation={(st) => {
+                    setSelectedPlace(null);
+                    setSearch('');
+                    setSelectedId(st.id);
+                    const idx = stations.findIndex((x) => x.id === st.id);
+                    if (idx >= 0) listRef.current?.scrollTo({ x: Math.max(0, idx * (TILE_W + 10)), animated: true });
+                }}
+                onSubmitFallback={(q) => {
+                    setSelectedPlace(null);
+                    setSearch(q);
+                }}
+            />
         </View>
     );
 }

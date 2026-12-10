@@ -396,8 +396,18 @@ export function interpolateRouteCoordinates(
     return routePoints;
 }
 
+const customTripLocations = new Map<string, TripLocation>();
+
+export function registerTripLocation(location: TripLocation) {
+    customTripLocations.set(location.id, location);
+}
+
+export function findTripLocationById(id: TripLocation['id']) {
+    return customTripLocations.get(id) ?? TRIP_LOCATIONS.find((location) => location.id === id);
+}
+
 function getTripLocationById(id: TripLocation['id']) {
-    return TRIP_LOCATIONS.find((location) => location.id === id);
+    return findTripLocationById(id);
 }
 
 export function getStationProfile(stationId: string) {
