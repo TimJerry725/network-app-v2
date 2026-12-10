@@ -26,6 +26,7 @@ import {
     ChevronLeft,
     ChevronUp,
     Flag,
+    MapPin,
     Navigation,
     Plus,
     RotateCcw,
@@ -639,18 +640,77 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                             </Pressable>
                         </View>
 
-                        <View style={styles.modalTabs}>
-                            <Pressable
-                                accessibilityRole="button"
-                                onPress={() => { tap(); setRoutePicker('origin'); }}
-                                style={[
-                                    styles.modalTab,
-                                    { backgroundColor: routePicker === 'origin' ? VIOLET : colors.background, borderColor: routePicker === 'origin' ? VIOLET : colors.border },
-                                ]}
-                            >
-                                <ThemedText style={[styles.modalTabLbl, { color: routePicker === 'origin' ? 'rgba(255,255,255,0.78)' : colors.textMuted }]}>FROM</ThemedText>
-                                <ThemedText style={[styles.modalTabVal, { color: routePicker === 'origin' ? '#FFFFFF' : colors.text }]} numberOfLines={1}>{origin.label}</ThemedText>
-                            </Pressable>
+                        <View style={styles.dirWrap}>
+                            <View style={styles.dirTrack}>
+                                <View style={[styles.dirDotOrigin, { borderColor: VIOLET }]} />
+                                <View style={styles.dirDots}>
+                                    <View style={[styles.dirSmallDot, { backgroundColor: colors.textSoft }]} />
+                                    <View style={[styles.dirSmallDot, { backgroundColor: colors.textSoft }]} />
+                                    <View style={[styles.dirSmallDot, { backgroundColor: colors.textSoft }]} />
+                                </View>
+                                <MapPin size={17} color={colors.error} />
+                            </View>
+
+                            <View style={styles.dirInputs}>
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Starting point ${origin.label}. Tap to search`}
+                                    onPress={() => {
+                                        tap();
+                                        setRoutePicker(null);
+                                        setPlaceSearchField('origin');
+                                    }}
+                                    style={({ pressed }) => [
+                                        styles.dirBox,
+                                        {
+                                            backgroundColor: colors.background,
+                                            borderColor: routePicker === 'origin' ? VIOLET : colors.border,
+                                            opacity: pressed ? 0.78 : 1,
+                                        },
+                                    ]}
+                                >
+                                    <ThemedText style={[styles.dirLabel, { color: colors.textMuted }]}>From</ThemedText>
+                                    <ThemedText
+                                        style={[styles.dirValue, { color: colors.text }]}
+                                        numberOfLines={1}
+                                        ellipsizeMode="tail"
+                                        adjustsFontSizeToFit={false}
+                                    >
+                                        {origin.label}
+                                    </ThemedText>
+                                    <Search size={15} color={colors.textMuted} />
+                                </Pressable>
+
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Destination ${destination.label}. Tap to search`}
+                                    onPress={() => {
+                                        tap();
+                                        setRoutePicker(null);
+                                        setPlaceSearchField('destination');
+                                    }}
+                                    style={({ pressed }) => [
+                                        styles.dirBox,
+                                        {
+                                            backgroundColor: colors.background,
+                                            borderColor: routePicker === 'destination' ? VIOLET : colors.border,
+                                            opacity: pressed ? 0.78 : 1,
+                                        },
+                                    ]}
+                                >
+                                    <ThemedText style={[styles.dirLabel, { color: colors.textMuted }]}>To</ThemedText>
+                                    <ThemedText
+                                        style={[styles.dirValue, { color: colors.text }]}
+                                        numberOfLines={1}
+                                        ellipsizeMode="tail"
+                                        adjustsFontSizeToFit={false}
+                                    >
+                                        {destination.label}
+                                    </ThemedText>
+                                    <Search size={15} color={colors.textMuted} />
+                                </Pressable>
+                            </View>
+
                             <Pressable
                                 accessibilityRole="button"
                                 accessibilityLabel="Swap start and destination"
@@ -659,39 +719,16 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                     setOriginId(destinationId);
                                     setDestinationId(originId);
                                 }}
-                                style={[styles.swapBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
-                            >
-                                <ArrowLeftRight size={16} color={colors.text} />
-                            </Pressable>
-                            <Pressable
-                                accessibilityRole="button"
-                                onPress={() => { tap(); setRoutePicker('destination'); }}
-                                style={[
-                                    styles.modalTab,
-                                    { backgroundColor: routePicker === 'destination' ? VIOLET : colors.background, borderColor: routePicker === 'destination' ? VIOLET : colors.border },
+                                style={({ pressed }) => [
+                                    styles.dirSwapBtn,
+                                    { backgroundColor: colors.background, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
                                 ]}
                             >
-                                <ThemedText style={[styles.modalTabLbl, { color: routePicker === 'destination' ? 'rgba(255,255,255,0.78)' : colors.textMuted }]}>TO</ThemedText>
-                                <ThemedText style={[styles.modalTabVal, { color: routePicker === 'destination' ? '#FFFFFF' : colors.text }]} numberOfLines={1}>{destination.label}</ThemedText>
+                                <View style={{ transform: [{ rotate: '90deg' }] }}>
+                                    <ArrowLeftRight size={17} color={colors.text} />
+                                </View>
                             </Pressable>
                         </View>
-
-                        <Pressable
-                            accessibilityRole="search"
-                            accessibilityLabel={routePicker === 'origin' ? 'Search starting place' : 'Search destination place'}
-                            onPress={() => {
-                                tap();
-                                const target = routePicker ?? 'destination';
-                                setRoutePicker(null);
-                                setPlaceSearchField(target);
-                            }}
-                            style={[styles.modalSearchWrap, { backgroundColor: colors.background, borderColor: colors.border }]}
-                        >
-                            <Search size={16} color={colors.textMuted} />
-                            <ThemedText style={[styles.modalSearchInput, { color: colors.textMuted }]}>
-                                {routePicker === 'origin' ? 'Search starting place…' : 'Search destination…'}
-                            </ThemedText>
-                        </Pressable>
 
                         <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                             {TRIP_LOCATIONS.map((loc) => {
@@ -877,13 +914,16 @@ const styles = StyleSheet.create({
     modalSheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, borderTopWidth: 1, padding: 18 },
     modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
     modalTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 19 },
-    modalTabs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-    modalTab: { flex: 1, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
-    modalTabLbl: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 10, letterSpacing: 0.6 },
-    modalTabVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 14.5, marginTop: 2 },
-    swapBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    modalSearchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, marginBottom: 10 },
-    modalSearchInput: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15, paddingVertical: 0 },
+    dirWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
+    dirTrack: { width: 20, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, gap: 6 },
+    dirDotOrigin: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: '#FFFFFF' },
+    dirDots: { gap: 4, alignItems: 'center' },
+    dirSmallDot: { width: 3.5, height: 3.5, borderRadius: 2 },
+    dirInputs: { flex: 1, gap: 8 },
+    dirBox: { height: 48, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    dirLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700', width: 34 },
+    dirValue: { flex: 1, fontFamily: FONT_FAMILIES.bold, fontSize: 15, fontWeight: '700' },
+    dirSwapBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     modalEmpty: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, textAlign: 'center', paddingVertical: 24 },
     locRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth },
     locTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 15.5 },
