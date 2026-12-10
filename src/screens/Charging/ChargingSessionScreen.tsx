@@ -1,19 +1,22 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Linking, Modal, PanResponder, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ChevronLeft, Clock, Zap, Gauge, BatteryCharging, Receipt, Square, X, Check } from '../../components/sf/icons';
+import { BatteryCharging, Car, Check, ChevronLeft, ChevronRight, Clock, Receipt, Square, X, Zap } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
 import { useCharging } from '../../context/ChargingContext';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 import { MOCK_STATIONS, Station, findStationByConnector, getRecommendedConnector, getStationById } from '../../constants/Stations';
-import { GlassButton, Glass } from '../../components/glass/Glass';
-import { explainSessionStatus, formatRupees, sessionHoldAmount } from '../../utils/pulse';
+import { Glass, GlassButton } from '../../components/glass/Glass';
+import { formatRupees } from '../../utils/pulse';
 
-const TARGETS = [80, 85, 90, 100];
+function tap() {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
 
 function fmtElapsed(total: number) {
     const m = Math.floor(total / 60);
@@ -31,7 +34,7 @@ function powerAt(soc: number) {
 
 /** Slide the thumb all the way across to stop charging. */
 function SlideToStop({ onComplete, color }: { onComplete: () => void; color: string }) {
-    const THUMB = 56;
+    const THUMB = 52;
     const [trackW, setTrackW] = useState(0);
     const x = useRef(new Animated.Value(0)).current;
     const max = Math.max(0, trackW - THUMB - 8);
@@ -75,13 +78,13 @@ function SlideToStop({ onComplete, color }: { onComplete: () => void; color: str
             accessibilityActions={[{ name: 'activate', label: 'Stop charging' }]}
             onAccessibilityAction={() => onComplete()}
         >
-            <Glass radius={32} interactive tint={color} style={styles.slideTrack}>
+            <Glass radius={30} interactive tint={color} style={styles.slideTrack}>
                 <Animated.View style={[styles.slideLabelWrap, { opacity: labelOpacity }]} pointerEvents="none">
                     <ThemedText style={styles.slideLabel}>Slide to stop</ThemedText>
                     <ThemedText style={styles.slideSub}>Auto-pay from wallet</ThemedText>
                 </Animated.View>
                 <Animated.View {...pan.panHandlers} style={[styles.slideThumb, { transform: [{ translateX: x }] }]}>
-                    <Square size={20} color={color} fill={color} />
+                    <Square size={18} color={color} fill={color} />
                 </Animated.View>
             </Glass>
         </View>
@@ -93,16 +96,20 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
-    const { vehicles, selectedVehicle, selectVehicle } = useVehicles();
-    const { activeSession, startChargingSession, stopChargingSession, updateTargetSoc } = useCharging();
+    const { vehicles, selectedVehicle, selectVehicle, updateVehicle } = useVehicles();
+    const { activeSession, startChargingSession, stopChargingSession } = useCharging();
 
     const routeStation = route.params?.stationSnapshot as Station | undefined;
-    const station: Station = routeStation ?? getStationById(route.params?.stationId) ?? findStationByConnector(route.params?.connectorId)?.station ?? MOCK_STATIONS[0];
+    const station: Station =
+        routeStation ??
+        getStationById(route.params?.stationId) ??
+        findStationByConnector(route.params?.connectorId)?.station ??
+        MOCK_STATIONS[0];
     const connector = station.connectors.find((c) => c.id === route.params?.connectorId) ?? getRecommendedConnector(station);
 
-    const [target, setTarget] = useState<number>(activeSession?.targetSoc ?? route.params?.targetSoc ?? selectedVehicle?.chargeTarget ?? 80);
     const [mode, setMode] = useState<'speed' | 'time'>('speed');
     const [switchCar, setSwitchCar] = useState(false);
+    const [autochargeRequested, setAutochargeRequested] = useState(false);
 
     useEffect(() => {
         navigation.setOptions({ gestureEnabled: false });
@@ -125,7 +132,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
             vehicleModel: selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model}` : 'Hyundai IONIQ 5',
             vehicleRegNo: selectedVehicle?.registrationNumber ?? 'TN 38 BZ 9021',
             startSoc: selectedVehicle?.currentBattery ?? 33,
-            targetSoc: target,
+            targetSoc: route.params?.targetSoc ?? selectedVehicle?.chargeTarget ?? 80,
             maxSpend: route.params?.maxSpend,
             maxMinutes: route.params?.maxMinutes,
             maxEnergyKwh: route.params?.maxEnergyKwh,
@@ -139,13 +146,9 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const kwh = activeSession?.energyDeliveredKwh ?? 0;
     const cost = activeSession?.totalCost ?? 0;
     const elapsed = activeSession?.elapsedSeconds ?? 0;
-    const status = activeSession?.status ?? 'CONNECTING';
-    const info = explainSessionStatus(status);
-    const hold = sessionHoldAmount(cost);
     const maxKw = connector.power || 60;
-    const minsLeft = Math.max(1, Math.round(Math.max(0, Math.min(target, 80) - soc) * 0.42));
-    const eta = useMemo(() => new Date(Date.now() + minsLeft * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), [minsLeft]);
     const car = selectedVehicle;
+    const shortAddress = station.address.split(',').slice(0, 2).join(',').trim();
 
     const doStop = () => {
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -164,24 +167,27 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
     const more = () =>
         Alert.alert('Session options', `${station.name} · ${activeSession?.chargerId ?? connector.id}`, [
-            { text: `Stop automatically at ${target}%`, onPress: () => cycleTarget() },
             ...(vehicles.length > 1 ? [{ text: 'Switch car', onPress: () => setSwitchCar(true) }] : []),
             { text: 'Call 24/7 help', onPress: () => Linking.openURL('tel:18004194747').catch(() => {}) },
             { text: 'Cancel', style: 'cancel' as const },
         ]);
 
-    const cycleTarget = () => {
-        const next = TARGETS[(TARGETS.indexOf(target) + 1) % TARGETS.length];
-        setTarget(next);
-        updateTargetSoc(next);
+    const handleRequestAutocharge = () => {
+        if (autochargeRequested) return;
+        tap();
+        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        setAutochargeRequested(true);
+        if (car) {
+            updateVehicle(car.id, { autochargeEnabled: true });
+        }
     };
 
     /* ── Chart ── */
     const cardW = width - 32;
-    const W = cardW - 32;
-    const H = 180;
-    const padL = 34;
-    const padB = 26;
+    const W = cardW - 28;
+    const H = 122;
+    const padL = 32;
+    const padB = 22;
     const plotW = W - padL - 6;
     const plotH = H - padB - 8;
     const xOf = (p: number) => padL + (p / 100) * plotW;
@@ -198,48 +204,49 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const area = (upTo: number) => `${curve(upTo)}L${xOf(upTo).toFixed(1)} ${yOf(0)} L${xOf(0)} ${yOf(0)} Z`;
     const history = activeSession?.powerHistory ?? [];
     const peak = Math.max(1, ...history.map((h) => h.powerKw), maxKw);
-    const timeLine = history.map((h, i) => `${i === 0 ? 'M' : 'L'}${(padL + (i / Math.max(1, history.length - 1)) * plotW).toFixed(1)} ${yOf(h.powerKw / peak).toFixed(1)}`).join(' ');
+    const timeLine = history
+        .map((h, i) => `${i === 0 ? 'M' : 'L'}${(padL + (i / Math.max(1, history.length - 1)) * plotW).toFixed(1)} ${yOf(h.powerKw / peak).toFixed(1)}`)
+        .join(' ');
 
     const rows = [
-        { label: 'Charging speed', value: `${power} kW`, icon: <Zap size={18} color={colors.primary} fill={colors.primary} />, tint: colors.primarySoft },
-        { label: 'Elapsed time', value: fmtElapsed(elapsed), icon: <Clock size={18} color={colors.violet} />, tint: colors.primarySoft },
-        { label: 'Energy delivered', value: `${kwh.toFixed(1)} kWh`, icon: <BatteryCharging size={18} color={colors.success} />, tint: 'rgba(111,190,68,0.18)' },
-        { label: 'Session cost', value: formatRupees(cost, 1), icon: <Receipt size={18} color={colors.warning} />, tint: 'rgba(255,149,0,0.16)' },
+        { label: 'Charging speed', value: `${power} kW`, icon: <Zap size={17} color={colors.primary} fill={colors.primary} />, tint: colors.primarySoft },
+        { label: 'Elapsed time', value: fmtElapsed(elapsed), icon: <Clock size={17} color={colors.violet} />, tint: colors.primarySoft },
+        { label: 'Energy delivered', value: `${kwh.toFixed(1)} kWh`, icon: <BatteryCharging size={17} color={colors.success} />, tint: 'rgba(111,190,68,0.18)' },
+        { label: 'Session cost', value: formatRupees(cost, 1), icon: <Receipt size={17} color={colors.warning} />, tint: 'rgba(255,149,0,0.16)' },
     ];
-
-    const live = status === 'CHARGING';
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <LinearGradient
-                colors={isDark ? ['#070B18', '#0C132C', '#070B17'] : ['#F6F8FE', '#FAFCFF', '#F3FAF0']}
+                colors={isDark ? ['#070B16', '#0D1426', '#090D16'] : ['#EAF3FF', '#F2F6FF', '#E8F7F2']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
             />
-            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
+
+            <View style={[styles.content, { paddingTop: insets.top + 8, paddingHorizontal: 16 }]}>
+                {/* Header bar with left-aligned station name & short address */}
                 <View style={styles.topRow}>
                     <GlassButton label="Back" size={44} onPress={() => navigation.goBack()}>
                         <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                     </GlassButton>
-                    <Glass radius={22} style={styles.activePill}>
-                        <View style={[styles.liveDot, { backgroundColor: live ? colors.success : colors.warning }]} />
-                        <ThemedText style={[styles.activeText, { color: live ? colors.success : colors.warning }]}>
-                            {live ? 'Session active' : info.title}
+
+                    <View style={styles.topTitleWrap}>
+                        <ThemedText style={[styles.topStationName, { color: colors.text }]} numberOfLines={1}>
+                            {station.name}
                         </ThemedText>
-                    </Glass>
+                        <ThemedText style={[styles.topStationAddr, { color: colors.textMuted }]} numberOfLines={1}>
+                            {shortAddress}
+                        </ThemedText>
+                    </View>
+
                     <GlassButton label="More options" size={44} onPress={more}>
                         <ThemedText style={[styles.dots, { color: colors.text }]}>•••</ThemedText>
                     </GlassButton>
                 </View>
 
-                <ThemedText style={[styles.title, { color: colors.text }]}>Charging</ThemedText>
-                <ThemedText style={[styles.subtitle, { color: colors.textMuted }]} numberOfLines={2}>
-                    {station.name} · {activeSession?.chargerId ?? connector.id} · {connector.type} {connector.power} kW
-                </ThemedText>
-
-                {/* State of charge with the graph */}
-                <Glass radius={22} style={[styles.chartCard, { marginTop: 16 }]}>
+                {/* State of charge with the graph + vehicle selector */}
+                <Glass radius={22} style={styles.chartCard}>
                     <View style={styles.socHead}>
                         <View>
                             <ThemedText style={[styles.socLabel, { color: colors.textMuted }]}>State of charge</ThemedText>
@@ -255,13 +262,19 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                                     accessibilityRole="tab"
                                     accessibilityState={{ selected: mode === m }}
                                     onPress={() => setMode(m)}
-                                    style={[styles.segItem, mode === m && { backgroundColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.85)' }]}
+                                    style={[
+                                        styles.segItem,
+                                        mode === m && { backgroundColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.85)' },
+                                    ]}
                                 >
-                                    <ThemedText style={[styles.segText, { color: mode === m ? colors.text : colors.textMuted }]}>{m === 'speed' ? 'By battery' : 'By time'}</ThemedText>
+                                    <ThemedText style={[styles.segText, { color: mode === m ? colors.text : colors.textMuted }]}>
+                                        {m === 'speed' ? 'By battery' : 'By time'}
+                                    </ThemedText>
                                 </Pressable>
                             ))}
                         </View>
                     </View>
+
                     <Svg width={W} height={H}>
                         <Defs>
                             <SvgGradient id="fillBlue" x1="0" y1="0" x2="0" y2="1">
@@ -270,7 +283,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                             </SvgGradient>
                         </Defs>
                         {[0, 1 / 3, 2 / 3, 1].map((f) => (
-                            <SvgText key={f} x={padL - 8} y={yOf(f) + 4} fontSize="12" fill={colors.textMuted} textAnchor="end" fontWeight="600">
+                            <SvgText key={f} x={padL - 8} y={yOf(f) + 4} fontSize="11" fill={colors.textMuted} textAnchor="end" fontWeight="600">
                                 {Math.round(f * maxKw)}
                             </SvgText>
                         ))}
@@ -278,39 +291,83 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                             <>
                                 <Rect x={xOf(80)} y={8} width={xOf(100) - xOf(80)} height={plotH} fill={isDark ? 'rgba(255,149,0,0.16)' : 'rgba(255,149,0,0.12)'} rx={6} />
                                 <Line x1={xOf(80)} y1={8} x2={xOf(80)} y2={yOf(0)} stroke="#FF9500" strokeWidth={1.5} strokeDasharray="4 4" />
-                                <SvgText x={xOf(80) + 8} y={26} fontSize="11" fontWeight="700" fill="#FF9500">
-                                    Slows after 80%
+                                <SvgText x={xOf(100) - 4} y={20} fontSize="9.5" fontWeight="700" fill="#D97706" textAnchor="end">
+                                    SLOWS AFTER 80%
                                 </SvgText>
                                 <Path d={area(soc)} fill="url(#fillBlue)" />
                                 <Path d={curve(100)} fill="none" stroke={colors.primary} strokeWidth={3} strokeLinecap="round" opacity={0.35} />
                                 <Path d={curve(soc)} fill="none" stroke={colors.primary} strokeWidth={3.5} strokeLinecap="round" />
                                 <Line x1={xOf(soc)} y1={8} x2={xOf(soc)} y2={yOf(0)} stroke={colors.primary} strokeWidth={1.5} opacity={0.5} />
-                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={11} fill={colors.primary} opacity={0.22} />
-                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={6} fill={colors.primary} />
+                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={10} fill={colors.primary} opacity={0.22} />
+                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={5.5} fill={colors.primary} />
                             </>
                         ) : (
                             <>
                                 <Path d={timeLine || 'M0 0'} fill="none" stroke={colors.primary} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
-                                {history.length ? <Circle cx={padL + plotW} cy={yOf(history[history.length - 1].powerKw / peak)} r={6} fill={colors.primary} /> : null}
+                                {history.length ? <Circle cx={padL + plotW} cy={yOf(history[history.length - 1].powerKw / peak)} r={5.5} fill={colors.primary} /> : null}
                             </>
                         )}
                         <Line x1={padL} y1={yOf(0)} x2={padL + plotW} y2={yOf(0)} stroke={colors.border} strokeWidth={1.5} />
                         {(mode === 'speed' ? [0, 20, 40, 60, 80, 100] : []).map((p) => (
-                            <SvgText key={p} x={xOf(p)} y={H - 6} fontSize="12" fill={colors.textMuted} textAnchor="middle" fontWeight="600">
+                            <SvgText key={p} x={xOf(p)} y={H - 5} fontSize="11" fill={colors.textMuted} textAnchor="middle" fontWeight="600">
                                 {p}%
                             </SvgText>
                         ))}
                         {mode === 'time'
-                            ? history.filter((_, i) => i % 2 === 0).map((h, i, arr) => (
-                                  <SvgText key={h.time + i} x={padL + (i / Math.max(1, arr.length - 1)) * plotW} y={H - 6} fontSize="11" fill={colors.textMuted} textAnchor="middle" fontWeight="600">
-                                      {h.time}
-                                  </SvgText>
-                              ))
+                            ? history
+                                  .filter((_, i) => i % 2 === 0)
+                                  .map((h, i, arr) => (
+                                      <SvgText
+                                          key={h.time + i}
+                                          x={padL + (i / Math.max(1, arr.length - 1)) * plotW}
+                                          y={H - 5}
+                                          fontSize="11"
+                                          fill={colors.textMuted}
+                                          textAnchor="middle"
+                                          fontWeight="600"
+                                      >
+                                          {h.time}
+                                      </SvgText>
+                                  ))
                             : null}
                     </Svg>
+
+                    {/* Current Vehicle selector row inside the card */}
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Current vehicle ${car ? `${car.make} ${car.model}` : 'not selected'}. Tap to change vehicle`}
+                        onPress={() => {
+                            tap();
+                            setSwitchCar(true);
+                        }}
+                        style={({ pressed }) => [
+                            styles.vehicleBar,
+                            {
+                                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.65)',
+                                borderColor: colors.border,
+                                opacity: pressed ? 0.75 : 1,
+                            },
+                        ]}
+                    >
+                        <Car size={17} color={colors.primary} />
+                        <View style={{ flex: 1 }}>
+                            <ThemedText style={[styles.vehicleName, { color: colors.text }]} numberOfLines={1}>
+                                {car ? `${car.make} ${car.model}` : 'Select vehicle'}
+                            </ThemedText>
+                            {car?.registrationNumber ? (
+                                <ThemedText style={[styles.vehicleReg, { color: colors.textMuted }]} numberOfLines={1}>
+                                    {car.registrationNumber}
+                                </ThemedText>
+                            ) : null}
+                        </View>
+                        <View style={styles.vehicleChange}>
+                            <ThemedText style={[styles.vehicleChangeText, { color: colors.primary }]}>Change</ThemedText>
+                            <ChevronRight size={15} color={colors.primary} strokeWidth={2.5} />
+                        </View>
+                    </Pressable>
                 </Glass>
 
-                {/* Live numbers as an inset grouped list */}
+                {/* Live numbers as an inset grouped list (unchanged glass card design) */}
                 <Glass radius={22} style={styles.group}>
                     {rows.map((r, i) => (
                         <View key={r.label} style={[styles.groupRow, i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
@@ -320,15 +377,52 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                         </View>
                     ))}
                 </Glass>
-            </ScrollView>
+            </View>
 
-            {/* Stop: slide to confirm */}
-            <View style={[styles.stopWrap, { paddingBottom: Math.max(insets.bottom, 14) }]} pointerEvents="box-none">
+            {/* Bottom actions: Request Autocharge above Slide to Stop */}
+            <View style={[styles.stopWrap, { paddingBottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={autochargeRequested ? 'Autocharge requested' : 'Request Autocharge'}
+                    onPress={handleRequestAutocharge}
+                    disabled={autochargeRequested}
+                    style={({ pressed }) => [{ opacity: pressed && !autochargeRequested ? 0.78 : 1 }]}
+                >
+                    <Glass
+                        radius={20}
+                        interactive={!autochargeRequested}
+                        tint={autochargeRequested ? 'rgba(111,190,68,0.18)' : undefined}
+                        style={styles.autoRow}
+                    >
+                        <View style={[styles.groupIcon, { backgroundColor: autochargeRequested ? '#6FBE44' : colors.primarySoft }]}>
+                            {autochargeRequested ? (
+                                <Check size={16} color="#FFFFFF" strokeWidth={3} />
+                            ) : (
+                                <Zap size={16} color={colors.primary} fill={colors.primary} />
+                            )}
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <ThemedText style={[styles.autoTitle, { color: colors.text }]} numberOfLines={1}>
+                                {autochargeRequested ? 'Autocharge Requested' : 'Request Autocharge'}
+                            </ThemedText>
+                            <ThemedText style={[styles.autoSub, { color: colors.textMuted }]} numberOfLines={1}>
+                                {autochargeRequested ? 'Vehicle will auto-start on future plug-ins' : 'Link this vehicle for plug & charge'}
+                            </ThemedText>
+                        </View>
+                        {!autochargeRequested ? (
+                            <View style={[styles.autoActionPill, { backgroundColor: isDark ? colors.primaryStrong : colors.primary }]}>
+                                <ThemedText style={styles.autoActionText}>Request</ThemedText>
+                            </View>
+                        ) : null}
+                    </Glass>
+                </Pressable>
+
                 <SlideToStop color={colors.error} onComplete={doStop} />
             </View>
 
             <Modal visible={switchCar} transparent animationType="slide" onRequestClose={() => setSwitchCar(false)}>
                 <View style={styles.overlay}>
+                    <Pressable style={StyleSheet.absoluteFill} onPress={() => setSwitchCar(false)} />
                     <Glass radius={30} style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
                         <View style={styles.sheetHead}>
                             <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Which car?</ThemedText>
@@ -342,6 +436,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                                 accessibilityRole="radio"
                                 accessibilityState={{ checked: v.id === car?.id }}
                                 onPress={() => {
+                                    tap();
                                     selectVehicle(v.id);
                                     setSwitchCar(false);
                                 }}
@@ -349,7 +444,9 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                             >
                                 <View style={{ flex: 1 }}>
                                     <ThemedText style={[styles.carName, { color: colors.text }]}>{v.make} {v.model}</ThemedText>
-                                    <ThemedText style={{ color: colors.textMuted, fontSize: 14 }}>{v.registrationNumber} · {v.connectorType} · {v.currentBattery}%</ThemedText>
+                                    <ThemedText style={{ color: colors.textMuted, fontSize: 14 }}>
+                                        {v.registrationNumber} · {v.connectorType} · {v.currentBattery}%
+                                    </ThemedText>
                                 </View>
                                 {v.id === car?.id ? <Check size={20} color={colors.primary} strokeWidth={3} /> : null}
                             </Pressable>
@@ -363,48 +460,46 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    activePill: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-    activeText: { fontSize: 15, fontWeight: '600' },
-    liveDot: { width: 9, height: 9, borderRadius: 5 },
-    dots: { fontSize: 18, fontWeight: '800', letterSpacing: 1 },
-    title: { fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, marginTop: 14 },
-    subtitle: { fontSize: 15, fontWeight: '500', marginTop: 4 },
+    content: { flex: 1 },
+    topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    topTitleWrap: { flex: 1, alignItems: 'flex-start', justifyContent: 'center' },
+    topStationName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4 },
+    topStationAddr: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, lineHeight: 16, fontWeight: '500', marginTop: 1 },
+    dots: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, fontWeight: '800', letterSpacing: 1 },
     socHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-    socLabel: { fontSize: 15, fontWeight: '600' },
+    socLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14, fontWeight: '600' },
     socRow: { flexDirection: 'row', alignItems: 'flex-end' },
-    soc: { fontSize: 56, fontWeight: '800', letterSpacing: -2, lineHeight: 64 },
-    socPct: { fontSize: 24, fontWeight: '600', marginBottom: 8, marginLeft: 2 },
-    etaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: 16, paddingHorizontal: 14, marginTop: 14 },
-    etaMain: { fontSize: 16, fontWeight: '700', flex: 1 },
-    etaSub: { fontSize: 14, fontWeight: '500' },
-    group: { borderRadius: 22, overflow: 'hidden', marginTop: 12 },
-    groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
-    groupIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-    groupLabel: { flex: 1, fontSize: 16, fontWeight: '500' },
-    groupValue: { fontSize: 16, fontWeight: '700' },
-    sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 22, paddingHorizontal: 4 },
-    sectionTitle: { fontSize: 20, fontWeight: '800' },
-    sectionAction: { fontSize: 14, fontWeight: '600' },
-    limitRow: { paddingHorizontal: 16, paddingVertical: 12 },
-    limitTop: { flexDirection: 'row', alignItems: 'center' },
-    limitValue: { fontSize: 14, fontWeight: '600' },
-    bar: { height: 6, borderRadius: 3, marginTop: 10, overflow: 'hidden' },
-    barFill: { height: 6, borderRadius: 3 },
+    soc: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 48, fontWeight: '800', letterSpacing: -2, lineHeight: 54 },
+    socPct: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 21, fontWeight: '600', marginBottom: 7, marginLeft: 2 },
     seg: { flexDirection: 'row', borderRadius: 11, padding: 3 },
     segItem: { height: 30, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-    segText: { fontSize: 12, fontWeight: '700' },
-    chartCard: { borderRadius: 22, padding: 16, marginTop: 10 },
-    stopWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16 },
-    slideTrack: { height: 64, borderRadius: 32, justifyContent: 'center', padding: 4 },
+    segText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700' },
+    chartCard: { borderRadius: 22, padding: 14, marginTop: 12 },
+    vehicleBar: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, marginTop: 6 },
+    vehicleName: { fontFamily: FONT_FAMILIES.bold, fontSize: 14, fontWeight: '700' },
+    vehicleReg: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, fontWeight: '500', marginTop: 1 },
+    vehicleChange: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    vehicleChangeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, fontWeight: '700' },
+    group: { borderRadius: 22, overflow: 'hidden', marginTop: 10 },
+    groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 46 },
+    groupIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+    groupLabel: { fontFamily: FONT_FAMILIES.medium, flex: 1, fontSize: 15, fontWeight: '500' },
+    groupValue: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, fontWeight: '700' },
+    stopWrap: { paddingHorizontal: 16, paddingTop: 8, gap: 8 },
+    autoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+    autoTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 14.5, fontWeight: '700' },
+    autoSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, fontWeight: '500', marginTop: 1 },
+    autoActionPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
+    autoActionText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' },
+    slideTrack: { height: 60, borderRadius: 30, justifyContent: 'center', padding: 4 },
     slideLabelWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-    slideLabel: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
-    slideSub: { fontSize: 12, fontWeight: '500', color: 'rgba(255,255,255,0.85)', marginTop: 1 },
-    slideThumb: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+    slideLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
+    slideSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, fontWeight: '500', color: 'rgba(255,255,255,0.85)', marginTop: 1 },
+    slideThumb: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
     sheet: { borderTopLeftRadius: 30, borderTopRightRadius: 30, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, padding: 20 },
     sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    sheetTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+    sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
     carRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth },
-    carName: { fontSize: 17, fontWeight: '700' },
+    carName: { fontFamily: FONT_FAMILIES.bold, fontSize: 17, fontWeight: '700' },
 });

@@ -7,8 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import {
-    Sparkles,
-    Mic,
+    Search,
     X,
     Tag,
     CircleCheck,
@@ -21,6 +20,7 @@ import {
     User,
     Plug,
     Zap,
+    BellRing,
 } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
@@ -41,6 +41,7 @@ import { CarPinIcon } from '../../components/CarPinIcon';
 import { Ccs2Icon } from '../../components/Ccs2Icon';
 import { Type2Icon } from '../../components/Type2Icon';
 import { Glass, GlassButton } from '../../components/glass/Glass';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 import { DEFAULT_REGION, distanceKm } from '../../utils/geo';
 import { allInPrice, formatRupees } from '../../utils/pulse';
 
@@ -61,6 +62,12 @@ function tap() {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 }
 
+function fmtTrackTimer(sec: number) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 /**
  * Home (iOS 27 design): full-screen map, glass search bar with Iris and mic, filter chips,
  * wallet pill, coloured pins, and a glass bottom sheet with the nearby hubs.
@@ -70,7 +77,7 @@ export default function HomeScreen({ navigation }: any) {
     const insets = useSafeAreaInsets();
     const { width: screenW } = useWindowDimensions();
     const { user, selectedVehicle } = useVehicles();
-    const { activeSession } = useCharging();
+    const { activeSession, trackedChargers, stopTrackingCharger } = useCharging();
     const { isFavorite } = useFavorites();
     const { stations: allStations, isLoading } = useIndiaChargingStations();
 
@@ -139,7 +146,25 @@ export default function HomeScreen({ navigation }: any) {
 
     const panelBg = isDark ? 'rgba(44,44,46,0.94)' : 'rgba(255,255,255,0.92)';
     const TILE_W = Math.min(280, screenW - 64);
+    const TILE_GAP = 8;
+    const TILE_STEP = TILE_W + TILE_GAP;
+    const TILE_SIDE_PAD = Math.max(16, (screenW - TILE_W) / 2);
     const NAV_H = insets.bottom + 96;
+
+    const scrollToTileIndex = (idx: number) => {
+        if (idx < 0 || idx >= stations.length) return;
+        listRef.current?.scrollTo({ x: Math.max(0, idx * TILE_STEP), animated: true });
+    };
+
+    const syncCenteredStation = (offsetX: number) => {
+        if (stations.length === 0) return;
+        const idx = Math.max(0, Math.min(stations.length - 1, Math.round(offsetX / TILE_STEP)));
+        const centered = stations[idx];
+        if (centered && centered.id !== selected?.id) {
+            tap();
+            setSelectedId(centered.id);
+        }
+    };
 
     const chips: { id: QuickFilter; label: string; icon: (c: string) => React.ReactNode }[] = [
         { id: 'CCS2', label: 'CCS2', icon: (c) => <Ccs2Icon size={16} color={c} /> },
@@ -177,7 +202,7 @@ export default function HomeScreen({ navigation }: any) {
                                 tap();
                                 setSelectedId(s.id);
                                 const i = stations.findIndex((x) => x.id === s.id);
-                                listRef.current?.scrollTo({ x: Math.max(0, i * (TILE_W + 10)), animated: true });
+                                scrollToTileIndex(i);
                             }}
                         >
                             <DcPinIcon size={sel ? 54 : 42} color={pinColor(s)} iconColor="#FFFFFF" stroke="#FFFFFF" strokeWidth={1.6} />
@@ -196,30 +221,31 @@ export default function HomeScreen({ navigation }: any) {
             {/* Top: search, chips, wallet */}
             <View style={{ paddingTop: insets.top + 6 }} pointerEvents="box-none">
                 <View style={[styles.pad, styles.searchRow]}>
-                    <Glass radius={28} style={[styles.search, { flex: 1, backgroundColor: panelBg }]}>
-                        <Sparkles size={20} color={colors.primary} strokeWidth={2} />
+                    <Glass radius={28} style={[styles.search, { flex: 1, backgroundColor: panelBg, paddingRight: search ? 8 : 16 }]}>
+                        <Search size={19} color={colors.textMuted} strokeWidth={2} />
                         <TextInput
                             ref={searchRef}
                             value={search}
                             onChangeText={setSearch}
-                            placeholder="Ask Hydra or search stations…"
+                            placeholder="Search stations…"
                             placeholderTextColor={colors.textMuted}
                             returnKeyType="search"
                             style={[styles.searchInput, { color: colors.text }]}
-                            accessibilityLabel="Search stations or ask Hydra"
+                            accessibilityLabel="Search stations"
                         />
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={search ? 'Clear search' : 'Voice search'}
-                            onPress={() => {
-                                tap();
-                                if (search) setSearch('');
-                                else searchRef.current?.focus();
-                            }}
-                            style={[styles.mic, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(120,120,128,0.14)' }]}
-                        >
-                            {search ? <X size={18} color={colors.text} /> : <Mic size={20} color={colors.text} />}
-                        </Pressable>
+                        {search ? (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel="Clear search"
+                                onPress={() => {
+                                    tap();
+                                    setSearch('');
+                                }}
+                                style={[styles.mic, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(120,120,128,0.14)' }]}
+                            >
+                                <X size={18} color={colors.text} />
+                            </Pressable>
+                        ) : null}
                     </Glass>
                     <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => { tap(); navigation.navigate('Profile'); }}>
                         <Glass radius={24} interactive style={[styles.avatarBtn, { backgroundColor: colors.primaryStrong }]}>
@@ -322,8 +348,13 @@ export default function HomeScreen({ navigation }: any) {
                                             <View style={[styles.plugTile, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
                                                 <Zap size={20} color={colors.success} fill={colors.success} />
                                             </View>
-                                            <View style={{ flex: 1 }}>
-                                                <ThemedText style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>
+                                            <View style={{ flex: 1, minWidth: 0 }}>
+                                                <ThemedText
+                                                    style={[styles.cardName, { color: colors.text }]}
+                                                    numberOfLines={1}
+                                                    ellipsizeMode="tail"
+                                                    adjustsFontSizeToFit={false}
+                                                >
                                                     {activeSession.stationName}
                                                 </ThemedText>
                                                 <ThemedText style={[styles.cardSub, { color: colors.textMuted }]} numberOfLines={1}>
@@ -362,24 +393,115 @@ export default function HomeScreen({ navigation }: any) {
                             </>
                         );
                     })()
+                ) : trackedChargers.length > 0 ? (
+                    <>
+                        <View style={styles.stripHead}>
+                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>
+                                {trackedChargers.length === 1 ? 'Tracking charger' : `Tracking ${trackedChargers.length} chargers`}
+                            </ThemedText>
+                            <View style={[styles.live, { backgroundColor: 'rgba(255,149,0,0.16)' }]}>
+                                <View style={[styles.liveDot, { backgroundColor: colors.warning }]} />
+                                <ThemedText style={[styles.liveText, { color: colors.warning, fontVariant: ['tabular-nums'] }]}>
+                                    {fmtTrackTimer(trackedChargers[0].remainingSeconds)}
+                                </ThemedText>
+                            </View>
+                        </View>
+                        <ScrollView
+                            horizontal
+                            scrollEnabled={trackedChargers.length > 1}
+                            showsHorizontalScrollIndicator={false}
+                            snapToInterval={TILE_W + 10}
+                            decelerationRate="fast"
+                            contentContainerStyle={styles.list}
+                        >
+                            {trackedChargers.map((t) => (
+                                <Pressable
+                                    key={t.key}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Tracking charger ${t.chargerId} at ${t.stationName}, ${fmtTrackTimer(t.remainingSeconds)} remaining`}
+                                    onPress={() => {
+                                        tap();
+                                        const match = allStations.find((s) => s.id === t.stationId);
+                                        navigation.navigate('StationDetails', {
+                                            stationId: t.stationId,
+                                            ...(match ? { stationSnapshot: match } : null),
+                                        });
+                                    }}
+                                    style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
+                                >
+                                    <Glass
+                                        radius={24}
+                                        interactive
+                                        style={[
+                                            styles.card,
+                                            { width: trackedChargers.length === 1 ? screenW - 32 : TILE_W },
+                                        ]}
+                                    >
+                                        <View style={styles.cardTop}>
+                                            <View style={[styles.plugTile, { backgroundColor: 'rgba(255,149,0,0.16)' }]}>
+                                                <BellRing size={20} color={colors.warning} />
+                                            </View>
+                                            <View style={{ flex: 1, minWidth: 0 }}>
+                                                <ThemedText
+                                                    style={[styles.cardName, { color: colors.text }]}
+                                                    numberOfLines={1}
+                                                    ellipsizeMode="tail"
+                                                    adjustsFontSizeToFit={false}
+                                                >
+                                                    {t.stationName}
+                                                </ThemedText>
+                                                <ThemedText style={[styles.cardSub, { color: colors.textMuted, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+                                                    Charger {t.chargerId} · {fmtTrackTimer(t.remainingSeconds)} left
+                                                </ThemedText>
+                                            </View>
+                                            <Pressable
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`Stop tracking charger ${t.chargerId}`}
+                                                hitSlop={6}
+                                                onPress={(e) => {
+                                                    e.stopPropagation?.();
+                                                    tap();
+                                                    stopTrackingCharger(t.stationId, t.chargerId);
+                                                }}
+                                                style={({ pressed }) => [
+                                                    styles.trackStopBtn,
+                                                    {
+                                                        backgroundColor: 'rgba(255,149,0,0.16)',
+                                                        opacity: pressed ? 0.72 : 1,
+                                                    },
+                                                ]}
+                                            >
+                                                <X size={13} color={colors.warning} strokeWidth={2.8} />
+                                                <ThemedText style={[styles.trackStopText, { color: colors.warning }]}>Stop</ThemedText>
+                                            </Pressable>
+                                        </View>
+                                    </Glass>
+                                </Pressable>
+                            ))}
+                        </ScrollView>
+                    </>
                 ) : (
                     <>
                         <View style={styles.stripHead}>
                             <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>
-                                {quick === 'CCS2' || quick === 'Type 2' ? `Nearby ${quick === 'CCS2' ? 'DC fast' : 'AC'} hubs` : 'Nearby stations'}
+                                Nearby stations
                             </ThemedText>
-                            <View style={[styles.live, { backgroundColor: 'rgba(52,199,89,0.16)' }]}>
-                                <View style={[styles.liveDot, { backgroundColor: colors.success }]} />
-                                <ThemedText style={[styles.liveText, { color: colors.success }]}>{stations.length} · {NEARBY_KM} km</ThemedText>
-                            </View>
                         </View>
                         <ScrollView
                             ref={listRef}
                             horizontal
                             showsHorizontalScrollIndicator={false}
-                            snapToInterval={TILE_W + 10}
+                            snapToInterval={TILE_STEP}
+                            snapToAlignment="start"
                             decelerationRate="fast"
-                            contentContainerStyle={styles.list}
+                            scrollEventThrottle={16}
+                            onScrollEndDrag={(e) => {
+                                if (Math.abs(e.nativeEvent.velocity?.x ?? 0) < 0.2) {
+                                    syncCenteredStation(e.nativeEvent.contentOffset.x);
+                                }
+                            }}
+                            onMomentumScrollEnd={(e) => syncCenteredStation(e.nativeEvent.contentOffset.x)}
+                            contentContainerStyle={[styles.list, { paddingHorizontal: TILE_SIDE_PAD }]}
                         >
                             {stations.length === 0 ? (
                                 <Glass radius={24} style={[styles.card, { width: TILE_W }]}>
@@ -387,7 +509,7 @@ export default function HomeScreen({ navigation }: any) {
                                     {!isLoading ? <ThemedText style={[styles.cardSub, { color: colors.textMuted }]}>Try another filter or search.</ThemedText> : null}
                                 </Glass>
                             ) : null}
-                            {stations.map((s) => {
+                            {stations.map((s, idx) => {
                                 const free = s.connectors.filter((c) => c.status === 'Available').length;
                                 const best = [...s.connectors].sort((a, b) => b.power - a.power)[0];
                                 const minPrice = Math.min(...s.connectors.map((c) => c.pricePerKWh));
@@ -400,10 +522,12 @@ export default function HomeScreen({ navigation }: any) {
                                         accessibilityRole="button"
                                         accessibilityLabel={`${s.name}, ${free} of ${s.connectors.length} available`}
                                         onPress={() => {
-                                            if (sel) openStation(s);
-                                            else {
+                                            if (sel) {
+                                                openStation(s);
+                                            } else {
                                                 tap();
                                                 setSelectedId(s.id);
+                                                scrollToTileIndex(idx);
                                             }
                                         }}
                                     >
@@ -420,8 +544,15 @@ export default function HomeScreen({ navigation }: any) {
                                             <View style={[styles.plugTile, { backgroundColor: colors.primarySoft }]}>
                                                 <Plug size={20} color={colors.primary} />
                                             </View>
-                                            <View style={{ flex: 1 }}>
-                                                <ThemedText style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{s.name}</ThemedText>
+                                            <View style={{ flex: 1, minWidth: 0 }}>
+                                                <ThemedText
+                                                    style={[styles.cardName, { color: colors.text }]}
+                                                    numberOfLines={1}
+                                                    ellipsizeMode="tail"
+                                                    adjustsFontSizeToFit={false}
+                                                >
+                                                    {s.name}
+                                                </ThemedText>
                                                 <ThemedText style={[styles.cardSub, { color: colors.textMuted }]} numberOfLines={1}>
                                                     {s.distanceKm} km · {s.etaMinutes} min · {s.openTime === '24/7' ? '24 hrs' : s.openTime}
                                                 </ThemedText>
@@ -494,8 +625,10 @@ const styles = StyleSheet.create({
     card: { borderRadius: 22, padding: 12, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     plugTile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    cardName: { fontSize: 15, fontWeight: '700', letterSpacing: -0.2 },
+    cardName: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, fontWeight: '700', letterSpacing: -0.2 },
     cardSub: { fontSize: 12, fontWeight: '500', marginTop: 1.0 },
+    trackStopBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17 },
+    trackStopText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, fontWeight: '700' },
     arrow: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
     pill: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 13 },

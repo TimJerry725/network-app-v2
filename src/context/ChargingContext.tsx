@@ -80,6 +80,14 @@ export type CompletedSessionReceipt = {
     paymentMethod: string;
 };
 
+export type TrackedCharger = {
+    key: string;
+    stationId: string;
+    stationName: string;
+    chargerId: string;
+    remainingSeconds: number;
+};
+
 type ChargingContextType = {
     activeSession: SessionTelemetry | null;
     startChargingSession: (params: {
@@ -107,6 +115,14 @@ type ChargingContextType = {
     sessionHistory: CompletedSessionReceipt[];
     latestReceipt: CompletedSessionReceipt | null;
     isSimulating: boolean;
+    trackedChargers: TrackedCharger[];
+    startTrackingCharger: (params: {
+        stationId: string;
+        stationName: string;
+        chargerId: string;
+        durationSeconds?: number;
+    }) => void;
+    stopTrackingCharger: (stationId: string, chargerId: string) => void;
 };
 
 const INITIAL_HISTORY: CompletedSessionReceipt[] = [
@@ -295,6 +311,19 @@ export function ChargingProvider({ children }: { children: React.ReactNode }) {
     const [sessionHistory, setSessionHistory] = useState<CompletedSessionReceipt[]>(INITIAL_HISTORY);
     const [latestReceipt, setLatestReceipt] = useState<CompletedSessionReceipt | null>(null);
     const [isSimulating, setIsSimulating] = useState<boolean>(false);
+    const [trackedChargers, setTrackedChargers] = useState<TrackedCharger[]>([]);
+
+    useEffect(() => {
+        if (trackedChargers.length === 0) return;
+        const timer = setInterval(() => {
+            setTrackedChargers((prev) =>
+                prev
+                    .map((item) => ({ ...item, remainingSeconds: item.remainingSeconds - 1 }))
+                    .filter((item) => item.remainingSeconds > 0),
+            );
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [trackedChargers.length]);
 
     // Live Session Telemetry Simulation Loop
     useEffect(() => {
@@ -497,6 +526,29 @@ export function ChargingProvider({ children }: { children: React.ReactNode }) {
         setActiveSession((prev) => (prev ? { ...prev, targetSoc: target } : null));
     };
 
+    const startTrackingCharger = ({
+        stationId,
+        stationName,
+        chargerId,
+        durationSeconds = 3600,
+    }: {
+        stationId: string;
+        stationName: string;
+        chargerId: string;
+        durationSeconds?: number;
+    }) => {
+        const key = `${stationId}:${chargerId}`;
+        setTrackedChargers((prev) => {
+            const next = prev.filter((item) => item.key !== key);
+            return [{ key, stationId, stationName, chargerId, remainingSeconds: durationSeconds }, ...next];
+        });
+    };
+
+    const stopTrackingCharger = (stationId: string, chargerId: string) => {
+        const key = `${stationId}:${chargerId}`;
+        setTrackedChargers((prev) => prev.filter((item) => item.key !== key));
+    };
+
     return (
         <ChargingContext.Provider
             value={{
@@ -508,6 +560,9 @@ export function ChargingProvider({ children }: { children: React.ReactNode }) {
                 sessionHistory,
                 latestReceipt,
                 isSimulating,
+                trackedChargers,
+                startTrackingCharger,
+                stopTrackingCharger,
             }}
         >
             {children}
