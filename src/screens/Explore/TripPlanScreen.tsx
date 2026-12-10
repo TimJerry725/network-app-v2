@@ -90,7 +90,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const insets = useSafeAreaInsets();
     const { height: screenH } = useWindowDimensions();
     const { vehicles, selectedVehicle } = useVehicles();
-    const { addTrip, isTripSaved } = useSavedTrips();
+    const { savedTrips, addTrip, removeTrip, isTripSaved } = useSavedTrips();
     const mapRef = useRef<MapView>(null);
 
     const p = navRoute?.params ?? {};
@@ -251,7 +251,10 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const save = async () => {
         if (saving) return;
         if (saved) {
-            Alert.alert('Trip saved', `${origin.label} → ${destination.label} is already in your saved trips.`);
+            tap();
+            savedTrips
+                .filter((t) => t.origin?.id === originId && t.destination?.id === destinationId)
+                .forEach((t) => removeTrip(t.id));
             return;
         }
         setSaving(true);
