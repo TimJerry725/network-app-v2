@@ -40,6 +40,7 @@ import { TextInput } from '../../components/ThemedTextInput';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
 import { useFavorites } from '../../context/FavoritesContext';
+import { useCharging } from '../../context/ChargingContext';
 import {
     Connector,
     MOCK_STATIONS,
@@ -92,6 +93,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
     const { width } = useWindowDimensions();
     const { user, selectedVehicle } = useVehicles();
     const { isFavorite, toggleFavorite } = useFavorites();
+    const { trackedChargers, startTrackingCharger, stopTrackingCharger } = useCharging();
 
     const [liveStation, setLiveStation] = useState<Station | null>(null);
     const routeStation: Station | undefined = route.params?.stationSnapshot ?? route.params?.station;
@@ -107,7 +109,6 @@ export default function StationDetailScreen({ route, navigation }: any) {
 
     const vehicleType = selectedVehicle?.connectorType;
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [tracked, setTracked] = useState<Record<string, number>>({});
     const [confirmTrackId, setConfirmTrackId] = useState<string | null>(null);
     const [photoIdx, setPhotoIdx] = useState(0);
     const [tariffOpen, setTariffOpen] = useState(false);
@@ -148,23 +149,6 @@ export default function StationDetailScreen({ route, navigation }: any) {
             });
         }
     };
-
-    useEffect(() => {
-        const t = setInterval(() => {
-            setTracked((prev) => {
-                const next: Record<string, number> = {};
-                let changed = false;
-                Object.entries(prev).forEach(([k, v]) => {
-                    if (v > 0) {
-                        next[k] = v - 1;
-                        changed = true;
-                    }
-                });
-                return changed ? next : prev;
-            });
-        }, 1000);
-        return () => clearInterval(t);
-    }, []);
 
     const fav = isFavorite(station.id);
     const gallery = station.galleryImages?.length ? station.galleryImages : FALLBACK_GALLERY;
@@ -308,11 +292,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
     const handleTrackPress = (chargerId: string, currentlyTracking: boolean) => {
         tap();
         if (currentlyTracking) {
-            setTracked((prev) => {
-                const next = { ...prev };
-                delete next[chargerId];
-                return next;
-            });
+            stopTrackingCharger(station.id, chargerId);
             return;
         }
         setConfirmTrackId(chargerId);
@@ -321,7 +301,12 @@ export default function StationDetailScreen({ route, navigation }: any) {
     const confirmStartTracking = () => {
         if (!confirmTrackId) return;
         tap();
-        setTracked((prev) => ({ ...prev, [confirmTrackId]: NOTIFY_SECONDS }));
+        startTrackingCharger({
+            stationId: station.id,
+            stationName: station.name,
+            chargerId: confirmTrackId,
+            durationSeconds: NOTIFY_SECONDS,
+        });
         setConfirmTrackId(null);
     };
 
@@ -617,8 +602,9 @@ export default function StationDetailScreen({ route, navigation }: any) {
 
                 {sortedGroups.map((g) => {
                     const free = g.connectors.filter((c) => c.status === 'Available').length;
-                    const secs = tracked[g.chargerId];
-                    const tracking = !!secs && secs > 0;
+                    const secs =
+                        trackedChargers.find((t) => t.stationId === station.id && t.chargerId === g.chargerId)?.remainingSeconds ?? 0;
+                    const tracking = secs > 0;
                     return (
                         <View key={g.chargerId} style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                             <View style={styles.groupHead}>

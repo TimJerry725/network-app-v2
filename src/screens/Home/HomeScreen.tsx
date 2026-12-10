@@ -4,7 +4,7 @@ import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 'react-native
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
-import { Search, Zap, ArrowUpRight, Plus, Route, Heart, History, ChevronDown, ChevronUp, ScanLine } from '../../components/sf/icons';
+import { Search, Zap, ArrowUpRight, Plus, Route, Heart, History, ChevronDown, ChevronUp, ScanLine, BellRing, X } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { Tile, Eyebrow, IconDot, Pill, useBento } from '../../components/bento/Bento';
 import { useAppTheme } from '../../hooks/useAppTheme';
@@ -20,6 +20,12 @@ import { FONT_FAMILIES } from '../../constants/Tokens';
 const NEAR_KM = 5;
 const FALLBACK_KM = 25;
 
+function fmtTrackTimer(sec: number) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 function cityFromAddress(address?: string): string {
     if (!address) return '';
     const parts = address.split(',').map((s) => s.trim()).filter(Boolean);
@@ -33,7 +39,7 @@ export default function HomeScreen({ navigation }: any) {
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
     const { user } = useVehicles();
-    const { activeSession, sessionHistory } = useCharging();
+    const { activeSession, sessionHistory, trackedChargers, stopTrackingCharger } = useCharging();
     const { favoriteIds } = useFavorites() as any;
     const { savedTrips } = useSavedTrips();
     const { stations: all } = useIndiaChargingStations();
@@ -80,6 +86,7 @@ export default function HomeScreen({ navigation }: any) {
     const mint = useBento('mint');
     const lilac = useBento('lilac');
     const ink = useBento('ink');
+    const sun = useBento('sun');
     const gap = 8;
     const favCount = Array.isArray(favoriteIds) ? favoriteIds.length : 0;
     useEffect(() => {
@@ -390,6 +397,62 @@ export default function HomeScreen({ navigation }: any) {
                     </Tile>
                 ) : null}
 
+                {/* Tracked chargers shown right above the Scan QR button */}
+                {trackedChargers.map((t) => (
+                    <Tile
+                        key={t.key}
+                        tone="sun"
+                        style={{ marginTop: gap }}
+                        onPress={() => {
+                            const match = all.find((s) => s.id === t.stationId);
+                            navigation.navigate('StationDetails', {
+                                stationId: t.stationId,
+                                ...(match ? { stationSnapshot: match } : null),
+                            });
+                        }}
+                        label={`Tracking charger ${t.chargerId} at ${t.stationName}`}
+                    >
+                        <View style={styles.liveRow}>
+                            <IconDot tone="sun" size={44}>
+                                <BellRing size={20} color={sun.fg} />
+                            </IconDot>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                                <Eyebrow tone="sun">TRACKING CHARGER</Eyebrow>
+                                <ThemedText
+                                    style={[styles.tileTitle, { color: sun.fg }]}
+                                    numberOfLines={1}
+                                    ellipsizeMode="tail"
+                                    adjustsFontSizeToFit={false}
+                                >
+                                    {t.stationName}
+                                </ThemedText>
+                                <ThemedText
+                                    style={[styles.trackMeta, { color: sun.sub }]}
+                                    numberOfLines={1}
+                                >
+                                    Charger {t.chargerId} · {fmtTrackTimer(t.remainingSeconds)} left
+                                </ThemedText>
+                            </View>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={`Stop tracking charger ${t.chargerId}`}
+                                hitSlop={6}
+                                onPress={(e) => {
+                                    e.stopPropagation?.();
+                                    stopTrackingCharger(t.stationId, t.chargerId);
+                                }}
+                                style={({ pressed }) => [
+                                    styles.trackStopBtn,
+                                    { backgroundColor: sun.fg, opacity: pressed ? 0.78 : 1 },
+                                ]}
+                            >
+                                <X size={13} color="#FFFFFF" strokeWidth={2.8} />
+                                <ThemedText style={styles.trackStopText}>Stop</ThemedText>
+                            </Pressable>
+                        </View>
+                    </Tile>
+                ))}
+
                 {/* Scan to charge button placed below */}
                 <Pressable
                     accessibilityRole="button"
@@ -453,6 +516,9 @@ const styles = StyleSheet.create({
     freeNumber: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: '#FFFFFF', marginTop: 6 },
     liveRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     livePct: { fontSize: 28, fontWeight: '800' },
+    trackMeta: { fontSize: 12.5, fontWeight: '600', marginTop: 2, fontVariant: ['tabular-nums'] },
+    trackStopBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 16 },
+    trackStopText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
     aroundHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingBottom: 8 },
     mapWrap: { height: 224, marginHorizontal: 8, marginBottom: 8, borderRadius: 16, overflow: 'hidden' },
     rankPin: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
