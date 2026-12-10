@@ -1,19 +1,46 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+    AccessibilityInfo,
+    Alert,
+    Animated,
+    Linking,
+    Modal,
+    Platform,
+    Pressable,
+    StyleSheet,
+    View,
+    useWindowDimensions,
+} from 'react-native';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ChevronLeft, Clock, Zap, Gauge, BatteryCharging, Receipt, Square, X, Check } from '../../components/sf/icons';
+import {
+    BatteryCharging,
+    Car,
+    Check,
+    ChevronLeft,
+    ChevronRight,
+    Clock,
+    Receipt,
+    SlidersHorizontal,
+    Square,
+    X,
+    Zap,
+} from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
 import { useCharging } from '../../context/ChargingContext';
+import { BENTO } from '../../constants/Colors';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 import { MOCK_STATIONS, Station, findStationByConnector, getRecommendedConnector, getStationById } from '../../constants/Stations';
-import { GlassButton, Glass } from '../../components/glass/Glass';
-import { explainSessionStatus, formatRupees, sessionHoldAmount } from '../../utils/pulse';
+import { formatRupees } from '../../utils/pulse';
 
-const TARGETS = [80, 85, 90, 100];
 const HOLD_MS = 900;
+
+function tap() {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
 
 function fmtElapsed(total: number) {
     const m = Math.floor(total / 60);
@@ -29,22 +56,47 @@ function powerAt(soc: number) {
     return 0.55 - ((soc - 80) / 20) * 0.33;
 }
 
-/** Live charging (iOS 27 design). */
+/** Live charging session dashboard (Bento style with hold-to-stop haptics and vehicle switcher). */
 export default function ChargingSessionScreen({ navigation, route }: any) {
     const { colors, isDark } = useAppTheme();
+    const bento = isDark ? BENTO.dark : BENTO.light;
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
-    const { vehicles, selectedVehicle, selectVehicle } = useVehicles();
-    const { activeSession, startChargingSession, stopChargingSession, updateTargetSoc } = useCharging();
+    const { vehicles, selectedVehicle, selectVehicle, updateVehicle } = useVehicles();
+    const { activeSession, startChargingSession, stopChargingSession } = useCharging();
 
     const routeStation = route.params?.stationSnapshot as Station | undefined;
-    const station: Station = routeStation ?? getStationById(route.params?.stationId) ?? findStationByConnector(route.params?.connectorId)?.station ?? MOCK_STATIONS[0];
+    const station: Station =
+        routeStation ??
+        getStationById(route.params?.stationId) ??
+        findStationByConnector(route.params?.connectorId)?.station ??
+        MOCK_STATIONS[0];
     const connector = station.connectors.find((c) => c.id === route.params?.connectorId) ?? getRecommendedConnector(station);
 
-    const [target, setTarget] = useState<number>(activeSession?.targetSoc ?? route.params?.targetSoc ?? selectedVehicle?.chargeTarget ?? 80);
     const [mode, setMode] = useState<'speed' | 'time'>('speed');
     const [switchCar, setSwitchCar] = useState(false);
     const [holding, setHolding] = useState(false);
+    const [autochargeRequested, setAutochargeRequested] = useState(false);
+    const [stopBtnW, setStopBtnW] = useState(width - 28);
+    const [reduceMotion, setReduceMotion] = useState(false);
+
+    const holdProgress = useRef(new Animated.Value(0)).current;
+    const holdMidTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        let mounted = true;
+        AccessibilityInfo.isReduceMotionEnabled()
+            .then((v) => {
+                if (mounted) setReduceMotion(v);
+            })
+            .catch(() => {});
+        const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduceMotion);
+        return () => {
+            mounted = false;
+            sub?.remove?.();
+            if (holdMidTimer.current) clearTimeout(holdMidTimer.current);
+        };
+    }, []);
 
     useEffect(() => {
         if (activeSession) return;
@@ -61,7 +113,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
             vehicleModel: selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model}` : 'Hyundai IONIQ 5',
             vehicleRegNo: selectedVehicle?.registrationNumber ?? 'TN 38 BZ 9021',
             startSoc: selectedVehicle?.currentBattery ?? 33,
-            targetSoc: target,
+            targetSoc: route.params?.targetSoc ?? selectedVehicle?.chargeTarget ?? 80,
             maxSpend: route.params?.maxSpend,
             maxMinutes: route.params?.maxMinutes,
             maxEnergyKwh: route.params?.maxEnergyKwh,
@@ -75,15 +127,15 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const kwh = activeSession?.energyDeliveredKwh ?? 0;
     const cost = activeSession?.totalCost ?? 0;
     const elapsed = activeSession?.elapsedSeconds ?? 0;
-    const status = activeSession?.status ?? 'CONNECTING';
-    const info = explainSessionStatus(status);
-    const hold = sessionHoldAmount(cost);
     const maxKw = connector.power || 60;
-    const minsLeft = Math.max(1, Math.round(Math.max(0, Math.min(target, 80) - soc) * 0.42));
-    const eta = useMemo(() => new Date(Date.now() + minsLeft * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), [minsLeft]);
     const car = selectedVehicle;
+    const shortAddress = station.address.split(',').slice(0, 2).join(',').trim();
 
     const doStop = () => {
+        if (holdMidTimer.current) {
+            clearTimeout(holdMidTimer.current);
+            holdMidTimer.current = null;
+        }
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const receipt = stopChargingSession('Driver initiated stop');
         if (receipt) {
@@ -98,26 +150,62 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
         }
     };
 
-    const more = () =>
+    const more = () => {
+        tap();
         Alert.alert('Session options', `${station.name} · ${activeSession?.chargerId ?? connector.id}`, [
-            { text: `Stop automatically at ${target}%`, onPress: () => cycleTarget() },
             ...(vehicles.length > 1 ? [{ text: 'Switch car', onPress: () => setSwitchCar(true) }] : []),
             { text: 'Call 24/7 help', onPress: () => Linking.openURL('tel:18004194747').catch(() => {}) },
             { text: 'Cancel', style: 'cancel' as const },
         ]);
+    };
 
-    const cycleTarget = () => {
-        const next = TARGETS[(TARGETS.indexOf(target) + 1) % TARGETS.length];
-        setTarget(next);
-        updateTargetSoc(next);
+    const handleHoldStart = () => {
+        setHolding(true);
+        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        if (holdMidTimer.current) clearTimeout(holdMidTimer.current);
+        holdMidTimer.current = setTimeout(() => {
+            if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        }, Math.round(HOLD_MS * 0.5));
+
+        holdProgress.stopAnimation();
+        holdProgress.setValue(0);
+        Animated.timing(holdProgress, {
+            toValue: 1,
+            duration: reduceMotion ? 200 : HOLD_MS,
+            useNativeDriver: true,
+        }).start();
+    };
+
+    const handleHoldEnd = () => {
+        setHolding(false);
+        if (holdMidTimer.current) {
+            clearTimeout(holdMidTimer.current);
+            holdMidTimer.current = null;
+        }
+        holdProgress.stopAnimation();
+        Animated.timing(holdProgress, {
+            toValue: 0,
+            duration: 140,
+            useNativeDriver: true,
+        }).start();
+    };
+
+    const handleRequestAutocharge = () => {
+        if (autochargeRequested) return;
+        tap();
+        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        setAutochargeRequested(true);
+        if (car) {
+            updateVehicle(car.id, { autochargeEnabled: true });
+        }
     };
 
     /* ── Chart ── */
-    const cardW = width - 32;
-    const W = cardW - 40;
-    const H = 190;
-    const padL = 34;
-    const padB = 26;
+    const cardW = width - 28;
+    const W = cardW - 28;
+    const H = 128;
+    const padL = 32;
+    const padB = 22;
     const plotW = W - padL - 6;
     const plotH = H - padB - 8;
     const xOf = (p: number) => padL + (p / 100) * plotW;
@@ -134,187 +222,394 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const area = (upTo: number) => `${curve(upTo)}L${xOf(upTo).toFixed(1)} ${yOf(0)} L${xOf(0)} ${yOf(0)} Z`;
     const history = activeSession?.powerHistory ?? [];
     const peak = Math.max(1, ...history.map((h) => h.powerKw), maxKw);
-    const timeLine = history.map((h, i) => `${i === 0 ? 'M' : 'L'}${(padL + (i / Math.max(1, history.length - 1)) * plotW).toFixed(1)} ${yOf(h.powerKw / peak).toFixed(1)}`).join(' ');
+    const timeLine = history
+        .map((h, i) => `${i === 0 ? 'M' : 'L'}${(padL + (i / Math.max(1, history.length - 1)) * plotW).toFixed(1)} ${yOf(h.powerKw / peak).toFixed(1)}`)
+        .join(' ');
 
-    const tiles = [
-        { label: 'Charging speed', value: `${power}`, unit: 'kW', icon: <Zap size={20} color="#6FBE44" fill="#6FBE44" />, bg: '#273A92', fg: '#FFFFFF', sub: 'rgba(255,255,255,0.78)' },
-        { label: 'Elapsed time', value: fmtElapsed(elapsed), unit: 'min', icon: <Clock size={20} color="#0B0B0F" />, bg: '#F4C144', fg: '#0B0B0F', sub: 'rgba(11,11,15,0.68)' },
-        { label: 'Energy delivered', value: kwh.toFixed(1), unit: 'kWh', icon: <BatteryCharging size={20} color="#0B0B0F" />, bg: '#6FBE44', fg: '#0B0B0F', sub: 'rgba(11,11,15,0.70)' },
-        { label: 'Live session cost', value: formatRupees(cost, 1), unit: '', icon: <Receipt size={20} color="#FFFFFF" />, bg: '#3D52B5', fg: '#FFFFFF', sub: 'rgba(255,255,255,0.82)' },
-    ];
+    const holdTranslateX = holdProgress.interpolate({
+        inputRange: [0, 1],
+        outputRange: [-stopBtnW, 0],
+    });
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 140 }} showsVerticalScrollIndicator={false}>
+            <View
+                style={[
+                    styles.body,
+                    {
+                        paddingTop: insets.top + 6,
+                        paddingHorizontal: 14,
+                    },
+                ]}
+            >
+                {/* Header bar */}
                 <View style={styles.topRow}>
-                    <GlassButton label="Back" size={52} onPress={() => navigation.goBack()}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Back"
+                        onPress={() => {
+                            tap();
+                            navigation.goBack();
+                        }}
+                        style={({ pressed }) => [
+                            styles.navBtn,
+                            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                        ]}
+                    >
                         <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
-                    </GlassButton>
-                    <Glass radius={24} style={styles.activePill}>
-                        <View style={[styles.liveDot, { backgroundColor: status === 'CHARGING' ? colors.success : colors.warning }]} />
-                        <ThemedText style={[styles.activeText, { color: status === 'CHARGING' ? colors.success : colors.warning }]}>
-                            {status === 'CHARGING' ? 'Session active' : info.title}
+                    </Pressable>
+
+                    <View style={styles.topTitleWrap}>
+                        <ThemedText style={[styles.topStationName, { color: colors.text }]} numberOfLines={1}>
+                            {station.name}
                         </ThemedText>
-                    </Glass>
-                    <GlassButton label="More options" size={52} onPress={more}>
-                        <ThemedText style={[styles.dots, { color: colors.text }]}>•••</ThemedText>
-                    </GlassButton>
+                        <ThemedText style={[styles.topStationAddr, { color: colors.textMuted }]} numberOfLines={1}>
+                            {shortAddress}
+                        </ThemedText>
+                    </View>
+
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="More options"
+                        onPress={more}
+                        style={({ pressed }) => [
+                            styles.navBtn,
+                            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                        ]}
+                    >
+                        <SlidersHorizontal size={19} color={colors.text} strokeWidth={2.2} />
+                    </Pressable>
                 </View>
 
-                {/* State of charge */}
-                <View style={[styles.card, { backgroundColor: colors.surface }]}>
+                {/* State of charge & Power Curve Card */}
+                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <View style={styles.socHead}>
                         <View>
-                            <ThemedText style={[styles.socLabel, { color: colors.textMuted }]}>State of charge</ThemedText>
+                            <ThemedText style={[styles.socLabel, { color: colors.textMuted }]}>STATE OF CHARGE</ThemedText>
                             <View style={styles.socRow}>
                                 <ThemedText style={[styles.soc, { color: colors.text }]}>{soc}</ThemedText>
-                                <ThemedText style={[styles.socPct, { color: colors.textSoft }]}>%</ThemedText>
+                                <ThemedText style={[styles.socPct, { color: colors.textMuted }]}>%</ThemedText>
                             </View>
                         </View>
                         <View style={[styles.seg, { backgroundColor: colors.surfaceMuted }]}>
-                            {(['speed', 'time'] as const).map((m) => (
-                                <Pressable
-                                    key={m}
-                                    accessibilityRole="tab"
-                                    accessibilityState={{ selected: mode === m }}
-                                    onPress={() => setMode(m)}
-                                    style={[styles.segItem, mode === m && { backgroundColor: colors.primary }]}
-                                >
-                                    <ThemedText style={[styles.segText, { color: mode === m ? '#FFFFFF' : colors.textMuted }]}>{m}</ThemedText>
-                                </Pressable>
-                            ))}
+                            {(['speed', 'time'] as const).map((m) => {
+                                const selected = mode === m;
+                                return (
+                                    <Pressable
+                                        key={m}
+                                        accessibilityRole="tab"
+                                        accessibilityState={{ selected }}
+                                        onPress={() => {
+                                            tap();
+                                            setMode(m);
+                                        }}
+                                        style={[styles.segItem, selected && { backgroundColor: '#273A92' }]}
+                                    >
+                                        <ThemedText style={[styles.segText, { color: selected ? '#FFFFFF' : colors.textMuted }]}>
+                                            {m === 'speed' ? 'Power' : 'Time'}
+                                        </ThemedText>
+                                    </Pressable>
+                                );
+                            })}
                         </View>
                     </View>
 
-                    <Svg width={W} height={H} style={{ marginTop: 8 }}>
+                    <Svg width={W} height={H} style={{ marginTop: 4 }}>
                         <Defs>
                             <SvgGradient id="fillBlue" x1="0" y1="0" x2="0" y2="1">
                                 <Stop offset="0" stopColor={colors.primary} stopOpacity="0.28" />
-                                <Stop offset="1" stopColor={colors.primary} stopOpacity="0.08" />
+                                <Stop offset="1" stopColor={colors.primary} stopOpacity="0.06" />
                             </SvgGradient>
                         </Defs>
                         {[0, 1 / 3, 2 / 3, 1].map((f) => (
-                            <SvgText key={f} x={padL - 8} y={yOf(f) + 4} fontSize="12" fill={colors.textMuted} textAnchor="end" fontWeight="600">
+                            <SvgText key={f} x={padL - 8} y={yOf(f) + 4} fontSize="11" fill={colors.textMuted} textAnchor="end" fontWeight="600">
                                 {Math.round(f * maxKw)}
                             </SvgText>
                         ))}
                         {mode === 'speed' ? (
                             <>
                                 <Rect x={xOf(80)} y={8} width={xOf(100) - xOf(80)} height={plotH} fill={isDark ? 'rgba(255,149,0,0.16)' : 'rgba(255,149,0,0.12)'} rx={6} />
-                                <Line x1={xOf(80)} y1={8} x2={xOf(80)} y2={yOf(0)} stroke="#FF9500" strokeWidth={1.5} strokeDasharray="4 4" />
-                                <SvgText x={xOf(80) + 8} y={26} fontSize="11" fontWeight="800" fill="#FF9500" letterSpacing={1}>
+                                <Line x1={xOf(80)} y1={8} x2={xOf(80)} y2={yOf(0)} stroke="#D97706" strokeWidth={1.5} strokeDasharray="4 4" />
+                                <SvgText x={xOf(100) - 4} y={19} fontSize="9" fontWeight="800" fill="#D97706" letterSpacing={0.4} textAnchor="end">
                                     SLOWS AFTER 80%
                                 </SvgText>
                                 <Path d={area(soc)} fill="url(#fillBlue)" />
-                                <Path d={curve(100)} fill="none" stroke={colors.primary} strokeWidth={3} strokeLinecap="round" opacity={0.35} />
+                                <Path d={curve(100)} fill="none" stroke={colors.primary} strokeWidth={2.5} strokeLinecap="round" opacity={0.3} />
                                 <Path d={curve(soc)} fill="none" stroke={colors.primary} strokeWidth={3.5} strokeLinecap="round" />
-                                <Line x1={xOf(soc)} y1={8} x2={xOf(soc)} y2={yOf(0)} stroke={colors.primary} strokeWidth={1.5} opacity={0.5} />
-                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={11} fill={colors.primary} opacity={0.22} />
-                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={6} fill={colors.primary} />
+                                <Line x1={xOf(soc)} y1={8} x2={xOf(soc)} y2={yOf(0)} stroke={colors.primary} strokeWidth={1.5} opacity={0.45} />
+                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={10} fill={colors.primary} opacity={0.22} />
+                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={5.5} fill={colors.primary} />
                             </>
                         ) : (
                             <>
                                 <Path d={timeLine || 'M0 0'} fill="none" stroke={colors.primary} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
-                                {history.length ? <Circle cx={padL + plotW} cy={yOf(history[history.length - 1].powerKw / peak)} r={6} fill={colors.primary} /> : null}
+                                {history.length ? <Circle cx={padL + plotW} cy={yOf(history[history.length - 1].powerKw / peak)} r={5.5} fill={colors.primary} /> : null}
                             </>
                         )}
                         <Line x1={padL} y1={yOf(0)} x2={padL + plotW} y2={yOf(0)} stroke={colors.border} strokeWidth={1.5} />
                         {(mode === 'speed' ? [0, 20, 40, 60, 80, 100] : []).map((p) => (
-                            <SvgText key={p} x={xOf(p)} y={H - 6} fontSize="12" fill={colors.textMuted} textAnchor="middle" fontWeight="600">
+                            <SvgText key={p} x={xOf(p)} y={H - 6} fontSize="11" fill={colors.textMuted} textAnchor="middle" fontWeight="600">
                                 {p}%
                             </SvgText>
                         ))}
                         {mode === 'time'
-                            ? history.filter((_, i) => i % 2 === 0).map((h, i, arr) => (
-                                  <SvgText key={h.time + i} x={padL + (i / Math.max(1, arr.length - 1)) * plotW} y={H - 6} fontSize="11" fill={colors.textMuted} textAnchor="middle" fontWeight="600">
-                                      {h.time}
-                                  </SvgText>
-                              ))
+                            ? history
+                                  .filter((_, i) => i % 2 === 0)
+                                  .map((h, i, arr) => (
+                                      <SvgText
+                                          key={h.time + i}
+                                          x={padL + (i / Math.max(1, arr.length - 1)) * plotW}
+                                          y={H - 6}
+                                          fontSize="11"
+                                          fill={colors.textMuted}
+                                          textAnchor="middle"
+                                          fontWeight="600"
+                                      >
+                                          {h.time}
+                                      </SvgText>
+                                  ))
                             : null}
                     </Svg>
 
-                    <View style={[styles.etaBar, { backgroundColor: colors.surfaceMuted }]}>
-                        <Clock size={20} color={colors.primary} />
-                        <ThemedText style={[styles.etaMain, { color: colors.text }]}>{minsLeft} min to {Math.min(target, 80)}%</ThemedText>
-                        <ThemedText style={[styles.etaSub, { color: colors.textMuted }]}>ETA {eta}</ThemedText>
-                    </View>
+                    {/* Current Vehicle selector row (replaces ETA bar) */}
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Current vehicle ${car ? `${car.make} ${car.model}` : 'not selected'}. Tap to change vehicle`}
+                        onPress={() => {
+                            tap();
+                            setSwitchCar(true);
+                        }}
+                        style={({ pressed }) => [
+                            styles.vehicleBar,
+                            { backgroundColor: colors.background, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                        ]}
+                    >
+                        <Car size={18} color={colors.primary} />
+                        <View style={{ flex: 1 }}>
+                            <ThemedText style={[styles.vehicleName, { color: colors.text }]} numberOfLines={1}>
+                                {car ? `${car.make} ${car.model}` : 'Select vehicle'}
+                            </ThemedText>
+                            {car?.registrationNumber ? (
+                                <ThemedText style={[styles.vehicleReg, { color: colors.textMuted }]} numberOfLines={1}>
+                                    {car.registrationNumber}
+                                </ThemedText>
+                            ) : null}
+                        </View>
+                        <View style={styles.vehicleChange}>
+                            <ThemedText style={[styles.vehicleChangeText, { color: colors.primary }]}>Change</ThemedText>
+                            <ChevronRight size={15} color={colors.primary} strokeWidth={2.5} />
+                        </View>
+                    </Pressable>
                 </View>
 
-                {/* Tiles */}
-                <View style={styles.tiles}>
-                    {tiles.map((t) => (
-                        <View key={t.label} style={[styles.tile, { backgroundColor: t.bg }]}>
+                {/* Bento 2x2 Telemetry Grid */}
+                <View style={styles.tilesGrid}>
+                    <View style={styles.tilesRow}>
+                        <View style={[styles.tile, { backgroundColor: bento.blue.bg }]}>
                             <View style={styles.tileTop}>
-                                <View style={[styles.tileIcon, { backgroundColor: 'rgba(255,255,255,0.28)' }]}>{t.icon}</View>
-                                <ThemedText style={[styles.tileLabel, { color: t.sub, flex: 1 }]} numberOfLines={2}>{t.label}</ThemedText>
+                                <View style={[styles.tileIcon, { backgroundColor: bento.blue.chip }]}>
+                                    <Zap size={18} color="#FFFFFF" fill="#6FBE44" />
+                                </View>
+                                <ThemedText style={[styles.tileLabel, { color: bento.blue.sub }]} numberOfLines={2}>
+                                    Charging speed
+                                </ThemedText>
                             </View>
-                            <View style={[styles.tileValRow, { marginTop: 10 }]}>
-                                <ThemedText style={[styles.tileVal, { color: t.fg }]} numberOfLines={1} adjustsFontSizeToFit>{t.value}</ThemedText>
-                                {t.unit ? <ThemedText style={[styles.tileUnit, { color: t.sub }]}>{t.unit}</ThemedText> : null}
+                            <View style={styles.tileValRow}>
+                                <ThemedText style={[styles.tileVal, { color: bento.blue.fg }]} numberOfLines={1} adjustsFontSizeToFit>
+                                    {power}
+                                </ThemedText>
+                                <ThemedText style={[styles.tileUnit, { color: bento.blue.sub }]}>kW</ThemedText>
                             </View>
                         </View>
-                    ))}
-                </View>
 
-                <View style={[styles.note, { backgroundColor: info.tone === 'stop' ? 'rgba(255,59,48,0.12)' : info.tone === 'wait' ? 'rgba(255,149,0,0.12)' : colors.surface }]}>
-                    <ThemedText style={[styles.noteTitle, { color: colors.text }]}>{info.title}</ThemedText>
-                    <ThemedText style={[styles.noteBody, { color: colors.textMuted }]}>{info.detail}</ThemedText>
-                    <ThemedText style={[styles.noteBody, { color: colors.text, marginTop: 8 }]}>
-                        {formatRupees(hold)} held from your wallet. Unused amount returns when you stop.
-                    </ThemedText>
-                </View>
-            </ScrollView>
+                        <View style={[styles.tile, { backgroundColor: bento.sun.bg }]}>
+                            <View style={styles.tileTop}>
+                                <View style={[styles.tileIcon, { backgroundColor: bento.sun.chip }]}>
+                                    <Clock size={18} color={bento.sun.fg} />
+                                </View>
+                                <ThemedText style={[styles.tileLabel, { color: bento.sun.sub }]} numberOfLines={2}>
+                                    Elapsed time
+                                </ThemedText>
+                            </View>
+                            <View style={styles.tileValRow}>
+                                <ThemedText style={[styles.tileVal, { color: bento.sun.fg }]} numberOfLines={1} adjustsFontSizeToFit>
+                                    {fmtElapsed(elapsed)}
+                                </ThemedText>
+                                <ThemedText style={[styles.tileUnit, { color: bento.sun.sub }]}>min</ThemedText>
+                            </View>
+                        </View>
+                    </View>
 
-            {/* Stop: hold to confirm */}
-            <View style={[styles.stopWrap, { paddingBottom: Math.max(insets.bottom, 14) }]} pointerEvents="box-none">
+                    <View style={styles.tilesRow}>
+                        <View style={[styles.tile, { backgroundColor: bento.mint.bg }]}>
+                            <View style={styles.tileTop}>
+                                <View style={[styles.tileIcon, { backgroundColor: bento.mint.chip }]}>
+                                    <BatteryCharging size={18} color={bento.mint.fg} />
+                                </View>
+                                <ThemedText style={[styles.tileLabel, { color: bento.mint.sub }]} numberOfLines={2}>
+                                    Energy added
+                                </ThemedText>
+                            </View>
+                            <View style={styles.tileValRow}>
+                                <ThemedText style={[styles.tileVal, { color: bento.mint.fg }]} numberOfLines={1} adjustsFontSizeToFit>
+                                    {kwh.toFixed(1)}
+                                </ThemedText>
+                                <ThemedText style={[styles.tileUnit, { color: bento.mint.sub }]}>kWh</ThemedText>
+                            </View>
+                        </View>
+
+                        <View style={[styles.tile, { backgroundColor: bento.coral.bg }]}>
+                            <View style={styles.tileTop}>
+                                <View style={[styles.tileIcon, { backgroundColor: bento.coral.chip }]}>
+                                    <Receipt size={18} color={bento.coral.fg} />
+                                </View>
+                                <ThemedText style={[styles.tileLabel, { color: bento.coral.sub }]} numberOfLines={2}>
+                                    Session cost
+                                </ThemedText>
+                            </View>
+                            <View style={styles.tileValRow}>
+                                <ThemedText style={[styles.tileVal, { color: bento.coral.fg }]} numberOfLines={1} adjustsFontSizeToFit>
+                                    {formatRupees(cost, 1)}
+                                </ThemedText>
+                            </View>
+                        </View>
+                    </View>
+                </View>
+            </View>
+
+            {/* Bottom Footer: Request Autocharge + Hold-only Stop CTA */}
+            <View
+                style={[
+                    styles.stopBar,
+                    {
+                        paddingBottom: Math.max(insets.bottom, 12),
+                        backgroundColor: colors.surface,
+                        borderTopColor: colors.border,
+                    },
+                ]}
+            >
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Stop charging"
-                    accessibilityHint="Press and hold to stop and pay from your wallet"
+                    accessibilityLabel={autochargeRequested ? 'Autocharge requested' : 'Request Autocharge'}
+                    onPress={handleRequestAutocharge}
+                    disabled={autochargeRequested}
+                    style={({ pressed }) => [
+                        styles.autoRow,
+                        {
+                            backgroundColor: autochargeRequested
+                                ? isDark
+                                    ? 'rgba(111, 190, 68, 0.14)'
+                                    : '#EEF9E8'
+                                : colors.background,
+                            borderColor: autochargeRequested ? '#6FBE44' : colors.border,
+                            opacity: pressed && !autochargeRequested ? 0.78 : 1,
+                        },
+                    ]}
+                >
+                    <View
+                        style={[
+                            styles.autoIcon,
+                            { backgroundColor: autochargeRequested ? '#6FBE44' : isDark ? 'rgba(39, 58, 146, 0.28)' : '#EEF2FF' },
+                        ]}
+                    >
+                        {autochargeRequested ? (
+                            <Check size={16} color="#FFFFFF" strokeWidth={3} />
+                        ) : (
+                            <Zap size={16} color={colors.primary} fill={colors.primary} />
+                        )}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                        <ThemedText style={[styles.autoTitle, { color: colors.text }]} numberOfLines={1}>
+                            {autochargeRequested ? 'Autocharge Requested' : 'Request Autocharge'}
+                        </ThemedText>
+                        <ThemedText style={[styles.autoSub, { color: colors.textMuted }]} numberOfLines={1}>
+                            {autochargeRequested ? 'Vehicle will auto-start on future plug-ins' : 'Link this vehicle for plug & charge'}
+                        </ThemedText>
+                    </View>
+                    {!autochargeRequested ? (
+                        <View style={[styles.autoActionPill, { backgroundColor: colors.primary }]}>
+                            <ThemedText style={styles.autoActionText}>Request</ThemedText>
+                        </View>
+                    ) : null}
+                </Pressable>
+
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Hold to stop charging"
+                    accessibilityHint="Press and hold to stop charging and pay from wallet"
+                    onLayout={(e) => {
+                        const w = Math.ceil(e.nativeEvent.layout.width);
+                        if (w > 0) setStopBtnW(w);
+                    }}
                     delayLongPress={HOLD_MS}
-                    onPressIn={() => setHolding(true)}
-                    onPressOut={() => setHolding(false)}
+                    onPressIn={handleHoldStart}
+                    onPressOut={handleHoldEnd}
                     onLongPress={doStop}
                     onPress={() => {
                         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
                     }}
-                    style={[styles.stopBtn, { backgroundColor: colors.error, transform: [{ scale: holding ? 0.98 : 1 }] }]}
+                    style={[
+                        styles.stopBtn,
+                        { backgroundColor: colors.error, transform: [{ scale: holding ? 0.985 : 1 }] },
+                    ]}
                 >
-                    <Square size={18} color="#FFFFFF" fill="#FFFFFF" />
-                    <View style={{ alignItems: 'center' }}>
+                    <Animated.View
+                        pointerEvents="none"
+                        style={[
+                            StyleSheet.absoluteFill,
+                            {
+                                backgroundColor: 'rgba(11,11,15,0.34)',
+                                transform: [{ translateX: holdTranslateX }],
+                            },
+                        ]}
+                    />
+                    <Square size={17} color="#FFFFFF" fill="#FFFFFF" />
+                    <View>
                         <ThemedText style={styles.stopTitle}>Stop Charging</ThemedText>
-                        <ThemedText style={styles.stopSub}>{holding ? 'Keep holding…' : 'Hold to confirm • auto-pay from wallet'}</ThemedText>
+                        <ThemedText style={styles.stopSub}>
+                            {holding ? 'Keep holding…' : 'Hold to stop • auto-pay from wallet'}
+                        </ThemedText>
                     </View>
                 </Pressable>
             </View>
 
+            {/* Switch Car Sheet */}
             <Modal visible={switchCar} transparent animationType="slide" onRequestClose={() => setSwitchCar(false)}>
                 <View style={styles.overlay}>
+                    <Pressable style={StyleSheet.absoluteFill} onPress={() => setSwitchCar(false)} />
                     <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 16 }]}>
+                        <View style={[styles.grab, { backgroundColor: colors.border }]} />
                         <View style={styles.sheetHead}>
-                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Which car?</ThemedText>
+                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>Switch vehicle</ThemedText>
                             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSwitchCar(false)} hitSlop={10}>
                                 <X size={22} color={colors.text} />
                             </Pressable>
                         </View>
-                        {vehicles.map((v) => (
-                            <Pressable
-                                key={v.id}
-                                accessibilityRole="radio"
-                                accessibilityState={{ checked: v.id === car?.id }}
-                                onPress={() => {
-                                    selectVehicle(v.id);
-                                    setSwitchCar(false);
-                                }}
-                                style={[styles.carRow, { borderTopColor: colors.border }]}
-                            >
-                                <View style={{ flex: 1 }}>
-                                    <ThemedText style={[styles.carName, { color: colors.text }]}>{v.make} {v.model}</ThemedText>
-                                    <ThemedText style={{ color: colors.textMuted, fontSize: 14 }}>{v.registrationNumber} · {v.connectorType} · {v.currentBattery}%</ThemedText>
-                                </View>
-                                {v.id === car?.id ? <Check size={20} color={colors.primary} strokeWidth={3} /> : null}
-                            </Pressable>
-                        ))}
+                        {vehicles.length === 0 ? (
+                            <ThemedText style={[styles.emptyCars, { color: colors.textMuted }]}>No saved vehicles found.</ThemedText>
+                        ) : (
+                            vehicles.map((v) => (
+                                <Pressable
+                                    key={v.id}
+                                    accessibilityRole="radio"
+                                    accessibilityState={{ checked: v.id === car?.id }}
+                                    onPress={() => {
+                                        tap();
+                                        selectVehicle(v.id);
+                                        setSwitchCar(false);
+                                    }}
+                                    style={[styles.carRow, { borderTopColor: colors.border }]}
+                                >
+                                    <View style={{ flex: 1 }}>
+                                        <ThemedText style={[styles.carName, { color: colors.text }]}>{v.make} {v.model}</ThemedText>
+                                        <ThemedText style={[styles.carSub, { color: colors.textMuted }]}>
+                                            {v.registrationNumber} · {v.connectorType} · {v.currentBattery}%
+                                        </ThemedText>
+                                    </View>
+                                    {v.id === car?.id ? <Check size={20} color={colors.primary} strokeWidth={3} /> : null}
+                                </Pressable>
+                            ))
+                        )}
                     </View>
                 </View>
             </Modal>
@@ -324,42 +619,52 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    activePill: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-    activeText: { fontSize: 17, fontWeight: '600' },
-    liveDot: { width: 9, height: 9, borderRadius: 5 },
-    dots: { fontSize: 18, fontWeight: '800', letterSpacing: 1 },
-    card: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, padding: 20, marginTop: 16 },
+    body: { flex: 1, justifyContent: 'space-between', paddingBottom: 8 },
+    topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+    navBtn: { width: 40, height: 40, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    topTitleWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+    topStationName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 15.5, lineHeight: 19, fontWeight: '800', letterSpacing: -0.2 },
+    topStationAddr: { fontFamily: FONT_FAMILIES.medium, fontSize: 11.5, lineHeight: 15, fontWeight: '500', marginTop: 1 },
+    card: { borderRadius: 16, borderWidth: 1, padding: 14, marginTop: 8 },
     socHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-    socLabel: { fontSize: 18, fontWeight: '500' },
-    socRow: { flexDirection: 'row', alignItems: 'flex-end' },
-    soc: { fontSize: 84, fontWeight: '900', letterSpacing: -4, lineHeight: 92 },
-    socPct: { fontSize: 36, fontWeight: '500', marginBottom: 16, marginLeft: 2.0 },
-    seg: { flexDirection: 'row', borderRadius: 16, padding: 4, marginTop: 4 },
-    segItem: { height: 38, paddingHorizontal: 16, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-    segText: { fontSize: 15, fontWeight: '800', letterSpacing: 0.5 },
-    etaBar: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 56, borderRadius: 16, paddingHorizontal: 16, marginTop: 8 },
-    etaMain: { fontSize: 19, fontWeight: '700', flex: 1 },
-    etaSub: { fontSize: 17, fontWeight: '500' },
-    tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
-    tile: { width: '48.4%', borderRadius: 16, padding: 14 },
-    tileTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    tileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    tileLabel: { fontSize: 15.5, fontWeight: '600', flexShrink: 1 },
-    tileValRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
-    tileVal: { fontSize: 36, fontWeight: '900', letterSpacing: -1.2 },
-    tileUnit: { fontSize: 19, fontWeight: '500', marginBottom: 4 },
-    note: { borderRadius: 16, padding: 16, marginTop: 12 },
-    noteTitle: { fontSize: 17, fontWeight: '700' },
-    noteBody: { fontSize: 14.5, fontWeight: '500', lineHeight: 20, marginTop: 4 },
-    stopWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16 },
-    stopBtn: { height: 72, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
-    stopTitle: { fontSize: 24, fontWeight: '700', color: '#FFFFFF' },
-    stopSub: { fontSize: 15, fontWeight: '500', color: 'rgba(255,255,255,0.9)', marginTop: 1.0 },
+    socLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
+    socRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 1 },
+    soc: { fontFamily: FONT_FAMILIES.black, fontSize: 42, lineHeight: 46, fontWeight: '900', letterSpacing: -1.6, fontVariant: ['tabular-nums'] },
+    socPct: { fontFamily: FONT_FAMILIES.bold, fontSize: 19, fontWeight: '700', marginBottom: 6, marginLeft: 3 },
+    seg: { flexDirection: 'row', borderRadius: 14, padding: 3, marginTop: 2 },
+    segItem: { minHeight: 34, paddingHorizontal: 12, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+    segText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, fontWeight: '700' },
+    vehicleBar: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, marginTop: 6 },
+    vehicleName: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5, fontWeight: '700' },
+    vehicleReg: { fontFamily: FONT_FAMILIES.medium, fontSize: 11.5, fontWeight: '500', marginTop: 1 },
+    vehicleChange: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    vehicleChangeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, fontWeight: '700' },
+    tilesGrid: { gap: 8, marginTop: 8 },
+    tilesRow: { flexDirection: 'row', gap: 8 },
+    tile: { flex: 1, borderRadius: 16, padding: 11, justifyContent: 'space-between', minHeight: 74 },
+    tileTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+    tileIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    tileLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700', flex: 1 },
+    tileValRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 6 },
+    tileVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 21, lineHeight: 25, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+    tileUnit: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700' },
+    stopBar: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, gap: 8 },
+    autoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+    autoIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    autoTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5, fontWeight: '700' },
+    autoSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 11.5, fontWeight: '500', marginTop: 1 },
+    autoActionPill: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10 },
+    autoActionText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+    stopBtn: { height: 52, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 },
+    stopTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16.5, fontWeight: '800', color: '#FFFFFF' },
+    stopSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, fontWeight: '500', color: 'rgba(255,255,255,0.88)', marginTop: 1 },
     overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20 },
+    sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
+    grab: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 12 },
     sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-    sheetTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+    sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+    emptyCars: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, paddingVertical: 16 },
     carRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth },
-    carName: { fontSize: 17, fontWeight: '700' },
+    carName: { fontFamily: FONT_FAMILIES.bold, fontSize: 16, fontWeight: '700' },
+    carSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5, fontWeight: '500', marginTop: 2 },
 });

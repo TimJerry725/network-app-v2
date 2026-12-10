@@ -131,6 +131,7 @@ export const Sun = make('Sun', 'sun.max', 'sun.max.fill');
 export const Tag = make('Tag', 'tag', 'tag.fill');
 export const Ticket = make('Ticket', 'ticket', 'ticket.fill');
 export const Trash2 = make('Trash2', 'trash', 'trash.fill');
+export const Unlock = make('Unlock', 'lock.open', 'lock.open.fill');
 export const User = make('User', 'person', 'person.fill');
 export const Utensils = make('Utensils', 'fork.knife');
 export const Wallet = make('Wallet', 'wallet.pass', 'wallet.pass.fill');

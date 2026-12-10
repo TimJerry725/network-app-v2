@@ -45,7 +45,7 @@ export function Tile({
     );
 }
 
-/** Tiny label above a number or title ("NEAREST FAST CHARGER"). */
+/** Tiny label above a number or title ("NEAREST CHARGER"). */
 export function Eyebrow({ children, tone = 'white', style }: { children: React.ReactNode; tone?: BentoTone; style?: StyleProp<ViewStyle> }) {
     const t = useBento(tone);
     return <ThemedText style={[styles.eyebrow, { color: t.sub }, style as any]}>{children}</ThemedText>;

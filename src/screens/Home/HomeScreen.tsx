@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { Sparkles, Mic, Zap, ArrowUpRight, Plus, Route, Heart, History, ChevronDown, ChevronUp, ScanLine } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
-import { Tile, Eyebrow, BigNumber, IconDot, Pill, useBento } from '../../components/bento/Bento';
+import { Tile, Eyebrow, IconDot, Pill, useBento } from '../../components/bento/Bento';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
 import { useCharging } from '../../context/ChargingContext';
@@ -15,9 +15,17 @@ import { useSavedTrips } from '../../context/SavedTripsContext';
 import { useIndiaChargingStations } from '../../hooks/useIndiaChargingStations';
 import { DEFAULT_REGION, distanceKm, greeting } from '../../utils/geo';
 import { formatRupees } from '../../utils/pulse';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 
 const NEAR_KM = 5;
 const FALLBACK_KM = 25;
+
+function cityFromAddress(address?: string): string {
+    if (!address) return '';
+    const parts = address.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 2) return parts[1].replace(/\b\d{3}\s*\d{3}\b/g, '').trim();
+    return parts[0] ?? '';
+}
 
 /** Home (neo-bento): one calm grid of pastel tiles. Each tile answers one question. */
 export default function HomeScreen({ navigation }: any) {
@@ -31,10 +39,10 @@ export default function HomeScreen({ navigation }: any) {
     const { stations: all } = useIndiaChargingStations();
     const [userLoc, setUserLoc] = useState<{ latitude: number; longitude: number } | null>(null);
     const mapRef = useRef<MapView>(null);
-    const [fastOpen, setFastOpen] = useState(false);
-    const toggleFast = () => {
+    const [listOpen, setListOpen] = useState(false);
+    const toggleList = () => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setFastOpen((v) => !v);
+        setListOpen((v) => !v);
     };
 
     useEffect(() => {
@@ -66,8 +74,7 @@ export default function HomeScreen({ navigation }: any) {
     );
     const radius = withDistance.some((s) => s.dist <= NEAR_KM) ? NEAR_KM : FALLBACK_KM;
     const nearby = withDistance.filter((s) => s.dist <= radius);
-    const fastAll = withDistance.filter((s) => s.connectors.some((c) => c.power >= 50));
-    const fastList = (fastAll.length >= 5 ? fastAll : withDistance).slice(0, 5);
+    const nearestList = withDistance.slice(0, 5);
 
     const blue = useBento('blue');
     const mint = useBento('mint');
@@ -76,14 +83,14 @@ export default function HomeScreen({ navigation }: any) {
     const gap = 8;
     const favCount = Array.isArray(favoriteIds) ? favoriteIds.length : 0;
     useEffect(() => {
-        const pts = (fastOpen ? fastList : fastList.slice(0, 1)).map((f) => ({ latitude: f.latitude, longitude: f.longitude }));
+        const pts = (listOpen ? nearestList : nearestList.slice(0, 1)).map((f) => ({ latitude: f.latitude, longitude: f.longitude }));
         if (!pts.length) return;
         mapRef.current?.fitToCoordinates([...pts, { latitude: ref.latitude, longitude: ref.longitude }], {
             edgePadding: { top: 30, right: 30, bottom: 30, left: 30 },
             animated: true,
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [fastOpen, fastList.map((f) => f.id).join(',')]);
+    }, [listOpen, nearestList.map((f) => f.id).join(',')]);
     const openMap = () => navigation.navigate('NearbyMap');
     const initial = (user.fullName || 'U').charAt(0).toUpperCase();
 
@@ -115,26 +122,26 @@ export default function HomeScreen({ navigation }: any) {
                     </View>
                 </Pressable>
 
-                {/* Nearest fast chargers: collapsed = the closest one beside wallet/trips; expanded = full-width list of five */}
+                {/* Nearest chargers: collapsed = closest station beside wallet/trips; expanded = full-width list of five */}
                 {(() => {
                     const walletTile = (
-                        <Tile tone="coral" style={{ flex: 1 }} onPress={() => navigation.navigate('Wallet')} label="Wallet">
+                        <Tile tone="coral" padded={false} style={{ flex: 1, padding: 10, justifyContent: 'center' }} onPress={() => navigation.navigate('Wallet')} label="Wallet">
                             <Eyebrow tone="coral">WALLET</Eyebrow>
                             <ThemedText style={[styles.walletAmount, { color: '#FFFFFF' }]} numberOfLines={1} adjustsFontSizeToFit>
                                 {formatRupees(user.walletBalance, 0)}
                             </ThemedText>
-                            <Pill tone="coral" onPress={() => navigation.navigate('Wallet', { focusTopUp: true })} style={{ marginTop: 6 }}>
-                                <Plus size={13} color="#FFFFFF" />
+                            <Pill tone="coral" onPress={() => navigation.navigate('Wallet', { focusTopUp: true })} style={{ marginTop: 4, height: 26, paddingHorizontal: 10 }}>
+                                <Plus size={12} color="#FFFFFF" />
                                 <ThemedText style={styles.pillText}>Top up</ThemedText>
                             </Pill>
                         </Tile>
                     );
                     const tripTile = (
-                        <Tile tone="lilac" style={{ flex: 1 }} onPress={() => navigation.navigate('Main', { screen: 'Explore' })} label="Plan a trip">
-                            <IconDot tone="lilac" size={40}>
-                                <Route size={18} color={lilac.fg} />
+                        <Tile tone="lilac" padded={false} style={{ flex: 1, padding: 10, justifyContent: 'center' }} onPress={() => navigation.navigate('Main', { screen: 'Explore' })} label="Plan a trip">
+                            <IconDot tone="lilac" size={30}>
+                                <Route size={15} color={lilac.fg} />
                             </IconDot>
-                            <ThemedText style={[styles.planTitle, { color: lilac.fg, marginTop: 6 }]} numberOfLines={1}>Plan a trip</ThemedText>
+                            <ThemedText style={[styles.planTitle, { color: lilac.fg, marginTop: 4 }]} numberOfLines={1}>Plan a trip</ThemedText>
                             <ThemedText style={[styles.planSub, { color: lilac.sub }]} numberOfLines={1}>
                                 {savedTrips.length ? `${savedTrips.length} saved` : 'Charge on the way'}
                             </ThemedText>
@@ -143,59 +150,90 @@ export default function HomeScreen({ navigation }: any) {
                     const head = (
                         <Pressable
                             accessibilityRole="button"
-                            accessibilityState={{ expanded: fastOpen }}
-                            accessibilityLabel={fastOpen ? 'Collapse nearest fast chargers' : 'Expand to see 5 nearest fast chargers'}
-                            onPress={toggleFast}
-                            style={[styles.sideHead, fastOpen && { padding: 14, paddingBottom: 10 }]}
+                            accessibilityState={{ expanded: listOpen }}
+                            accessibilityLabel={listOpen ? 'Collapse nearest chargers' : 'Expand to see 5 nearest chargers'}
+                            onPress={toggleList}
+                            style={[styles.sideHead, listOpen && { padding: 14, paddingBottom: 10 }]}
                         >
-                            <IconDot tone="blue" size={fastOpen ? 40 : 36}>
-                                <Zap size={16} color={blue.fg} fill={blue.fg} />
+                            <IconDot tone="blue" size={listOpen ? 40 : 34}>
+                                <Zap size={15} color={blue.fg} fill={blue.fg} />
                             </IconDot>
-                            {fastOpen ? (
+                            {listOpen ? (
                                 <View style={{ flex: 1, marginLeft: 12 }}>
-                                    <Eyebrow tone="blue">NEAREST FAST CHARGERS</Eyebrow>
+                                    <Eyebrow tone="blue">NEAREST CHARGERS</Eyebrow>
                                     <ThemedText style={[styles.tileTitle, { color: blue.fg, marginTop: 0 }]}>
-                                        {fastList.length} within {fastList.length ? Math.ceil(fastList[fastList.length - 1].dist) : 0} km
+                                        {nearestList.length} within {nearestList.length ? Math.ceil(nearestList[nearestList.length - 1].dist) : 0} km
                                     </ThemedText>
                                 </View>
                             ) : null}
-                            <IconDot tone="ink" size={32}>
-                                {fastOpen ? <ChevronUp size={15} color="#FFFFFF" /> : <ChevronDown size={15} color="#FFFFFF" />}
+                            <IconDot tone="ink" size={30}>
+                                {listOpen ? <ChevronUp size={15} color="#FFFFFF" /> : <ChevronDown size={15} color="#FFFFFF" />}
                             </IconDot>
                         </Pressable>
                     );
 
-                    if (!fastOpen) {
+                    const closest = nearestList[0];
+                    const closestCity = cityFromAddress(closest?.address);
+                    const closestPower = closest
+                        ? [...closest.connectors].sort((x, y) => y.power - x.power)[0]?.power
+                        : undefined;
+                    const closestEta = closest ? Math.max(3, Math.round(closest.dist * 1.6)) : undefined;
+                    const closestFree = closest ? closest.connectors.filter((c) => c.status === 'Available').length : 0;
+                    const closestTotal = closest ? closest.connectors.length : 0;
+
+                    if (!listOpen) {
                         return (
                             <View style={[styles.row, { gap, alignItems: 'stretch' }]}>
                                 <Tile tone="blue" padded={false} style={{ flex: 1.15 }}>
                                     {head}
                                     <Pressable
                                         accessibilityRole="button"
-                                        accessibilityLabel={fastList[0] ? `Open ${fastList[0].name} station details` : 'Finding chargers'}
-                                        disabled={!fastList[0]}
+                                        accessibilityLabel={closest ? `Open ${closest.name} station details` : 'Finding chargers'}
+                                        disabled={!closest}
                                         onPress={() => {
-                                            if (fastList[0]) {
-                                                navigation.navigate('StationDetails', { stationId: fastList[0].id, stationSnapshot: fastList[0] });
+                                            if (closest) {
+                                                navigation.navigate('StationDetails', { stationId: closest.id, stationSnapshot: closest });
                                             }
                                         }}
-                                        style={({ pressed }) => [styles.sideBody, { opacity: pressed && fastList[0] ? 0.75 : 1 }]}
+                                        style={({ pressed }) => [styles.sideBody, { opacity: pressed && closest ? 0.75 : 1 }]}
                                     >
-                                        <Eyebrow tone="blue">NEAREST FAST CHARGER</Eyebrow>
-                                        <ThemedText style={[styles.tileTitle, { color: blue.fg }]} numberOfLines={2}>
-                                            {fastList[0]?.name ?? 'Finding chargers…'}
-                                        </ThemedText>
-                                        {fastList[0] ? (
-                                            <ThemedText style={[styles.tileSub, { color: blue.sub }]}>
-                                                {fastList[0].dist.toFixed(1)} km · {Math.max(3, Math.round(fastList[0].dist * 1.6))} min
+                                        <View style={{ gap: 2 }}>
+                                            <Eyebrow tone="blue" style={styles.nearestEyebrow}>NEAREST CHARGER</Eyebrow>
+                                            <ThemedText
+                                                style={[styles.nearestName, { color: blue.fg }]}
+                                                numberOfLines={2}
+                                                adjustsFontSizeToFit
+                                                minimumFontScale={0.85}
+                                            >
+                                                {closest?.name ?? 'Finding chargers…'}
                                             </ThemedText>
-                                        ) : null}
-                                        <View style={{ marginTop: 2 }}>
-                                            <BigNumber tone="blue" unit="kW" size={36}>
-                                                {fastList[0] ? [...fastList[0].connectors].sort((x, y) => y.power - x.power)[0]?.power ?? '—' : '—'}
-                                            </BigNumber>
+                                            {closestCity ? (
+                                                <ThemedText style={[styles.nearestCity, { color: blue.sub }]} numberOfLines={1}>
+                                                    {closestCity}
+                                                </ThemedText>
+                                            ) : null}
+                                            {closest ? (
+                                                <ThemedText style={[styles.nearestMeta, { color: blue.sub }]} numberOfLines={1}>
+                                                    {closest.dist.toFixed(1)} km · {closestEta} min away
+                                                </ThemedText>
+                                            ) : null}
                                         </View>
-                                        <ThemedText style={[styles.hint, { color: blue.sub }]}>Tap for station details</ThemedText>
+                                        {closest ? (
+                                            <View style={styles.nearestBottomRow}>
+                                                <View style={styles.kwBigRow}>
+                                                    <ThemedText style={[styles.kwBig, { color: blue.fg }]}>
+                                                        {closestPower ?? '—'}
+                                                    </ThemedText>
+                                                    <ThemedText style={[styles.kwBigUnit, { color: blue.sub }]}>kW</ThemedText>
+                                                </View>
+                                                <View style={styles.freeRow}>
+                                                    <View style={[styles.freeDot, { backgroundColor: closestFree > 0 ? '#6FBE44' : '#FCA5A5' }]} />
+                                                    <ThemedText style={[styles.nearestFree, { color: blue.fg }]} numberOfLines={1}>
+                                                        {closestFree}/{closestTotal} free
+                                                    </ThemedText>
+                                                </View>
+                                            </View>
+                                        ) : null}
                                     </Pressable>
                                 </Tile>
                                 <View style={{ flex: 1, gap }}>
@@ -210,7 +248,7 @@ export default function HomeScreen({ navigation }: any) {
                             <Tile tone="blue" padded={false}>
                                 {head}
                                 <View style={styles.fastList}>
-                                    {fastList.map((st, i) => {
+                                    {nearestList.map((st, i) => {
                                         const best = [...st.connectors].sort((x, y) => y.power - x.power)[0];
                                         const free = st.connectors.filter((c) => c.status === 'Available').length;
                                         const total = st.connectors.length;
@@ -226,14 +264,14 @@ export default function HomeScreen({ navigation }: any) {
                                                     <ThemedText style={styles.rankText}>{i + 1}</ThemedText>
                                                 </View>
                                                 <View style={{ flex: 1 }}>
-                                                    <ThemedText style={[styles.fastName, { color: colors.text }]} numberOfLines={1}>{st.name}</ThemedText>
+                                                    <ThemedText style={[styles.fastName, { color: colors.text }]} numberOfLines={2}>{st.name}</ThemedText>
                                                     <ThemedText style={[styles.fastSub, { color: colors.textMuted }]} numberOfLines={1}>
                                                         {st.dist.toFixed(1)} km · {Math.max(3, Math.round(st.dist * 1.6))} min
                                                     </ThemedText>
                                                 </View>
                                                 <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                                                    <View style={styles.kwPill}>
-                                                        <ThemedText style={styles.kwText}>{best?.power ?? '—'} kW</ThemedText>
+                                                    <View style={[styles.kwPill, { backgroundColor: colors.surfaceMuted }]}>
+                                                        <ThemedText style={[styles.kwText, { color: colors.textMuted }]}>{best?.power ?? '—'} kW</ThemedText>
                                                     </View>
                                                     <View style={styles.freeRow}>
                                                         <View style={[styles.freeDot, { backgroundColor: free > 0 ? colors.success : colors.error }]} />
@@ -281,14 +319,14 @@ export default function HomeScreen({ navigation }: any) {
                             toolbarEnabled={false}
                         >
                             {nearby
-                                .filter((s) => !fastList.some((f) => f.id === s.id))
+                                .filter((s) => !nearestList.some((f) => f.id === s.id))
                                 .slice(0, 10)
                                 .map((s) => (
                                     <Marker key={s.id} coordinate={{ latitude: s.latitude, longitude: s.longitude }} anchor={{ x: 0.5, y: 0.5 }}>
                                         <View style={[styles.mapDot, { backgroundColor: '#B8BDC7' }]} />
                                     </Marker>
                                 ))}
-                            {fastList.slice(0, fastOpen ? 5 : 1).map((s, i) => (
+                            {nearestList.slice(0, listOpen ? 5 : 1).map((s, i) => (
                                 <Marker key={`f-${s.id}`} coordinate={{ latitude: s.latitude, longitude: s.longitude }} anchor={{ x: 0.5, y: 0.5 }} zIndex={10}>
                                     <View style={[styles.rankPin, { backgroundColor: i === 0 ? '#273A92' : '#0D132B' }]}>
                                         <ThemedText style={[styles.rankPinText, { color: '#FFFFFF' }]}>{i + 1}</ThemedText>
@@ -386,16 +424,24 @@ const styles = StyleSheet.create({
     fastRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 12, height: 60 },
     rank: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#0B0B0F', alignItems: 'center', justifyContent: 'center' },
     rankText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
-    fastName: { fontSize: 15, fontWeight: '800', color: '#0B0B0F' },
-    fastSub: { fontSize: 12, fontWeight: '600', color: 'rgba(11,11,15,0.62)', marginTop: 1 },
-    kwPill: { height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: '#0B0B0F' },
-    kwText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
-    sideHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 10, paddingBottom: 0 },
+    fastName: { fontSize: 16, lineHeight: 20, fontWeight: '800', color: '#0B0B0F' },
+    fastSub: { fontSize: 12, fontWeight: '500', color: 'rgba(11,11,15,0.62)', marginTop: 2 },
+    kwPill: { height: 24, paddingHorizontal: 10, borderRadius: 12, justifyContent: 'center' },
+    kwText: { fontSize: 11.5, fontWeight: '600' },
+    sideHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, paddingBottom: 0 },
     fastCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
     freeRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     freeText: { fontSize: 11, fontWeight: '700' },
-    sideBody: { padding: 12, paddingTop: 6 },
-    hint: { fontSize: 11, fontWeight: '700', marginTop: 4 },
+    sideBody: { flex: 1, justifyContent: 'space-between', padding: 12, paddingTop: 6, gap: 6 },
+    nearestEyebrow: { fontSize: 11, letterSpacing: 0.5, opacity: 0.85 },
+    nearestName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 21, lineHeight: 25, fontWeight: '800', letterSpacing: -0.5 },
+    nearestCity: { fontSize: 15, lineHeight: 20, fontWeight: '700', marginTop: 2 },
+    nearestBottomRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6 },
+    kwBigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
+    kwBig: { fontSize: 26, lineHeight: 30, fontWeight: '800', letterSpacing: -0.6 },
+    kwBigUnit: { fontSize: 13.5, fontWeight: '700' },
+    nearestMeta: { fontSize: 12, fontWeight: '600' },
+    nearestFree: { fontSize: 12, fontWeight: '700' },
     miniRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, paddingHorizontal: 8, height: 42 },
     miniName: { fontSize: 13, fontWeight: '800', color: '#0B0B0F' },
     miniSub: { fontSize: 11, fontWeight: '600', color: 'rgba(11,11,15,0.62)', marginTop: 1 },
@@ -405,7 +451,7 @@ const styles = StyleSheet.create({
     tileTop: { flexDirection: 'row', justifyContent: 'space-between' },
     tileTitle: { fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.3, marginTop: 4 },
     tileSub: { fontSize: 13, fontWeight: '500', marginTop: 2 },
-    walletAmount: { fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.6, marginTop: 2 },
+    walletAmount: { fontSize: 22, lineHeight: 26, fontWeight: '800', letterSpacing: -0.6, marginTop: 2 },
     pillText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
     freeNumber: { fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, color: '#FFFFFF', marginTop: 6 },
     liveRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
