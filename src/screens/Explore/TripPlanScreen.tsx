@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import {
+    AlertCircle,
     ArrowLeftRight,
     Bookmark,
     BookmarkCheck,
@@ -183,6 +184,48 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const filterCount = countMapFilters(filters);
     const usableRange = Math.round((vehicle.estRangeKm * vehicle.currentBattery) / 100);
 
+    // Identify dry stretches along the active route where there is no charger for >= 60 km
+    const drySegments = useMemo(() => {
+        const coords = route.coordinates;
+        if (coords.length < 2) return [];
+        const points = [
+            { distKm: 0, progress: 0, coord: { latitude: origin.latitude, longitude: origin.longitude } },
+            ...stops.map((s) => ({
+                distKm: s.distanceFromOriginKm,
+                progress: Math.max(0, Math.min(1, s.progress)),
+                coord: { latitude: s.station.latitude, longitude: s.station.longitude },
+            })),
+            { distKm: plan.totalDistanceKm, progress: 1, coord: { latitude: destination.latitude, longitude: destination.longitude } },
+        ].sort((a, b) => a.distKm - b.distKm);
+
+        const dryThresholdKm = Math.min(90, Math.max(60, Math.round(usableRange * 0.4)));
+        const out: {
+            id: string;
+            gapKm: number;
+            coordinates: { latitude: number; longitude: number }[];
+            midpoint: { latitude: number; longitude: number };
+        }[] = [];
+
+        for (let i = 1; i < points.length; i++) {
+            const a = points[i - 1];
+            const b = points[i];
+            const gapKm = Math.round(b.distKm - a.distKm);
+            if (gapKm < dryThresholdKm) continue;
+
+            const idxA = Math.max(0, Math.min(coords.length - 1, Math.round(a.progress * (coords.length - 1))));
+            const idxB = Math.max(idxA, Math.min(coords.length - 1, Math.round(b.progress * (coords.length - 1))));
+            const midSlice = coords.slice(idxA, idxB + 1);
+            const segCoords = [a.coord, ...midSlice, b.coord];
+            const midpoint =
+                segCoords.length > 2
+                    ? segCoords[Math.floor(segCoords.length / 2)]
+                    : { latitude: (a.coord.latitude + b.coord.latitude) / 2, longitude: (a.coord.longitude + b.coord.longitude) / 2 };
+
+            out.push({ id: `dry-${i}`, gapKm, coordinates: segCoords, midpoint });
+        }
+        return out;
+    }, [route.coordinates, stops, origin, destination, plan.totalDistanceKm, usableRange]);
+
     /* ── Draggable bottom sheet (min / mid / max) ── */
     const SNAP_MIN = 138 + Math.max(insets.bottom, 10);
     const SNAP_MID = Math.round(screenH * 0.52);
@@ -311,6 +354,17 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                         />
                     ))}
                 <Polyline key={`active-${route.id}`} coordinates={route.coordinates} strokeColor={VIOLET} strokeWidth={5} />
+                {drySegments.map((dry) => (
+                    <React.Fragment key={dry.id}>
+                        <Polyline coordinates={dry.coordinates} strokeColor="#DC2626" strokeWidth={6} />
+                        <Marker coordinate={dry.midpoint} anchor={{ x: 0.5, y: 0.5 }}>
+                            <View style={styles.dryPin}>
+                                <AlertCircle size={11} color="#FFFFFF" strokeWidth={2.5} />
+                                <ThemedText style={styles.dryPinText}>No charger · {dry.gapKm} km</ThemedText>
+                            </View>
+                        </Marker>
+                    </React.Fragment>
+                ))}
 
                 <Marker coordinate={{ latitude: origin.latitude, longitude: origin.longitude }}>
                     <View style={[styles.pin, { backgroundColor: VIOLET }]}>
@@ -853,6 +907,8 @@ const styles = StyleSheet.create({
     container: { flex: 1 },
     pin: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
     pinText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 11, color: '#FFFFFF' },
+    dryPin: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#DC2626', borderColor: '#FFFFFF', borderWidth: 1.5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
+    dryPinText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 10.5, color: '#FFFFFF' },
     topBar: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
     iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
     titlePill: { flex: 1, height: 44, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
