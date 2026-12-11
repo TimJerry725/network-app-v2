@@ -7,8 +7,7 @@ import { ThemedText } from '../../components/ThemedText';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { Vehicle, useVehicles } from '../../context/VehicleContext';
-import { useBento } from '../../components/bento/Bento';
-import { StatGrid } from '../../components/flat/FlatKit';
+import { BigNumber, Eyebrow, Tile, useBento } from '../../components/bento/Bento';
 
 const CAR_IMAGE = require('../../../assets/images/profile-car.webp');
 
@@ -92,56 +91,75 @@ export default function VehiclesScreen({ navigation }: any) {
                 contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 120 }}
                 showsVerticalScrollIndicator={false}
             >
-                {/* Default Vehicle Bento Hero Card */}
+                {/* Default Vehicle Neo-Bento Showcase */}
                 {defaultCar ? (
-                    <View
-                        style={[
-                            styles.heroCard,
-                            { backgroundColor: colors.surface, borderColor: colors.border },
-                        ]}
-                    >
-                        <View style={styles.heroTopRow}>
-                            <View style={[styles.defaultBadge, { backgroundColor: mint.bg }]}>
-                                <Check size={12} color={mint.fg} strokeWidth={3} />
-                                <ThemedText style={[styles.defaultBadgeText, { color: mint.fg }]}>
-                                    DEFAULT VEHICLE
-                                </ThemedText>
+                    <>
+                        <View
+                            style={[
+                                styles.heroCard,
+                                { backgroundColor: colors.surface, borderColor: colors.border },
+                            ]}
+                        >
+                            <View style={styles.heroTopRow}>
+                                <View style={[styles.defaultBadge, { backgroundColor: mint.bg }]}>
+                                    <Check size={12} color={mint.fg} strokeWidth={3} />
+                                    <ThemedText style={[styles.defaultBadgeText, { color: mint.fg }]}>
+                                        DEFAULT VEHICLE
+                                    </ThemedText>
+                                </View>
+                                <View style={[styles.plugBadge, { backgroundColor: blue.bg }]}>
+                                    <Zap size={12} color={blue.fg} fill={blue.fg} />
+                                    <ThemedText style={[styles.plugBadgeText, { color: blue.fg }]}>
+                                        {defaultCar.connectorType}
+                                    </ThemedText>
+                                </View>
                             </View>
-                            <View style={[styles.plugBadge, { backgroundColor: blue.bg }]}>
-                                <Zap size={12} color={blue.fg} fill={blue.fg} />
-                                <ThemedText style={[styles.plugBadgeText, { color: blue.fg }]}>
-                                    {defaultCar.connectorType}
-                                </ThemedText>
+
+                            <View style={styles.carImageWrap}>
+                                <Image
+                                    source={CAR_IMAGE}
+                                    style={{ width: imgW, height: imgW * 0.44 }}
+                                    resizeMode="contain"
+                                    accessibilityLabel={`${defaultCar.make} ${defaultCar.model}`}
+                                />
                             </View>
+
+                            <ThemedText style={[styles.heroName, { color: colors.text }]} numberOfLines={1}>
+                                {defaultCar.make} {defaultCar.model}
+                            </ThemedText>
+                            <ThemedText style={[styles.heroSub, { color: colors.textMuted }]} numberOfLines={1}>
+                                {defaultCar.registrationNumber} · {defaultCar.year}
+                            </ThemedText>
                         </View>
 
-                        <View style={styles.carImageWrap}>
-                            <Image
-                                source={CAR_IMAGE}
-                                style={{ width: imgW, height: imgW * 0.44 }}
-                                resizeMode="contain"
-                                accessibilityLabel={`${defaultCar.make} ${defaultCar.model}`}
-                            />
+                        {/* 3-Tile Pastel Bento KPI Row */}
+                        <View style={styles.bentoStatsRow}>
+                            <Tile tone="blue" style={styles.bentoStatTile}>
+                                <Eyebrow tone="blue">RANGE</Eyebrow>
+                                <View style={{ marginTop: 4 }}>
+                                    <BigNumber tone="blue" unit="km" size={24}>
+                                        {defaultCar.estRangeKm}
+                                    </BigNumber>
+                                </View>
+                            </Tile>
+                            <Tile tone="coral" style={styles.bentoStatTile}>
+                                <Eyebrow tone="coral">MAX DC</Eyebrow>
+                                <View style={{ marginTop: 4 }}>
+                                    <BigNumber tone="coral" unit="kW" size={24}>
+                                        {defaultCar.maxDcRateKw}
+                                    </BigNumber>
+                                </View>
+                            </Tile>
+                            <Tile tone="mint" style={styles.bentoStatTile}>
+                                <Eyebrow tone="mint">BATTERY</Eyebrow>
+                                <View style={{ marginTop: 4 }}>
+                                    <BigNumber tone="mint" unit="kWh" size={24}>
+                                        {defaultCar.batteryCapacity}
+                                    </BigNumber>
+                                </View>
+                            </Tile>
                         </View>
-
-                        <ThemedText style={[styles.heroName, { color: colors.text }]} numberOfLines={1}>
-                            {defaultCar.make} {defaultCar.model}
-                        </ThemedText>
-                        <ThemedText style={[styles.heroSub, { color: colors.textMuted }]} numberOfLines={1}>
-                            {defaultCar.registrationNumber} · {defaultCar.year}
-                        </ThemedText>
-
-                        <View style={{ marginTop: 14 }}>
-                            <StatGrid
-                                columns={3}
-                                items={[
-                                    { label: 'Range', value: `${defaultCar.estRangeKm} km` },
-                                    { label: 'Max DC', value: `${defaultCar.maxDcRateKw} kW` },
-                                    { label: 'Battery', value: `${defaultCar.batteryCapacity} kWh` },
-                                ]}
-                            />
-                        </View>
-                    </View>
+                    </>
                 ) : null}
 
                 {/* My Vehicles List */}
@@ -223,25 +241,21 @@ export default function VehiclesScreen({ navigation }: any) {
                                     ) : null}
                                 </View>
 
-                                <View style={styles.specPills}>
-                                    {[
-                                        v.connectorType,
-                                        `Up to ${v.maxDcRateKw} kW`,
-                                        `${v.estRangeKm} km`,
-                                        `${v.batteryCapacity} kWh`,
-                                    ].map((txt) => (
-                                        <View
-                                            key={txt}
-                                            style={[styles.specChip, { backgroundColor: colors.background }]}
-                                        >
-                                            <ThemedText style={[styles.specChipText, { color: colors.textMuted }]}>
-                                                {txt}
-                                            </ThemedText>
-                                        </View>
-                                    ))}
+                                {/* Sub-tiles matching Bento receipt/session breakdown */}
+                                <View style={styles.subTileRow}>
+                                    <View style={[styles.subTile, { backgroundColor: colors.background }]}>
+                                        <ThemedText style={[styles.subTileLabel, { color: colors.textMuted }]}>PLUG</ThemedText>
+                                        <ThemedText style={[styles.subTileVal, { color: colors.text }]}>{v.connectorType}</ThemedText>
+                                    </View>
+                                    <View style={[styles.subTile, { backgroundColor: colors.background }]}>
+                                        <ThemedText style={[styles.subTileLabel, { color: colors.textMuted }]}>MAX DC</ThemedText>
+                                        <ThemedText style={[styles.subTileVal, { color: colors.text }]}>{v.maxDcRateKw} kW</ThemedText>
+                                    </View>
+                                    <View style={[styles.subTile, { backgroundColor: colors.background }]}>
+                                        <ThemedText style={[styles.subTileLabel, { color: colors.textMuted }]}>RANGE</ThemedText>
+                                        <ThemedText style={[styles.subTileVal, { color: colors.text }]}>{v.estRangeKm} km</ThemedText>
+                                    </View>
                                 </View>
-
-                                <View style={[styles.cardDivider, { backgroundColor: colors.border }]} />
 
                                 <View style={styles.cardActions}>
                                     {isDefault ? (
@@ -415,6 +429,8 @@ const styles = StyleSheet.create({
     carImageWrap: { alignItems: 'center', paddingVertical: 8 },
     heroName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, letterSpacing: -0.5 },
     heroSub: { fontSize: 13.5, fontWeight: '500', marginTop: 2 },
+    bentoStatsRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+    bentoStatTile: { flex: 1 },
     sectionHead: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -439,11 +455,11 @@ const styles = StyleSheet.create({
         borderRadius: 12,
     },
     defaultPillText: { fontSize: 12, fontWeight: '800' },
-    specPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-    specChip: { height: 28, paddingHorizontal: 10, borderRadius: 12, justifyContent: 'center' },
-    specChipText: { fontSize: 12, fontWeight: '600' },
-    cardDivider: { height: StyleSheet.hairlineWidth, marginVertical: 12 },
-    cardActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+    subTileRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+    subTile: { flex: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+    subTileLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.4 },
+    subTileVal: { fontSize: 13.5, fontWeight: '800', marginTop: 2 },
+    cardActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12 },
     activeStatusPill: {
         flex: 1,
         height: 40,
