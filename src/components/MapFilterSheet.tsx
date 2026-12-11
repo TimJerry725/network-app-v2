@@ -406,10 +406,15 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                     >
                                         <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                                     </GlassButton>
+                                    <ThemedText
+                                        style={[styles.filterSheetTitle, { color: colors.text }]}
+                                        numberOfLines={1}
+                                        adjustsFontSizeToFit
+                                        minimumFontScale={0.8}
+                                    >
+                                        Filter
+                                    </ThemedText>
                                 </View>
-                                <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
-                                    Filter
-                                </ThemedText>
 
                                 <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                                 {/* Thin divider */}
@@ -723,10 +728,15 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                     <GlassButton label="Back to filters" size={44} onPress={() => setFilterSheetView('main')}>
                                         <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                                     </GlassButton>
+                                    <ThemedText
+                                        style={[styles.filterSheetTitle, { color: colors.text }]}
+                                        numberOfLines={1}
+                                        adjustsFontSizeToFit
+                                        minimumFontScale={0.8}
+                                    >
+                                        Select Amenities
+                                    </ThemedText>
                                 </View>
-                                <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
-                                    Select Amenities
-                                </ThemedText>
 
                                 <View style={[styles.filterSheetDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
 
@@ -832,10 +842,15 @@ export function MapFilterSheet({ visible, criteria, onClose, onApply }: Props) {
                                     <GlassButton label="Back to filters" size={44} onPress={() => setFilterSheetView('main')}>
                                         <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                                     </GlassButton>
+                                    <ThemedText
+                                        style={[styles.filterSheetTitle, { color: colors.text }]}
+                                        numberOfLines={1}
+                                        adjustsFontSizeToFit
+                                        minimumFontScale={0.8}
+                                    >
+                                        Select Chargers
+                                    </ThemedText>
                                 </View>
-                                <ThemedText style={[styles.filterSheetTitle, { color: colors.text }]}>
-                                    Select Chargers
-                                </ThemedText>
 
                                 <View style={[styles.filterSheetDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
 
@@ -1079,16 +1094,18 @@ const styles = StyleSheet.create({
     filterSheetHeader: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingVertical: 8,
+        gap: 10,
+        minHeight: 44,
+        paddingVertical: 4,
     },
     filterSheetTitle: {
+        flex: 1,
+        minWidth: 0,
         fontFamily: FONT_FAMILIES.extraBold,
-        fontSize: 34,
-        lineHeight: 41,
+        fontSize: 26,
+        lineHeight: 32,
         fontWeight: '800',
         letterSpacing: -0.6,
-        marginTop: 4,
     },
     navChevronCircle: {
         width: 28,

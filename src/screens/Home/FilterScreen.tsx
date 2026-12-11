@@ -131,6 +131,15 @@ export default function FilterScreen() {
                     <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                 </GlassButton>
 
+                <ThemedText
+                    style={[styles.headerTitle, { color: colors.text }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                >
+                    Filter Options
+                </ThemedText>
+
                 <TouchableOpacity
                     onPress={handleClear}
                     style={styles.clearHeaderButton}
@@ -146,7 +155,6 @@ export default function FilterScreen() {
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                <ThemedText style={[styles.headerTitle, { color: colors.text }]}>Filter Options</ThemedText>
 
                 {/* Charger Type */}
                 <View style={styles.section}>
@@ -433,17 +441,18 @@ const styles = StyleSheet.create({
     header: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        gap: 10,
         paddingHorizontal: SPACING.lg,
-        paddingBottom: 8,
+        paddingBottom: 10,
     },
     headerTitle: {
+        flex: 1,
+        minWidth: 0,
         fontFamily: FONT_FAMILIES.extraBold,
-        fontSize: 34,
-        lineHeight: 41,
+        fontSize: 26,
+        lineHeight: 32,
         fontWeight: '800',
         letterSpacing: -0.6,
-        marginBottom: 14,
     },
     clearHeaderButton: {
         paddingVertical: 6,

@@ -324,30 +324,29 @@ export function StackHeader({
     right?: React.ReactNode;
 }) {
     const { colors } = useAppTheme();
-    const inlineTabHeader = !onBack && !eyebrow && Boolean(title);
     return (
         <View style={styles.header}>
-            {inlineTabHeader ? (
-                <View style={styles.headerRow}>
-                    <ThemedText style={[styles.title, { color: colors.text, flex: 1, marginTop: 0 }]}>{title}</ThemedText>
-                    <View style={styles.headerRight}>{right}</View>
-                </View>
-            ) : (
-                <>
-                    <View style={styles.headerRow}>
-                        {onBack ? (
-                            <GlassButton label="Back" size={44} onPress={onBack}>
-                                <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
-                            </GlassButton>
-                        ) : (
-                            <View />
-                        )}
-                        <View style={styles.headerRight}>{right}</View>
-                    </View>
-                    {eyebrow ? <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>{eyebrow}</ThemedText> : null}
-                    {title ? <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText> : null}
-                </>
-            )}
+            <View style={styles.headerRow}>
+                {onBack ? (
+                    <GlassButton label="Back" size={44} onPress={onBack}>
+                        <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                    </GlassButton>
+                ) : null}
+                {title ? (
+                    <ThemedText
+                        style={[styles.title, { color: colors.text }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                    >
+                        {title}
+                    </ThemedText>
+                ) : (
+                    <View style={{ flex: 1 }} />
+                )}
+                {right ? <View style={styles.headerRight}>{right}</View> : null}
+            </View>
+            {eyebrow ? <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>{eyebrow}</ThemedText> : null}
         </View>
     );
 }
@@ -483,11 +482,11 @@ const styles = StyleSheet.create({
     dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 12 },
     dot: { height: 6, borderRadius: 3 },
     dotsMore: { fontFamily: FONT_FAMILIES.bold, fontSize: 11, marginLeft: 4 },
-    header: { marginBottom: 16 },
-    headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
-    headerRight: { flexDirection: 'row', gap: 8 },
-    eyebrow: { fontFamily: FONT_FAMILIES.medium, fontSize: 15, fontWeight: '500', marginTop: 12 },
-    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, fontWeight: '800', lineHeight: 41, letterSpacing: -0.6, marginTop: 8 },
+    header: { marginBottom: 14 },
+    headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+    headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    eyebrow: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, fontWeight: '500', marginTop: 6 },
+    title: { flex: 1, minWidth: 0, fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, fontWeight: '800', lineHeight: 34, letterSpacing: -0.6 },
     iconBtn: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     chipPill: {
         flexDirection: 'row',

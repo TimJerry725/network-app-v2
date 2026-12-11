@@ -700,12 +700,13 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                 <View style={[styles.routePage, { backgroundColor: colors.background, paddingTop: insets.top + 8 }]}>
                     <GlassBackdrop />
                     <View style={styles.modalHead}>
-                        <View style={{ width: 44 }} />
+                        <ThemedText style={[styles.modalTitle, { color: colors.text }]} numberOfLines={1}>
+                            Change route
+                        </ThemedText>
                         <GlassButton label="Close" size={44} onPress={() => setRoutePicker(null)}>
                             <X size={20} color={colors.text} strokeWidth={2.4} />
                         </GlassButton>
                     </View>
-                    <ThemedText style={[styles.modalTitle, { color: colors.text }]}>Change route</ThemedText>
 
                     <Glass radius={24} style={styles.routeCardGlass}>
                         <View style={styles.dirWrap}>
@@ -988,8 +989,8 @@ const styles = StyleSheet.create({
     navHint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, textAlign: 'center', marginTop: 8 },
     routePage: { flex: 1, paddingHorizontal: 16 },
     routeCardGlass: { borderRadius: 24, padding: 14, marginBottom: 4 },
-    modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    modalTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, marginTop: 8, marginBottom: 14 },
+    modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 },
+    modalTitle: { flex: 1, minWidth: 0, fontFamily: FONT_FAMILIES.extraBold, fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6 },
     dirWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     dirTrack: { width: 20, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, gap: 6 },
     dirDotOrigin: { width: 12, height: 12, borderRadius: 6, borderWidth: 3, backgroundColor: '#FFFFFF' },

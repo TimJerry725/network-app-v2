@@ -101,6 +101,14 @@ export default function WalletScreen() {
                     <GlassButton label="Back" size={44} onPress={() => navigation.goBack()}>
                         <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                     </GlassButton>
+                    <ThemedText
+                        style={[styles.title, { color: colors.text }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                    >
+                        Wallet
+                    </ThemedText>
                     <GlassButton
                         label="Wallet help"
                         size={44}
@@ -114,7 +122,6 @@ export default function WalletScreen() {
                         <LifeBuoy size={18} color={colors.text} />
                     </GlassButton>
                 </View>
-                <ThemedText style={[styles.title, { color: colors.text }]}>Wallet</ThemedText>
 
                 {/* One wallet card: shows the balance, and turns into the add-money card when tapped */}
                 {adding ? (
@@ -284,8 +291,8 @@ function LedgerRow({ txn }: { txn: WalletTxn }) {
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, marginTop: 8 },
+    header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginBottom: 4 },
+    title: { flex: 1, minWidth: 0, fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6 },
     circleBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
 
     passTop: { flexDirection: 'row', justifyContent: 'space-between' },

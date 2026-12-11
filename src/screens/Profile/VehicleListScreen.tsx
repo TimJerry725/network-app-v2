@@ -20,8 +20,6 @@ import { SessionReceiptModal } from '../../components/SessionReceiptModal';
 import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
-type DatePreset = 'recent' | 'today' | '7d' | '30d' | 'custom';
-
 type DateRange = {
     startMs: number;
     endMs: number;
@@ -87,12 +85,11 @@ function resolveSessionMs(item: CompletedSessionReceipt): number {
  * fades the upper summary card away cleanly while keeping the Sessions heading and
  * date-range filters pinned at the top, and caps unfiltered history to the last 5.
  */
-export default function VehicleListScreen() {
+export default function VehicleListScreen({ navigation }: any) {
     const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
     const { sessionHistory } = useCharging();
 
-    const [preset, setPreset] = useState<DatePreset>('recent');
     const [customRange, setCustomRange] = useState<DateRange | null>(null);
     const [rangeModalOpen, setRangeModalOpen] = useState(false);
     const [draftStartMs, setDraftStartMs] = useState<number | null>(null);
@@ -104,8 +101,7 @@ export default function VehicleListScreen() {
     const [selectedReceipt, setSelectedReceipt] = useState<CompletedSessionReceipt | null>(null);
 
     const [scrolledHeader, setScrolledHeader] = useState(false);
-    const [heroH, setHeroH] = useState(340);
-    const [stickyH, setStickyH] = useState(() => insets.top + 102);
+    const [heroH, setHeroH] = useState(230);
     const [scrollViewH, setScrollViewH] = useState(0);
     const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -128,33 +124,20 @@ export default function VehicleListScreen() {
         };
     }, []);
 
-    // Filter logic: default ("recent") shows only the last 5 sessions; any active date range shows all matching sessions in range.
+    // Default shows only the last 5 sessions; active date range shows all matching sessions in range.
     const displayed = useMemo(() => {
-        if (preset === 'recent') {
+        if (!customRange) {
             return sessionHistory.slice(0, 5);
         }
-        const now = Date.now();
-        let start = 0;
-        let end = endOfDayMs(now);
-
-        if (preset === 'today') {
-            start = startOfDayMs(now);
-        } else if (preset === '7d') {
-            start = daysAgoStartMs(6);
-        } else if (preset === '30d') {
-            start = daysAgoStartMs(29);
-        } else if (preset === 'custom' && customRange) {
-            start = startOfDayMs(customRange.startMs);
-            end = endOfDayMs(customRange.endMs);
-        }
-
+        const start = startOfDayMs(customRange.startMs);
+        const end = endOfDayMs(customRange.endMs);
         return sessionHistory.filter((item) => {
             const ts = resolveSessionMs(item);
             return ts >= start && ts <= end;
         });
-    }, [sessionHistory, preset, customRange]);
+    }, [sessionHistory, customRange]);
 
-    const statsSource = preset === 'recent' ? sessionHistory : displayed;
+    const statsSource = customRange ? displayed : sessionHistory;
 
     const totalEnergy = useMemo(() => {
         const sum = statsSource.reduce((a, s) => a + (s.energyDeliveredKwh || 0), 0);
@@ -183,17 +166,7 @@ export default function VehicleListScreen() {
         return set;
     }, [sessionHistory]);
 
-    const activeFilterBadge = useMemo(() => {
-        if (preset === 'today') return 'Today';
-        if (preset === '7d') return 'Last 7 days';
-        if (preset === '30d') return 'Last 30 days';
-        if (preset === 'custom' && customRange) return formatRangeLabel(customRange);
-        return 'Recent 5';
-    }, [preset, customRange]);
-
-    // Exact collapse math matching StationDetailScreen:
-    // Scroll distance needed to hide upper hero + land "Charging receipts" cleanly just under stickyTop.
-    const collapseDist = Math.max(110, insets.top + 8 + heroH - stickyH);
+    const collapseDist = Math.max(110, heroH);
 
     const settleScroll = (y: number, velocityY = 0, checkMomentum = false) => {
         if (collapseDist <= 0) return;
@@ -224,16 +197,6 @@ export default function VehicleListScreen() {
         outputRange: [1, 0.96],
         extrapolate: 'clamp',
     });
-    const stickyOpacity = scrollY.interpolate({
-        inputRange: [Math.max(24, collapseDist * 0.34), Math.max(72, collapseDist * 0.76)],
-        outputRange: [0, 1],
-        extrapolate: 'clamp',
-    });
-    const stickyTranslateY = scrollY.interpolate({
-        inputRange: [Math.max(24, collapseDist * 0.34), Math.max(72, collapseDist * 0.76)],
-        outputRange: [-8, 0],
-        extrapolate: 'clamp',
-    });
 
     const openCustomPicker = () => {
         tap();
@@ -243,15 +206,6 @@ export default function VehicleListScreen() {
         setDraftStartMs(customRange?.startMs ?? null);
         setDraftEndMs(customRange?.endMs ?? null);
         setRangeModalOpen(true);
-    };
-
-    const selectPreset = (next: DatePreset) => {
-        tap();
-        if (next === 'custom') {
-            openCustomPicker();
-            return;
-        }
-        setPreset(next);
     };
 
     const onCalendarDayPress = (dayMs: number) => {
@@ -274,13 +228,11 @@ export default function VehicleListScreen() {
         tap();
         const end = draftEndMs ?? draftStartMs;
         setCustomRange({ startMs: draftStartMs, endMs: end });
-        setPreset('custom');
         setRangeModalOpen(false);
     };
 
     const resetFilter = () => {
         tap();
-        setPreset('recent');
         setCustomRange(null);
         setDraftStartMs(null);
         setDraftEndMs(null);
@@ -288,47 +240,32 @@ export default function VehicleListScreen() {
     };
 
     const activeColor = isDark ? colors.primaryStrong : colors.primary;
-    const presetChips: { id: DatePreset; label: string; icon?: boolean }[] = [
-        { id: 'recent', label: 'Last 5' },
-        { id: 'today', label: 'Today' },
-        { id: '7d', label: '7 days' },
-        { id: '30d', label: '30 days' },
-        {
-            id: 'custom',
-            label: preset === 'custom' && customRange ? formatRangeLabel(customRange) : 'Date range',
-            icon: true,
-        },
-    ];
-
-    const renderFilterPills = () => (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow} keyboardShouldPersistTaps="handled">
-            {presetChips.map((chip) => {
-                const active = preset === chip.id;
-                return (
-                    <Pressable
-                        key={chip.id}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        onPress={() => selectPreset(chip.id)}
-                        style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
-                    >
-                        <Glass
-                            radius={18}
-                            interactive
-                            tint={active ? activeColor : undefined}
-                            style={styles.filterChip}
-                        >
-                            {chip.icon ? (
-                                <Calendar size={13} color={active ? '#FFFFFF' : colors.primary} strokeWidth={2.2} />
-                            ) : null}
-                            <ThemedText style={[styles.filterChipText, { color: active ? '#FFFFFF' : colors.text }]}>
-                                {chip.label}
-                            </ThemedText>
-                        </Glass>
-                    </Pressable>
-                );
-            })}
-        </ScrollView>
+    const renderDatePill = () => (
+        <View style={styles.datePillGroup}>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={customRange ? `Date range ${formatRangeLabel(customRange)}` : 'Select date range'}
+                onPress={openCustomPicker}
+                style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
+            >
+                <Glass
+                    radius={18}
+                    interactive
+                    tint={customRange ? activeColor : undefined}
+                    style={styles.datePill}
+                >
+                    <Calendar size={14} color={customRange ? '#FFFFFF' : colors.primary} strokeWidth={2.2} />
+                    <ThemedText style={[styles.datePillText, { color: customRange ? '#FFFFFF' : colors.text }]} numberOfLines={1}>
+                        {customRange ? formatRangeLabel(customRange) : 'Date range'}
+                    </ThemedText>
+                </Glass>
+            </Pressable>
+            {customRange ? (
+                <GlassButton label="Clear date range" size={34} onPress={resetFilter}>
+                    <X size={14} color={colors.textMuted} strokeWidth={2.4} />
+                </GlassButton>
+            ) : null}
+        </View>
     );
 
     // Calendar grid data for modal month view
@@ -357,53 +294,49 @@ export default function VehicleListScreen() {
         <View style={[styles.safe, { backgroundColor: colors.background }]}>
             <GlassBackdrop />
 
-            {/* Sticky Top Bar: slides/fades in smoothly when scrolling up while the upper summary card disappears */}
-            <Animated.View
-                pointerEvents={scrolledHeader ? 'auto' : 'none'}
-                onLayout={(e) => {
-                    const h = Math.ceil(e.nativeEvent.layout.height);
-                    if (h > 0 && Math.abs(h - stickyH) > 2) setStickyH(h);
-                }}
+            {/* Fixed Top Header Row: Back + Sessions + Date range */}
+            <View
                 style={[
                     styles.stickyTop,
                     {
-                        opacity: stickyOpacity,
-                        transform: [{ translateY: stickyTranslateY }],
+                        paddingTop: insets.top + 8,
+                        borderBottomColor: scrolledHeader ? colors.border : 'transparent',
                     },
                 ]}
             >
-                <Glass
-                    radius={0}
-                    style={[
-                        styles.stickyGlass,
-                        {
-                            paddingTop: insets.top + 8,
-                            borderWidth: 0,
-                            borderBottomWidth: StyleSheet.hairlineWidth,
-                            borderBottomColor: colors.border,
-                        },
-                    ]}
+                <GlassButton
+                    label="Back"
+                    size={44}
+                    onPress={() => {
+                        if (navigation?.canGoBack?.()) navigation.goBack();
+                        else navigation?.navigate?.('Map');
+                    }}
                 >
-                    <View style={styles.stickyRow}>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Scroll to top of sessions"
-                            onPress={() => {
-                                tap();
-                                listScrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
-                            }}
-                            style={styles.stickyTitleBtn}
-                        >
-                            <ThemedText style={[styles.stickyTitle, { color: colors.text }]}>Sessions</ThemedText>
-                        </Pressable>
+                    <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                </GlassButton>
 
-                        <GlassButton label="Pick custom date range" size={38} onPress={openCustomPicker} tint={preset === 'custom' ? colors.primaryStrong : undefined}>
-                            <Calendar size={17} color={preset === 'custom' ? '#FFFFFF' : colors.primary} strokeWidth={2.2} />
-                        </GlassButton>
-                    </View>
-                    <View style={styles.stickyFiltersWrap}>{renderFilterPills()}</View>
-                </Glass>
-            </Animated.View>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Sessions"
+                    disabled={!scrolledHeader}
+                    onPress={() => {
+                        tap();
+                        listScrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+                    }}
+                    style={styles.stickyTitleBtn}
+                >
+                    <ThemedText
+                        style={[styles.stickyTitle, { color: colors.text }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                    >
+                        Sessions
+                    </ThemedText>
+                </Pressable>
+
+                {renderDatePill()}
+            </View>
 
             <Animated.ScrollView
                 ref={listScrollRef}
@@ -413,7 +346,6 @@ export default function VehicleListScreen() {
                     if (h > 0 && Math.abs(h - scrollViewH) > 2) setScrollViewH(h);
                 }}
                 contentContainerStyle={{
-                    paddingTop: insets.top + 8,
                     paddingHorizontal: 16,
                     paddingBottom: insets.bottom + 140,
                     minHeight: scrollViewH > 0 && collapseDist > 0 ? scrollViewH + collapseDist : undefined,
@@ -438,7 +370,7 @@ export default function VehicleListScreen() {
                     },
                 })}
             >
-                {/* Collapsing Upper Hero Section (Heading, Date Range Filters, and Upper Summary Card) */}
+                {/* Collapsing Upper Summary Card */}
                 <Animated.View
                     onLayout={(e) => {
                         const h = Math.ceil(e.nativeEvent.layout.height);
@@ -452,25 +384,11 @@ export default function VehicleListScreen() {
                         },
                     ]}
                 >
-                    <View style={styles.heroTitleRow}>
-                        <ThemedText style={[styles.title, { color: colors.text }]}>Sessions</ThemedText>
-                        <GlassButton
-                            label="Pick custom date range"
-                            size={44}
-                            onPress={openCustomPicker}
-                            tint={preset === 'custom' ? colors.primaryStrong : undefined}
-                        >
-                            <Calendar size={19} color={preset === 'custom' ? '#FFFFFF' : colors.primary} strokeWidth={2.2} />
-                        </GlassButton>
-                    </View>
-
-                    <View style={styles.filterWrap}>{renderFilterPills()}</View>
-
                     <Glass radius={28} tint={colors.primaryStrong} style={styles.hero}>
                         <View style={styles.heroTop}>
                             <Zap size={14} color="#FFFFFF" fill="#FFFFFF" />
                             <ThemedText style={styles.heroLabel} numberOfLines={1}>
-                                Total energy charged{preset !== 'recent' ? ` · ${activeFilterBadge}` : ''}
+                                Total energy charged{customRange ? ` · ${formatRangeLabel(customRange)}` : ''}
                             </ThemedText>
                         </View>
                         <ThemedText style={styles.heroVal}>{totalEnergy} kWh</ThemedText>
@@ -492,11 +410,9 @@ export default function VehicleListScreen() {
                     <ThemedText style={[styles.section, { color: colors.text }]}>Charging receipts</ThemedText>
                     <View style={styles.sectionMeta}>
                         <ThemedText style={[styles.count, { color: colors.textMuted }]}>
-                            {preset === 'recent'
-                                ? `Last ${displayed.length}`
-                                : `${displayed.length} in range`}
+                            {customRange ? `${displayed.length} in range` : `Last ${displayed.length}`}
                         </ThemedText>
-                        {preset !== 'recent' ? (
+                        {customRange ? (
                             <Pressable accessibilityRole="button" onPress={resetFilter} hitSlop={8}>
                                 <ThemedText style={[styles.clearText, { color: colors.primary }]}>Clear</ThemedText>
                             </Pressable>
@@ -699,20 +615,14 @@ export default function VehicleListScreen() {
 
 const styles = StyleSheet.create({
     safe: { flex: 1 },
-    stickyTop: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20 },
-    stickyGlass: { paddingBottom: 10 },
-    stickyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 40 },
-    stickyTitleBtn: { flex: 1, justifyContent: 'center', minHeight: 40 },
-    stickyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
-    stickyFiltersWrap: { marginTop: 8 },
-    heroSection: { paddingBottom: 18 },
-    heroTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6 },
-    filterWrap: { marginTop: 12, marginHorizontal: -16 },
-    filterRow: { paddingHorizontal: 16, gap: 8, alignItems: 'center' },
-    filterChip: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14 },
-    filterChipText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, fontWeight: '700' },
-    hero: { borderRadius: 28, padding: 20, marginTop: 14 },
+    stickyTop: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 20 },
+    stickyTitleBtn: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+    stickyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, flexShrink: 1 },
+    datePillGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    datePill: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
+    datePillText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, fontWeight: '700' },
+    heroSection: { paddingTop: 4, paddingBottom: 18 },
+    hero: { borderRadius: 28, padding: 20, marginTop: 4 },
     heroTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     heroLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 14, fontWeight: '600' },
     heroVal: { color: '#FFFFFF', fontSize: 40, fontWeight: '800', letterSpacing: -1, marginTop: 8 },
