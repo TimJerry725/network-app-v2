@@ -15,6 +15,7 @@ import MapScreen from '../screens/Home/MapScreen';
 import FilterScreen from '../screens/Home/FilterScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
 import EditProfileScreen from '../screens/Profile/EditProfileScreen';
+import RfidAutochargeScreen from '../screens/Profile/RfidAutochargeScreen';
 import FavoritesScreen from '../screens/Favorites/FavoritesScreen';
 import WalletScreen from '../screens/Wallet/WalletScreen';
 import TripPlanScreen from '../screens/Explore/TripPlanScreen';
@@ -61,6 +62,7 @@ export default function RootNavigator() {
                 <Stack.Screen name="Filter" component={FilterScreen} />
                 <Stack.Screen name="Profile" component={ProfileScreen} />
                 <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+                <Stack.Screen name="RfidAutocharge" component={RfidAutochargeScreen} options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="Favorites" component={FavoritesScreen} />
                 <Stack.Screen name="TripPlan" component={TripPlanScreen} options={{ animation: 'slide_from_right' }} />
                 <Stack.Screen name="Wallet" component={WalletScreen} options={{ animation: 'slide_from_bottom' }} />

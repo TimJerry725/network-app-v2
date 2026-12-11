@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
     Alert,
-    KeyboardAvoidingView,
     Linking,
-    Modal,
     Platform,
     Pressable,
     ScrollView,
@@ -13,25 +11,25 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Pencil, Moon, Sun, LifeBuoy, CreditCard, Heart, Wallet, X, Zap } from '../../components/sf/icons';
+import { Pencil, Moon, Sun, LifeBuoy, CreditCard, Heart, Wallet } from '../../components/sf/icons';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { ThemedText } from '../../components/ThemedText';
-import { TextInput } from '../../components/ThemedTextInput';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { useVehicles } from '../../context/VehicleContext';
 import { Divider, HeaderIcon, Panel, Row, ScreenTitle, flat } from '../../components/flat/FlatKit';
 import { formatRupees } from '../../utils/pulse';
 
 export default function ProfileScreen() {
-    const { colors, isDark, theme, setTheme } = useAppTheme();
-    const { user, updateUser, selectedVehicle, vehicles, updateVehicle } = useVehicles();
+    const { colors, theme, setTheme } = useAppTheme();
+    const { user, rfidCards, vehicles } = useVehicles();
     const navigation = useNavigation<any>();
     const insets = useSafeAreaInsets();
 
-    const [rfidModalOpen, setRfidModalOpen] = useState(false);
-    const [rfidDraft, setRfidDraft] = useState(user.rfidTag);
+    const activeRfidCount = rfidCards.filter((card) => card.active).length;
+    const activeAutochargeCount = vehicles.filter(
+        (v) => (v.autochargeStatus ?? (v.autochargeEnabled ? 'enrolled' : 'none')) === 'enrolled' && v.autochargeEnabled
+    ).length;
 
-    const car = selectedVehicle ?? vehicles[0] ?? null;
     const tap = () => {
         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     };
@@ -40,23 +38,6 @@ export default function ProfileScreen() {
             { text: 'Call 1800-419-4747', onPress: () => Linking.openURL('tel:18004194747').catch(() => {}) },
             { text: 'Not now', style: 'cancel' },
         ]);
-    const openRfidEditor = () => {
-        setRfidDraft(user.rfidTag);
-        setRfidModalOpen(true);
-    };
-    const saveRfid = () => {
-        tap();
-        updateUser({ rfidTag: rfidDraft.trim() });
-        setRfidModalOpen(false);
-    };
-    const toggleAutocharge = () => {
-        tap();
-        if (!car) {
-            Alert.alert('No vehicle selected', 'Add a vehicle first to enable Autocharge.');
-            return;
-        }
-        updateVehicle(car.id, { autochargeEnabled: !car.autochargeEnabled });
-    };
 
     return (
         <View style={[flat.screen, { backgroundColor: colors.background }]}>
@@ -85,7 +66,7 @@ export default function ProfileScreen() {
                     </View>
                 </Panel>
 
-                {/* Dark mode (top), Favourites, RFID & Autocharge (below Favourites), Help, Wallet */}
+                {/* Dark mode (top), Favourites, RFID and Autocharge (below Favourites), Help, Wallet */}
                 <View style={{ marginTop: 12 }}>
                     <Panel padded={false}>
                         <Toggle
@@ -108,24 +89,10 @@ export default function ProfileScreen() {
                         <Divider inset={56} />
                         <Row
                             icon={<CreditCard size={16} color={colors.text} />}
-                            title="RFID card"
-                            subtitle={user.rfidTag ? user.rfidTag : 'Tap to link an RFID card'}
-                            onPress={openRfidEditor}
+                            title="RFID and Autocharge"
+                            subtitle={`${activeRfidCount} RFID active · ${activeAutochargeCount} Autocharge active`}
+                            onPress={() => navigation.navigate('RfidAutocharge')}
                             chevron
-                        />
-                        <Divider inset={56} />
-                        <Toggle
-                            icon={<Zap size={16} color={colors.text} />}
-                            title="Autocharge"
-                            subtitle={
-                                car
-                                    ? car.autochargeEnabled
-                                        ? `Active · ${car.make} ${car.model}`
-                                        : `Enable plug & charge · ${car.make} ${car.model}`
-                                    : 'Add a vehicle to enable plug & charge'
-                            }
-                            value={Boolean(car?.autochargeEnabled)}
-                            onToggle={toggleAutocharge}
                         />
                         <Divider inset={56} />
                         <Row icon={<LifeBuoy size={16} color={colors.text} />} title="Help" subtitle="24/7 driver helpline · 1800-419-4747" onPress={callHelp} chevron />
@@ -134,66 +101,6 @@ export default function ProfileScreen() {
                     </Panel>
                 </View>
             </ScrollView>
-
-            <Modal visible={rfidModalOpen} transparent animationType="slide" onRequestClose={() => setRfidModalOpen(false)}>
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.overlay}>
-                    <Pressable style={StyleSheet.absoluteFill} onPress={() => setRfidModalOpen(false)} />
-                    <View
-                        style={[
-                            styles.sheet,
-                            {
-                                backgroundColor: colors.surface,
-                                borderTopColor: colors.border,
-                                paddingBottom: Math.max(20, insets.bottom + 12),
-                            },
-                        ]}
-                    >
-                        <View style={styles.sheetHead}>
-                            <ThemedText style={[styles.sheetTitle, { color: colors.text }]}>RFID card number</ThemedText>
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityLabel="Close"
-                                onPress={() => setRfidModalOpen(false)}
-                                style={[styles.sheetCloseBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
-                            >
-                                <X size={18} color={colors.text} />
-                            </Pressable>
-                        </View>
-                        <ThemedText style={[flat.caption, { color: colors.textMuted, marginBottom: 12 }]}>
-                            Enter the card ID printed on your Iris RFID keyfob or card.
-                        </ThemedText>
-                        <View style={[styles.rfidInputWrap, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                            <TextInput
-                                value={rfidDraft}
-                                onChangeText={setRfidDraft}
-                                placeholder="IRIS-RFID-7729"
-                                placeholderTextColor={colors.textSoft}
-                                autoCapitalize="characters"
-                                returnKeyType="done"
-                                onSubmitEditing={saveRfid}
-                                style={[styles.rfidInput, { color: colors.text }]}
-                                accessibilityLabel="RFID card number"
-                            />
-                        </View>
-                        <View style={styles.sheetActions}>
-                            <Pressable
-                                accessibilityRole="button"
-                                onPress={() => setRfidModalOpen(false)}
-                                style={[styles.cancelBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
-                            >
-                                <ThemedText style={[styles.cancelText, { color: colors.text }]}>Cancel</ThemedText>
-                            </Pressable>
-                            <Pressable
-                                accessibilityRole="button"
-                                onPress={saveRfid}
-                                style={[styles.saveBtn, { backgroundColor: isDark ? colors.primaryStrong : '#273A92' }]}
-                            >
-                                <ThemedText style={styles.saveText}>Save RFID</ThemedText>
-                            </Pressable>
-                        </View>
-                    </View>
-                </KeyboardAvoidingView>
-            </Modal>
         </View>
     );
 }
@@ -224,16 +131,4 @@ const styles = StyleSheet.create({
     rowTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
     toggle: { width: 48, height: 28, borderRadius: 14, padding: 4, justifyContent: 'center' },
     knob: { width: 22, height: 22, borderRadius: 11 },
-    overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-    sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, borderTopWidth: 1, padding: 16 },
-    sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-    sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
-    sheetCloseBtn: { width: 36, height: 36, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    rfidInputWrap: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10 },
-    rfidInput: { fontFamily: FONT_FAMILIES.bold, fontSize: 16, paddingVertical: 2 },
-    sheetActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 },
-    cancelBtn: { height: 50, paddingHorizontal: 18, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    cancelText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
-    saveBtn: { flex: 1, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    saveText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, color: '#FFFFFF' },
 });
