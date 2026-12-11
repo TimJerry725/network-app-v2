@@ -1,41 +1,69 @@
-import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, CheckCircle2, BatteryCharging, Download, Flag } from '../../components/sf/icons';
+import * as Haptics from 'expo-haptics';
+import { CheckCircle2, Download, Flag, X, Zap } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { getStationById, MOCK_STATIONS, Station } from '../../constants/Stations';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
-import { CompletedSessionReceipt, useCharging } from '../../context/ChargingContext';
+import { CompletedSessionReceipt, SessionStartMethod, useCharging } from '../../context/ChargingContext';
 import { useWallet } from '../../context/WalletContext';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
-import { SessionSocGraph } from '../../components/SessionSocGraph';
+import { SessionStartPill } from '../../components/SessionStartBadge';
+import { buildFallbackSessionCurve, ChargingCurveChart } from '../../components/ChargingCurveChart';
 import { formatRupees } from '../../utils/pulse';
 
-/** Receipt (iOS 27 design): session complete, total paid, tax invoice, impact tiles. */
+function tap() {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
+
+/** Receipt (Liquid Glass): session complete, total paid, tax invoice, and Power/Time charging curve. */
 export default function PaymentScreen({ route, navigation }: any) {
     const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
     const { raiseDispute } = useWallet();
     const { latestReceipt } = useCharging();
+
     const [ticket, setTicket] = useState<string | null>(null);
     const [showFull, setShowFull] = useState(false);
+    const [chartMode, setChartMode] = useState<'speed' | 'time'>('speed');
 
     const receipt = (route.params?.receipt as CompletedSessionReceipt | undefined) ?? latestReceipt ?? undefined;
     const totalEnergy = Number(receipt?.energyDeliveredKwh ?? route.params?.totalEnergy ?? 18.6);
     const cost = Number(receipt?.totalAmountPaid ?? route.params?.cost ?? 362.14);
-    const endSoc = receipt?.endSoc ?? route.params?.endingSoc ?? 80;
-    const startSoc = receipt?.startSoc ?? 20;
-    const station: Station = (route.params?.stationSnapshot as Station | undefined) ?? getStationById(route.params?.stationId) ?? MOCK_STATIONS[0];
+    const endSoc = Math.round(receipt?.endSoc ?? route.params?.endingSoc ?? 80);
+    const startSoc = Math.round(receipt?.startSoc ?? 20);
+    const gained = Math.max(0, endSoc - startSoc);
+    const station: Station =
+        (route.params?.stationSnapshot as Station | undefined) ??
+        getStationById(route.params?.stationId) ??
+        MOCK_STATIONS[0];
     const txnId = receipt?.transactionId ?? 'TXN-8F2K-41A9';
     const energyCharges = receipt?.energyCost ?? Number((cost / 1.18).toFixed(2));
     const cgst = receipt?.cgstAmount ?? Number(((cost - energyCharges) / 2).toFixed(2));
     const sgst = receipt?.sgstAmount ?? Number(((cost - energyCharges) / 2).toFixed(2));
     const rate = totalEnergy > 0 ? energyCharges / totalEnergy : 0;
+    const startMethod: SessionStartMethod = receipt?.startMethod ?? route.params?.startMethod ?? 'Mobile App';
+    const avgKw = receipt?.avgPowerKw ?? 48;
+    const maxKw = receipt?.maxPowerKw ?? Math.max(receipt?.peakPowerKw ?? 0, avgKw > 0 ? Math.round(avgKw * 1.4) : 120);
+    const peakKw = receipt?.peakPowerKw ?? maxKw;
+
+    const chartHistory = useMemo(() => {
+        if (receipt?.powerHistory && receipt.powerHistory.length >= 4) {
+            return receipt.powerHistory;
+        }
+        const totalMins = Math.max(4, Number(route.params?.totalTime ?? 28));
+        return buildFallbackSessionCurve(startSoc, endSoc, maxKw, totalMins);
+    }, [receipt?.powerHistory, route.params?.totalTime, startSoc, endSoc, maxKw]);
+
+    const chartInnerW = Math.max(220, width - 64);
 
     const report = () => {
         if (ticket) return;
+        tap();
         Alert.alert('Something wrong with this bill?', `${formatRupees(cost, 2)} · ${station.name}`, [
             { text: 'I was charged twice', onPress: () => setTicket(raiseDispute(txnId, station.name, cost, 'Charged twice')) },
             { text: 'Charge stopped early', onPress: () => setTicket(raiseDispute(txnId, station.name, cost, 'Stopped early')) },
@@ -55,7 +83,10 @@ export default function PaymentScreen({ route, navigation }: any) {
                     <X size={20} color={colors.text} strokeWidth={2.5} />
                 </GlassButton>
             </View>
-            <ScrollView contentContainerStyle={{ paddingTop: insets.top + 36, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={{ paddingTop: insets.top + 36, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }}
+                showsVerticalScrollIndicator={false}
+            >
                 <View style={styles.hero}>
                     <Glass radius={34} tint={isDark ? 'rgba(111,190,68,0.22)' : 'rgba(111,190,68,0.16)'} style={styles.halo}>
                         <CheckCircle2 size={32} color={colors.success} strokeWidth={2.2} />
@@ -64,6 +95,9 @@ export default function PaymentScreen({ route, navigation }: any) {
                     <ThemedText style={[styles.sub, { color: colors.textMuted }]}>
                         {station.name} • {receipt?.chargerId ?? 'CP1233-01'}
                     </ThemedText>
+                    <View style={styles.startPillWrap}>
+                        <SessionStartPill method={startMethod} bg={colors.primarySoft} fg={colors.primary} />
+                    </View>
                     <ThemedText style={[styles.totalLabel, { color: colors.textMuted }]}>Total paid (incl. of tax)</ThemedText>
                     <ThemedText style={[styles.total, { color: colors.text }]} adjustsFontSizeToFit numberOfLines={1}>
                         {formatRupees(cost, 2)}
@@ -107,17 +141,70 @@ export default function PaymentScreen({ route, navigation }: any) {
                     </View>
                 </Glass>
 
-                <Glass radius={24} tint={isDark ? 'rgba(46,69,176,0.22)' : 'rgba(39,58,146,0.10)'} style={styles.batteryTile}>
-                    <View style={styles.batteryHeader}>
-                        <View style={styles.batteryRow}>
-                            <BatteryCharging size={20} color={colors.success} />
-                            <ThemedText style={[styles.tileLabel, { color: colors.textMuted, marginTop: 0 }]}>Session graph</ThemedText>
+                {/* Session Graph Glass Card (matches live ChargingSessionScreen) */}
+                <Glass radius={24} style={styles.graphCard}>
+                    <View style={styles.graphHead}>
+                        <View>
+                            <ThemedText style={[styles.graphEyebrow, { color: colors.textMuted }]}>Session graph</ThemedText>
+                            <View style={styles.graphValRow}>
+                                <ThemedText style={[styles.graphBig, { color: colors.success }]}>+{gained}%</ThemedText>
+                                <ThemedText style={[styles.graphRangeText, { color: colors.textMuted }]}>
+                                    {startSoc}% to {endSoc}%
+                                </ThemedText>
+                            </View>
                         </View>
-                        <ThemedText style={[styles.tileVal, { color: colors.success }]}>
-                            +{Math.max(0, Math.round(endSoc - startSoc))}%
-                        </ThemedText>
+                        <View style={[styles.seg, { backgroundColor: isDark ? 'rgba(118,118,128,0.24)' : 'rgba(19,27,65,0.08)' }]}>
+                            {(['speed', 'time'] as const).map((m) => (
+                                <Pressable
+                                    key={m}
+                                    accessibilityRole="tab"
+                                    accessibilityState={{ selected: chartMode === m }}
+                                    onPress={() => {
+                                        tap();
+                                        setChartMode(m);
+                                    }}
+                                    style={[
+                                        styles.segItem,
+                                        chartMode === m && { backgroundColor: isDark ? colors.primaryStrong : colors.primary },
+                                    ]}
+                                >
+                                    <ThemedText style={[styles.segText, { color: chartMode === m ? '#FFFFFF' : colors.textMuted }]}>
+                                        {m === 'speed' ? 'By battery' : 'By time'}
+                                    </ThemedText>
+                                </Pressable>
+                            ))}
+                        </View>
                     </View>
-                    <SessionSocGraph startSoc={startSoc} endSoc={endSoc} />
+
+                    <ChargingCurveChart
+                        mode={chartMode}
+                        startSoc={startSoc}
+                        currentSoc={endSoc}
+                        maxKw={maxKw}
+                        history={chartHistory}
+                        chartWidth={chartInnerW}
+                        height={116}
+                    />
+
+                    <View
+                        style={[
+                            styles.graphMetaStrip,
+                            {
+                                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.65)',
+                                borderColor: colors.border,
+                            },
+                        ]}
+                    >
+                        <Zap size={13} color={colors.primary} fill={colors.primary} />
+                        <ThemedText style={[styles.graphMetaText, { color: colors.text }]} numberOfLines={1}>
+                            Peak {peakKw} kW · Avg {avgKw} kW
+                        </ThemedText>
+                        {receipt?.startTime ? (
+                            <ThemedText style={[styles.graphMetaTime, { color: colors.textMuted }]} numberOfLines={1}>
+                                {receipt.startTime}
+                            </ThemedText>
+                        ) : null}
+                    </View>
                 </Glass>
 
                 <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'Map' })} style={({ pressed }) => [styles.full, { opacity: pressed ? 0.85 : 1 }]}>
@@ -146,7 +233,8 @@ const styles = StyleSheet.create({
     halo: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
     title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, marginTop: 14 },
     sub: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 4 },
-    totalLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14, marginTop: 16 },
+    startPillWrap: { marginTop: 10 },
+    totalLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14, marginTop: 14 },
     total: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 44, lineHeight: 52, letterSpacing: -1.4, marginTop: 2.0, maxWidth: '100%' },
     invoice: { padding: 18, marginTop: 18 },
     invHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
@@ -161,11 +249,18 @@ const styles = StyleSheet.create({
     dash: { borderBottomWidth: StyleSheet.hairlineWidth, opacity: 0.7 },
     txnLabel: { fontFamily: FONT_FAMILIES.medium, fontSize: 14 },
     txnVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
-    batteryTile: { padding: 16, marginTop: 12 },
-    batteryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-    batteryRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    tileLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14 },
-    tileVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, letterSpacing: -0.3 },
+    graphCard: { padding: 16, marginTop: 14 },
+    graphHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4 },
+    graphEyebrow: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13 },
+    graphValRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
+    graphBig: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
+    graphRangeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
+    seg: { flexDirection: 'row', borderRadius: 11, padding: 3 },
+    segItem: { height: 30, paddingHorizontal: 10, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+    segText: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5, fontWeight: '700' },
+    graphMetaStrip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 7, marginTop: 8 },
+    graphMetaText: { flex: 1, fontFamily: FONT_FAMILIES.bold, fontSize: 12 },
+    graphMetaTime: { fontFamily: FONT_FAMILIES.medium, fontSize: 11.5 },
     actionBtn: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
     full: { marginTop: 16 },
     actionText: { fontFamily: FONT_FAMILIES.bold, fontSize: 16 },
