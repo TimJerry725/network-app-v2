@@ -35,21 +35,26 @@ export function SessionStartPill({
     fg,
     rightText,
     rightColor,
+    compact = false,
 }: {
     method: SessionStartMethod;
     bg: string;
     fg: string;
     rightText?: string;
     rightColor?: string;
+    compact?: boolean;
 }) {
     return (
-        <View style={[styles.pill, { backgroundColor: bg }]}>
-            <StartMethodIcon method={method} size={13} color={fg} />
-            <ThemedText style={[styles.text, { color: fg }]} numberOfLines={1}>
+        <View style={[styles.pill, compact && styles.pillCompact, { backgroundColor: bg }]}>
+            <StartMethodIcon method={method} size={compact ? 10.5 : 13} color={fg} />
+            <ThemedText style={[styles.text, compact && styles.textCompact, { color: fg }]} numberOfLines={1}>
                 Started via {method}
             </ThemedText>
             {rightText ? (
-                <ThemedText style={[styles.rightText, { color: rightColor ?? fg }]} numberOfLines={1}>
+                <ThemedText
+                    style={[styles.rightText, compact && styles.rightTextCompact, { color: rightColor ?? fg }]}
+                    numberOfLines={1}
+                >
                     {rightText}
                 </ThemedText>
             ) : null}
@@ -67,15 +72,31 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         alignSelf: 'flex-start',
     },
+    pillCompact: {
+        gap: 4,
+        paddingHorizontal: 7,
+        paddingVertical: 2.5,
+        borderRadius: 6,
+    },
     text: {
         fontFamily: FONT_FAMILIES.bold,
         fontSize: 12,
         fontWeight: '700',
+    },
+    textCompact: {
+        fontFamily: FONT_FAMILIES.semiBold,
+        fontSize: 10.5,
+        lineHeight: 13,
+        fontWeight: '600',
     },
     rightText: {
         fontFamily: FONT_FAMILIES.medium,
         fontSize: 11.5,
         fontWeight: '600',
         marginLeft: 4,
+    },
+    rightTextCompact: {
+        fontSize: 10,
+        marginLeft: 3,
     },
 });

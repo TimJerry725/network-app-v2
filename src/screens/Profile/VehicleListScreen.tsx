@@ -18,7 +18,6 @@ import { ThemedText } from '../../components/ThemedText';
 import { useCharging, CompletedSessionReceipt } from '../../context/ChargingContext';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
-import { SessionSocGraph } from '../../components/SessionSocGraph';
 import { SessionStartPill } from '../../components/SessionStartBadge';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
@@ -468,6 +467,7 @@ export default function VehicleListScreen({ navigation }: any) {
                                         method={item.startMethod ?? 'Mobile App'}
                                         bg={blue.bg}
                                         fg={blue.fg}
+                                        compact
                                     />
                                 </View>
 
@@ -486,10 +486,6 @@ export default function VehicleListScreen({ navigation }: any) {
                                             +{Math.max(0, Math.round(item.endSoc - item.startSoc))}%
                                         </ThemedText>
                                     </View>
-                                </View>
-
-                                <View style={[styles.graphWrap, { backgroundColor: colors.background }]}>
-                                    <SessionSocGraph startSoc={item.startSoc} endSoc={item.endSoc} compact />
                                 </View>
                             </TouchableOpacity>
                         ))
@@ -692,17 +688,16 @@ const styles = StyleSheet.create({
     clearText: { fontSize: 13.5, fontWeight: '800' },
     card: { borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 16 },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    startBadgeRow: { marginTop: 10 },
+    startBadgeRow: { marginTop: 8 },
     cardIconTile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     flex: { flex: 1, minWidth: 0 },
     name: { fontSize: 16.5, fontWeight: '700' },
     cardDate: { fontSize: 12, fontWeight: '600', marginTop: 2 },
     amount: { fontSize: 17.5, fontWeight: '800' },
-    subTileRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+    subTileRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
     subTile: { flex: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
     subTileLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.4 },
     subTileVal: { fontSize: 13.5, fontWeight: '800', marginTop: 2 },
-    graphWrap: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, marginTop: 8 },
     emptyCard: { borderRadius: 16, borderWidth: 1, padding: 28, alignItems: 'center', gap: 8, marginTop: 8 },
     emptyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, fontWeight: '800', marginTop: 4 },
     emptyBody: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
