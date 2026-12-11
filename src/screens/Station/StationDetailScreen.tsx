@@ -942,19 +942,6 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             </Pressable>
                         </View>
 
-                        {activeConn ? (
-                            <View style={[styles.basisBento, { backgroundColor: bentoLilac.bg }]}>
-                                <View style={[styles.basisIconDot, { backgroundColor: bentoLilac.chip }]}>
-                                    <Zap size={14} color={bentoLilac.fg} fill={bentoLilac.fg} />
-                                </View>
-                                <ThemedText style={[styles.basisText, { color: bentoLilac.fg }]} numberOfLines={2}>
-                                    {vehicleName}
-                                    {selectedVehicle ? ` (${selectedVehicle.currentBattery}%, ${selectedVehicle.batteryCapacity} kWh)` : ''} · up to{' '}
-                                    {speedFor(activeConn).usable} kW on {activeConn.type}
-                                </ThemedText>
-                            </View>
-                        ) : null}
-
                         {/* Primary-colored Bento segmented tabs */}
                         <View style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                             {LIMITS.map((l) => {
@@ -1275,9 +1262,6 @@ const styles = StyleSheet.create({
     sheetEyebrow: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, marginBottom: 2 },
     sheetCloseBtn: { width: 38, height: 38, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
-    basisBento: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, marginBottom: 12 },
-    basisIconDot: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-    basisText: { flex: 1, fontSize: 12.5, lineHeight: 17, fontWeight: '600' },
     segment: { flexDirection: 'row', borderRadius: 16, borderWidth: 1, padding: 4 },
     segItem: { flex: 1, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     segText: { fontSize: 13, fontWeight: '700' },
