@@ -9,6 +9,15 @@ module.exports = ({ config }) => ({
   ...expo,
   plugins: [
     ...(expo.plugins ?? []),
+    [
+      'expo-build-properties',
+      {
+        android: {
+          enableMinifyInReleaseBuilds: false,
+          enableShrinkResourcesInReleaseBuilds: false,
+        },
+      },
+    ],
     'expo-font',
     'expo-status-bar',
   ],
