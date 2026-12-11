@@ -2,10 +2,10 @@ import React from 'react';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { House, Compass, Heart, History, ScanLine, Zap } from '../components/sf/icons';
+import { House, Compass, Car, History, ScanLine } from '../components/sf/icons';
 import HomeScreen from '../screens/Home/HomeScreen';
 import TripPlannerScreen from '../screens/Explore';
-import FavoritesScreen from '../screens/Favorites/FavoritesScreen';
+import VehiclesScreen from '../screens/Profile/VehiclesScreen';
 import VehicleListScreen from '../screens/Profile/VehicleListScreen';
 import ScanScreen from '../screens/Charging/ScanScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,13 +18,12 @@ const Tab = createBottomTabNavigator();
 
 /**
  * iOS 27 bar (from the UI/UX document): a floating Liquid Glass pill with
- * Home, Trips, Favorites, Sessions, and the Scan button on its own, to the right.
- * While a charge is running, the Scan button shows the live battery instead.
+ * Home, Trips, Vehicles, Sessions, and the Scan button in the center.
  */
 const ITEMS = [
     { name: 'Map', label: 'Home', Icon: House },
     { name: 'Explore', label: 'Trips', Icon: Compass },
-    { name: 'Favorite', label: 'Favorites', Icon: Heart },
+    { name: 'MyVehicles', label: 'Vehicles', Icon: Car },
     { name: 'Vehicles', label: 'Sessions', Icon: History },
 ] as const;
 
@@ -109,7 +108,7 @@ export default function TabNavigator() {
         >
             <Tab.Screen name="Map" component={HomeScreen} />
             <Tab.Screen name="Explore" component={TripPlannerScreen} />
-            <Tab.Screen name="Favorite" component={FavoritesScreen} />
+            <Tab.Screen name="MyVehicles" component={VehiclesScreen} />
             <Tab.Screen name="Vehicles" component={VehicleListScreen} />
             <Tab.Screen name="Scan" component={ScanScreen} />
         </Tab.Navigator>
