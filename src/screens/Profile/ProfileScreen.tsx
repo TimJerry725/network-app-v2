@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
     Alert,
-    Image,
     KeyboardAvoidingView,
     Linking,
     Modal,
@@ -10,7 +9,6 @@ import {
     ScrollView,
     StyleSheet,
     View,
-    useWindowDimensions,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,19 +19,15 @@ import { ThemedText } from '../../components/ThemedText';
 import { TextInput } from '../../components/ThemedTextInput';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { useVehicles } from '../../context/VehicleContext';
-import { Chip } from '../../components/stack/StackKit';
-import { Divider, HeaderIcon, Row, ScreenTitle, Section, StatGrid, flat } from '../../components/flat/FlatKit';
+import { Divider, HeaderIcon, Row, ScreenTitle, flat } from '../../components/flat/FlatKit';
 import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { formatRupees } from '../../utils/pulse';
 
-const CAR_IMAGE = require('../../../assets/images/profile-car.webp');
-
 export default function ProfileScreen() {
     const { colors, isDark, theme, setTheme } = useAppTheme();
-    const { user, updateUser, selectedVehicle, vehicles, selectVehicle, updateVehicle } = useVehicles();
+    const { user, updateUser, selectedVehicle, vehicles, updateVehicle } = useVehicles();
     const navigation = useNavigation<any>();
     const insets = useSafeAreaInsets();
-    const { width } = useWindowDimensions();
 
     const [rfidModalOpen, setRfidModalOpen] = useState(false);
     const [rfidDraft, setRfidDraft] = useState(user.rfidTag);
@@ -64,7 +58,6 @@ export default function ProfileScreen() {
         }
         updateVehicle(car.id, { autochargeEnabled: !car.autochargeEnabled });
     };
-    const imgW = width - 32 - 2;
 
     return (
         <View style={[flat.screen, { backgroundColor: colors.background }]}>
@@ -94,62 +87,8 @@ export default function ProfileScreen() {
                     </View>
                 </Glass>
 
-                {/* Your vehicle */}
-                <Section title="Your vehicle" action="Manage" onAction={() => navigation.navigate('EditProfile', { tab: 'vehicle' })}>
-                    <Glass radius={24} style={styles.glassCardFlush}>
-                        <View style={styles.carImageWrap}>
-                            <Image source={CAR_IMAGE} style={{ width: imgW, height: imgW * 0.5 }} resizeMode="contain" accessibilityLabel={car ? `${car.make} ${car.model}` : 'Your car'} />
-                        </View>
-                        <View style={{ padding: 12 }}>
-                            <View style={styles.carHead}>
-                                <View style={{ flex: 1 }}>
-                                    <ThemedText style={[flat.h2, { color: colors.text }]} numberOfLines={1}>
-                                        {car ? `${car.make} ${car.model}` : 'No car yet'}
-                                    </ThemedText>
-                                    <ThemedText style={[flat.caption, { color: colors.textMuted }]}>{car?.registrationNumber ?? 'Add your car to match chargers'}</ThemedText>
-                                </View>
-                            </View>
-                            {car ? (
-                                <View style={{ marginTop: 12 }}>
-                                    <StatGrid
-                                        columns={3}
-                                        items={[
-                                            { label: 'Range', value: `${car.estRangeKm} km` },
-                                            { label: 'Max DC', value: `${car.maxDcRateKw} kW` },
-                                            { label: 'Plug', value: car.connectorType },
-                                        ]}
-                                    />
-                                </View>
-                            ) : null}
-                            {vehicles.length > 1 ? (
-                                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 8 }}>
-                                    {vehicles.map((v) => (
-                                        <Chip
-                                            key={v.id}
-                                            label={`${v.make} ${v.model.split(' ')[0]}`}
-                                            active={v.id === car?.id}
-                                            onPress={() => {
-                                                tap();
-                                                if (v.id === car?.id) return;
-                                                Alert.alert(
-                                                    'Change default vehicle?',
-                                                    `Set ${v.make} ${v.model} (${v.registrationNumber}) as your default vehicle?`,
-                                                    [
-                                                        { text: 'Cancel', style: 'cancel' },
-                                                        { text: 'Set default', onPress: () => selectVehicle(v.id) },
-                                                    ]
-                                                );
-                                            }}
-                                        />
-                                    ))}
-                                </ScrollView>
-                            ) : null}
-                        </View>
-                    </Glass>
-                </Section>
-
                 {/* Dark mode (top), Favourites, RFID & Autocharge (below Favourites), Help, Wallet */}
-                <View style={{ marginTop: 12 }}>
+                <View style={{ marginTop: 4 }}>
                     <Glass radius={24} style={styles.glassCardFlush}>
                         <Toggle
                             icon={theme === 'dark' ? <Moon size={16} color={colors.text} /> : <Sun size={16} color={colors.text} />}
@@ -280,13 +219,6 @@ const styles = StyleSheet.create({
     avatar: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
     avatarText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 24, color: '#FFFFFF' },
     name: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 24, letterSpacing: -0.6 },
-    carImageWrap: { backgroundColor: 'transparent', alignItems: 'center', paddingVertical: 8 },
-    carHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    pct: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 26, letterSpacing: -0.8 },
-    track: { height: 10, borderRadius: 5, marginTop: 12, marginBottom: 8, justifyContent: 'center' },
-    fill: { height: 10, borderRadius: 5 },
-    tick: { position: 'absolute', width: 3, height: 18, borderRadius: 2, marginLeft: -1.5 },
-    balance: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 42, letterSpacing: -1.2, color: '#0B0B0F', marginVertical: 2.0 },
     toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, minHeight: 56 },
     rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     rowTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
