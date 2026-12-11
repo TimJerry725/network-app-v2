@@ -40,7 +40,7 @@ type VehicleContextType = {
     topUpWallet: (amount: number) => void;
     toggleSeniorMode: () => void;
     vehicles: Vehicle[];
-    addVehicle: (vehicle: Vehicle) => void;
+    addVehicle: (vehicle: Vehicle, setAsDefault?: boolean) => void;
     updateVehicle: (id: string, updates: Partial<Vehicle>) => void;
     removeVehicle: (id: string) => void;
     selectedVehicleId: string | null;
@@ -164,9 +164,11 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
         setUser((prev) => ({ ...prev, isSeniorMode: !prev.isSeniorMode }));
     };
 
-    const addVehicle = (vehicle: Vehicle) => {
+    const addVehicle = (vehicle: Vehicle, setAsDefault = true) => {
         setVehicles((current) => [...current, vehicle]);
-        setSelectedVehicleId(vehicle.id);
+        if (setAsDefault) {
+            setSelectedVehicleId(vehicle.id);
+        }
         vehicleService
             .addVehicle({
                 nickname: vehicle.nickname,

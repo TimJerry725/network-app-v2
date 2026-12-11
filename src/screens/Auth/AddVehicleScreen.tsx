@@ -201,13 +201,14 @@ function Dropdown({
     );
 }
 
-/** Step 4: add the driver's first EV (Liquid Glass + Hydra branding). */
-export default function AddVehicleScreen({ navigation }: any) {
+/** Step 4 (or in-app): add an EV (Liquid Glass + Hydra branding). */
+export default function AddVehicleScreen({ navigation, route }: any) {
     const { colors, isDark } = useAppTheme();
     const { wellBg, wellMutedBg, wellBorder, divider } = useGlassFieldColors();
     const reduceMotion = useReduceMotion();
     const { width } = useWindowDimensions();
-    const { addVehicle, selectVehicle } = useVehicles();
+    const { vehicles, addVehicle, selectVehicle } = useVehicles();
+    const inApp = route?.params?.mode === 'inApp';
 
     const [make, setMake] = useState('');
     const [model, setModel] = useState('');
@@ -217,7 +218,7 @@ export default function AddVehicleScreen({ navigation }: any) {
     const [tempReg, setTempReg] = useState('');
     const [regFocused, setRegFocused] = useState(false);
     const [regTouched, setRegTouched] = useState(false);
-    const [isDefault, setIsDefault] = useState(true);
+    const [isDefault, setIsDefault] = useState(() => (inApp ? vehicles.length === 0 : true));
     const [openMenu, setOpenMenu] = useState<'make' | 'model' | null>(null);
 
     const refs = useRef<(TextInputInstance | null)[]>([]);
@@ -366,12 +367,16 @@ export default function AddVehicleScreen({ navigation }: any) {
             vidTag: `VID-${make.slice(0, 3).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
             perks: [],
         };
-        addVehicle(v);
+        addVehicle(v, isDefault);
         if (isDefault) selectVehicle(v.id);
-        navigation.reset({
-            index: 0,
-            routes: [{ name: 'Main', params: { screen: 'Map', params: { showGracePeriod: true } } }],
-        });
+        if (inApp) {
+            navigation.goBack();
+        } else {
+            navigation.reset({
+                index: 0,
+                routes: [{ name: 'Main', params: { screen: 'Map', params: { showGracePeriod: true } } }],
+            });
+        }
     };
 
     const heroW = width - 48;
@@ -379,7 +384,7 @@ export default function AddVehicleScreen({ navigation }: any) {
 
     return (
         <AuthShell
-            step={4}
+            step={inApp ? 1 : 4}
             title="Add your car"
             onBack={() => navigation.goBack()}
             scrollRef={scrollRef}
@@ -389,7 +394,7 @@ export default function AddVehicleScreen({ navigation }: any) {
                         <ThemedText style={[styles.footerHint, { color: colors.textMuted }]}>{footerHint}</ThemedText>
                     ) : null}
                     <IosAuthButton
-                        title="Finish"
+                        title={inApp ? 'Add vehicle' : 'Finish'}
                         onPress={finish}
                         disabled={!valid}
                         icon={<Check size={18} color="#FFFFFF" strokeWidth={3} />}
