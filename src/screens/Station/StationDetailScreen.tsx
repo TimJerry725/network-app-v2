@@ -1068,7 +1068,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             </View>
                             <View style={styles.estimateRow}>
                                 <View style={[styles.estimateTile, { backgroundColor: bentoCoral.bg }]}>
-                                    <ThemedText style={[styles.estimateEyebrow, { color: bentoCoral.sub }]}>EST. COST</ThemedText>
+                                    <ThemedText style={[styles.estimateEyebrow, { color: bentoCoral.sub }]}>EST. COST (INCL. OF TAX)</ThemedText>
                                     <ThemedText style={[styles.estimateVal, { color: bentoCoral.fg }]}>
                                         {activeEstimate.cost > 0 ? formatRupees(activeEstimate.cost) : '—'}
                                     </ThemedText>
@@ -1081,6 +1081,9 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                 </View>
                             </View>
                         </View>
+                        <ThemedText style={[styles.taxNote, { color: colors.textMuted }]}>
+                            Includes 18% GST (CGST 9% + SGST 9%) · Incl. of tax
+                        </ThemedText>
 
                         <View style={styles.sheetActions}>
                             {limitNum > 0 ? (
@@ -1166,7 +1169,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
 
                         <View style={styles.estimateRow}>
                             <View style={[styles.estimateTile, { backgroundColor: bentoBlue.bg }]}>
-                                <ThemedText style={[styles.estimateEyebrow, { color: bentoBlue.sub }]}>ALL-IN RATE</ThemedText>
+                                <ThemedText style={[styles.estimateEyebrow, { color: bentoBlue.sub }]}>ALL-IN RATE (INCL. OF TAX)</ThemedText>
                                 <ThemedText style={[styles.estimateVal, { color: bentoBlue.fg }]}>
                                     ₹{allInPrice(minPrice).toFixed(2)}/kWh
                                 </ThemedText>
@@ -1181,6 +1184,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             {[
                                 ['Energy base rate', `₹${minPrice.toFixed(2)} / kWh`],
                                 ['GST (CGST 9% + SGST 9%)', '+18%'],
+                                ['Total rate (incl. of tax)', `₹${allInPrice(minPrice).toFixed(2)} / kWh`],
                                 ['Idle fee grace window', '15 min free'],
                             ].map(([k, v], i) => (
                                 <View
@@ -1290,6 +1294,7 @@ const styles = StyleSheet.create({
     estimateTile: { flex: 1, borderRadius: 16, padding: 12 },
     estimateEyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
     estimateVal: { fontSize: 20, lineHeight: 25, fontWeight: '800', marginTop: 4 },
+    taxNote: { fontSize: 12, fontWeight: '500', textAlign: 'center', marginTop: 8 },
     table: { borderRadius: 16, borderWidth: 1, marginTop: 10, paddingHorizontal: 14 },
     tableRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 },
     tableKey: { fontSize: 14.5 },

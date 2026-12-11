@@ -63,7 +63,7 @@ export default function PaymentScreen({ route, navigation }: any) {
                     <ThemedText style={[styles.sub, { color: colors.textMuted }]}>
                         {station.name} • {receipt?.chargerId ?? 'CP1233-01'}
                     </ThemedText>
-                    <ThemedText style={[styles.totalLabel, { color: colors.textMuted }]}>Total paid</ThemedText>
+                    <ThemedText style={[styles.totalLabel, { color: colors.textMuted }]}>Total paid (incl. of tax)</ThemedText>
                     <ThemedText style={[styles.total, { color: colors.text }]} adjustsFontSizeToFit numberOfLines={1}>
                         {formatRupees(cost, 2)}
                     </ThemedText>
@@ -93,6 +93,11 @@ export default function PaymentScreen({ route, navigation }: any) {
                     <View style={styles.lineRow}>
                         <ThemedText style={[styles.lineMain, { color: colors.text }]}>SGST (9%)</ThemedText>
                         <ThemedText style={[styles.lineVal, { color: colors.text }]}>{formatRupees(sgst, 2)}</ThemedText>
+                    </View>
+                    <View style={[styles.dash, { borderColor: colors.border }]} />
+                    <View style={styles.lineRow}>
+                        <ThemedText style={[styles.lineMain, { color: colors.text, fontWeight: '700' }]}>Total (incl. of tax)</ThemedText>
+                        <ThemedText style={[styles.lineVal, { color: colors.text }]}>{formatRupees(cost, 2)}</ThemedText>
                     </View>
                     <View style={[styles.dash, { borderColor: colors.border }]} />
                     <View style={styles.lineRow}>
