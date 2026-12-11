@@ -263,7 +263,7 @@ export default function VehiclesScreen({ navigation }: any) {
                                         size={38}
                                         onPress={() => {
                                             tap();
-                                            navigation.navigate('EditProfile', { tab: 'vehicle' });
+                                            navigation.navigate('EditProfile', { tab: 'vehicle', vehicleId: v.id });
                                         }}
                                     >
                                         <Pencil size={15} color={colors.text} />
