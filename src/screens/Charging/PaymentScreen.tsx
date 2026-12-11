@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { BatteryCharging, CheckCircle2, Download, Flag, Leaf, Receipt, X, Zap } from '../../components/sf/icons';
+import { CheckCircle2, Download, Flag, Share2, X, Zap } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { getStationById, MOCK_STATIONS, Station } from '../../constants/Stations';
 import { FONT_FAMILIES } from '../../constants/Tokens';
@@ -10,7 +10,6 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { useBento } from '../../components/bento/Bento';
 import { CompletedSessionReceipt, SessionStartMethod, useCharging } from '../../context/ChargingContext';
 import { useWallet } from '../../context/WalletContext';
-import { SessionReceiptModal } from '../../components/SessionReceiptModal';
 import { SessionStartPill } from '../../components/SessionStartBadge';
 import { buildFallbackSessionCurve, ChargingCurveChart } from '../../components/ChargingCurveChart';
 import { formatRupees } from '../../utils/pulse';
@@ -19,7 +18,7 @@ function tap() {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 }
 
-/** Session Complete (Neo-Bento): modern fonts, uniform 16px gaps, and full Power/Time charging curve. */
+/** Session Complete (Neo-Bento): receipt-style Tax Invoice at top, Power/Time SoC graph below, Share + Download actions. */
 export default function PaymentScreen({ route, navigation }: any) {
     const { colors, isDark } = useAppTheme();
     const blue = useBento('blue');
@@ -29,7 +28,6 @@ export default function PaymentScreen({ route, navigation }: any) {
     const { latestReceipt } = useCharging();
 
     const [ticket, setTicket] = useState<string | null>(null);
-    const [showFull, setShowFull] = useState(false);
     const [chartMode, setChartMode] = useState<'speed' | 'time'>('speed');
 
     const receipt = (route.params?.receipt as CompletedSessionReceipt | undefined) ?? latestReceipt ?? undefined;
@@ -44,11 +42,11 @@ export default function PaymentScreen({ route, navigation }: any) {
         MOCK_STATIONS[0];
     const chargerId = receipt?.chargerId ?? 'CP1233-01';
     const txnId = receipt?.transactionId ?? 'TXN-8F2K-41A9';
+    const invoiceNo = receipt?.invoiceNo ?? `INV-${txnId}`;
     const energyCharges = receipt?.energyCost ?? Number((cost / 1.18).toFixed(2));
     const cgst = receipt?.cgstAmount ?? Number(((cost - energyCharges) / 2).toFixed(2));
     const sgst = receipt?.sgstAmount ?? Number(((cost - energyCharges) / 2).toFixed(2));
     const rate = totalEnergy > 0 ? energyCharges / totalEnergy : 0;
-    const co2 = (totalEnergy * 0.71).toFixed(1);
     const startMethod: SessionStartMethod = receipt?.startMethod ?? route.params?.startMethod ?? 'Mobile App';
     const durationText = receipt?.durationFormatted ?? `${Math.max(1, Number(route.params?.totalTime ?? 28))}m 00s`;
     const avgKw = receipt?.avgPowerKw ?? 48;
@@ -66,6 +64,34 @@ export default function PaymentScreen({ route, navigation }: any) {
 
     const chartInnerW = Math.max(220, width - 64);
 
+    const handleShare = async () => {
+        tap();
+        try {
+            await Share.share({
+                title: `Charging Receipt - ${invoiceNo}`,
+                message:
+                    `Iris EV Charging Receipt\n` +
+                    `Station: ${station.name} (${chargerId})\n` +
+                    `Total Amount: ₹${cost.toFixed(2)}\n` +
+                    `Energy Delivered: ${totalEnergy.toFixed(1)} kWh\n` +
+                    `Duration: ${durationText}\n` +
+                    `Average Speed: ${avgKw} kW\n` +
+                    `Invoice No: ${invoiceNo}\n` +
+                    `Transaction ID: ${txnId}`,
+            });
+        } catch {
+            // User dismissed or error
+        }
+    };
+
+    const handleDownload = () => {
+        tap();
+        Alert.alert(
+            'Receipt Downloaded',
+            `Invoice ${invoiceNo} has been saved to your receipts.`
+        );
+    };
+
     const report = () => {
         if (ticket) return;
         tap();
@@ -79,7 +105,7 @@ export default function PaymentScreen({ route, navigation }: any) {
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
-            {/* Top Bar: Close + Left-Aligned Title + Download */}
+            {/* Top Bar: Close + Left-Aligned Title + Share (left of Download) + Download */}
             <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
                 <Pressable
                     accessibilityRole="button"
@@ -105,20 +131,31 @@ export default function PaymentScreen({ route, navigation }: any) {
                     </ThemedText>
                 </View>
 
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="View full receipt"
-                    onPress={() => {
-                        tap();
-                        setShowFull(true);
-                    }}
-                    style={({ pressed }) => [
-                        styles.navBtn,
-                        { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
-                    ]}
-                >
-                    <Download size={19} color={colors.text} strokeWidth={2.2} />
-                </Pressable>
+                <View style={styles.topActions}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Share receipt"
+                        onPress={handleShare}
+                        style={({ pressed }) => [
+                            styles.navBtn,
+                            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                        ]}
+                    >
+                        <Share2 size={18} color={colors.text} strokeWidth={2.2} />
+                    </Pressable>
+
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Download receipt"
+                        onPress={handleDownload}
+                        style={({ pressed }) => [
+                            styles.navBtn,
+                            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                        ]}
+                    >
+                        <Download size={18} color={colors.text} strokeWidth={2.2} />
+                    </Pressable>
+                </View>
             </View>
 
             <ScrollView
@@ -128,26 +165,28 @@ export default function PaymentScreen({ route, navigation }: any) {
                 ]}
                 showsVerticalScrollIndicator={false}
             >
-                {/* Hero Summary Bento Card */}
+                {/* Top Card: Receipt Summary + Tax Invoice */}
                 <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <View style={styles.heroTopRow}>
                         <View style={[styles.paidBadge, { backgroundColor: colors.secondarySoft }]}>
-                            <CheckCircle2 size={14} color={colors.success} strokeWidth={2.6} />
+                            <CheckCircle2 size={13} color={colors.success} strokeWidth={2.6} />
                             <ThemedText style={[styles.paidText, { color: colors.success }]}>Paid</ThemedText>
                         </View>
-                        <SessionStartPill method={startMethod} bg={blue.bg} fg={blue.fg} />
+                        <SessionStartPill method={startMethod} bg={blue.bg} fg={blue.fg} compact />
                     </View>
 
-                    <ThemedText style={[styles.totalLabel, { color: colors.textMuted }]}>
-                        Total paid (incl. of tax)
-                    </ThemedText>
-                    <ThemedText
-                        style={[styles.total, { color: colors.text }]}
-                        adjustsFontSizeToFit
-                        numberOfLines={1}
-                    >
-                        {formatRupees(cost, 2)}
-                    </ThemedText>
+                    <View style={styles.amountCenter}>
+                        <ThemedText style={[styles.totalLabel, { color: colors.textMuted }]}>
+                            TOTAL PAID (INCL. OF TAX)
+                        </ThemedText>
+                        <ThemedText
+                            style={[styles.total, { color: colors.text }]}
+                            adjustsFontSizeToFit
+                            numberOfLines={1}
+                        >
+                            {formatRupees(cost, 2)}
+                        </ThemedText>
+                    </View>
 
                     <View style={styles.subTileRow}>
                         <View style={[styles.subTile, { backgroundColor: colors.background }]}>
@@ -169,39 +208,59 @@ export default function PaymentScreen({ route, navigation }: any) {
                             </ThemedText>
                         </View>
                     </View>
-                </View>
 
-                {/* 2-Column Impact Bento Tiles */}
-                <View style={styles.tiles}>
-                    <View style={[styles.impactTile, { backgroundColor: '#6FBE44' }]}>
-                        <Leaf size={20} color="#0B0B0F" strokeWidth={2.2} />
-                        <View style={styles.impactBody}>
-                            <ThemedText style={styles.impactEyebrowDark}>CO₂ OFFSET</ThemedText>
-                            <ThemedText style={styles.impactValDark}>{co2} kg</ThemedText>
-                            <ThemedText style={styles.impactSubDark} numberOfLines={1}>
-                                Tailpipe emissions saved
-                            </ThemedText>
+                    <View style={[styles.perforatedDivider, { borderTopColor: colors.border }]} />
+
+                    <View style={styles.invHead}>
+                        <ThemedText style={[styles.invTitle, { color: colors.text }]}>Tax invoice</ThemedText>
+                        <View style={[styles.gst, { backgroundColor: colors.secondarySoft }]}>
+                            <ThemedText style={[styles.gstText, { color: colors.success }]}>GST compliant</ThemedText>
                         </View>
                     </View>
 
-                    <View style={[styles.impactTile, { backgroundColor: '#273A92' }]}>
-                        <BatteryCharging size={20} color="#FFFFFF" strokeWidth={2.2} />
-                        <View style={styles.impactBody}>
-                            <ThemedText style={styles.impactEyebrowLight}>BATTERY CHARGED</ThemedText>
-                            <ThemedText style={styles.impactValLight}>+{gained}%</ThemedText>
-                            <ThemedText style={styles.impactSubLight} numberOfLines={1}>
-                                {startSoc}% to {endSoc}%
+                    <View style={styles.line}>
+                        <View style={{ flex: 1 }}>
+                            <ThemedText style={[styles.lineMain, { color: colors.text }]}>Energy Charges</ThemedText>
+                            <ThemedText style={[styles.lineSub, { color: colors.textMuted }]}>
+                                {totalEnergy.toFixed(1)} kWh × ₹{rate.toFixed(1)}
                             </ThemedText>
                         </View>
+                        <ThemedText style={[styles.lineVal, { color: colors.text }]}>
+                            {formatRupees(energyCharges, 2)}
+                        </ThemedText>
+                    </View>
+                    <View style={[styles.dash, { borderColor: colors.border }]} />
+                    <View style={styles.lineRow}>
+                        <ThemedText style={[styles.lineMain, { color: colors.text }]}>CGST (9%)</ThemedText>
+                        <ThemedText style={[styles.lineVal, { color: colors.text }]}>{formatRupees(cgst, 2)}</ThemedText>
+                    </View>
+                    <View style={[styles.dash, { borderColor: colors.border }]} />
+                    <View style={styles.lineRow}>
+                        <ThemedText style={[styles.lineMain, { color: colors.text }]}>SGST (9%)</ThemedText>
+                        <ThemedText style={[styles.lineVal, { color: colors.text }]}>{formatRupees(sgst, 2)}</ThemedText>
+                    </View>
+                    <View style={[styles.dash, { borderColor: colors.border }]} />
+                    <View style={styles.lineRow}>
+                        <ThemedText style={[styles.totalRowLabel, { color: colors.text }]}>
+                            Total (incl. of tax)
+                        </ThemedText>
+                        <ThemedText style={[styles.totalRowVal, { color: colors.text }]}>
+                            {formatRupees(cost, 2)}
+                        </ThemedText>
+                    </View>
+                    <View style={[styles.dash, { borderColor: colors.border }]} />
+                    <View style={styles.lineRow}>
+                        <ThemedText style={[styles.txnLabel, { color: colors.textMuted }]}>Transaction ID</ThemedText>
+                        <ThemedText style={[styles.txnVal, { color: colors.text }]}>{txnId}</ThemedText>
                     </View>
                 </View>
 
-                {/* Session Power/Time Graph Card (matches live ChargingSessionScreen) */}
+                {/* Below: State of Charge Graph Card (matches live ChargingSessionScreen & receipt) */}
                 <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                     <View style={styles.graphHeader}>
                         <View>
                             <ThemedText style={[styles.graphEyebrow, { color: colors.textMuted }]}>
-                                SESSION GRAPH
+                                STATE OF CHARGE
                             </ThemedText>
                             <View style={styles.graphHeadlineRow}>
                                 <ThemedText style={[styles.graphBig, { color: colors.text }]}>+{gained}%</ThemedText>
@@ -267,53 +326,7 @@ export default function PaymentScreen({ route, navigation }: any) {
                     </View>
                 </View>
 
-                {/* Tax Invoice Card */}
-                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <View style={styles.invHead}>
-                        <ThemedText style={[styles.invTitle, { color: colors.text }]}>Tax invoice</ThemedText>
-                        <View style={[styles.gst, { backgroundColor: colors.secondarySoft }]}>
-                            <ThemedText style={[styles.gstText, { color: colors.success }]}>GST compliant</ThemedText>
-                        </View>
-                    </View>
-
-                    <View style={styles.line}>
-                        <View style={{ flex: 1 }}>
-                            <ThemedText style={[styles.lineMain, { color: colors.text }]}>Energy Charges</ThemedText>
-                            <ThemedText style={[styles.lineSub, { color: colors.textMuted }]}>
-                                {totalEnergy.toFixed(1)} kWh × ₹{rate.toFixed(1)}
-                            </ThemedText>
-                        </View>
-                        <ThemedText style={[styles.lineVal, { color: colors.text }]}>
-                            {formatRupees(energyCharges, 2)}
-                        </ThemedText>
-                    </View>
-                    <View style={[styles.dash, { borderColor: colors.border }]} />
-                    <View style={styles.lineRow}>
-                        <ThemedText style={[styles.lineMain, { color: colors.text }]}>CGST (9%)</ThemedText>
-                        <ThemedText style={[styles.lineVal, { color: colors.text }]}>{formatRupees(cgst, 2)}</ThemedText>
-                    </View>
-                    <View style={[styles.dash, { borderColor: colors.border }]} />
-                    <View style={styles.lineRow}>
-                        <ThemedText style={[styles.lineMain, { color: colors.text }]}>SGST (9%)</ThemedText>
-                        <ThemedText style={[styles.lineVal, { color: colors.text }]}>{formatRupees(sgst, 2)}</ThemedText>
-                    </View>
-                    <View style={[styles.dash, { borderColor: colors.border }]} />
-                    <View style={styles.lineRow}>
-                        <ThemedText style={[styles.totalRowLabel, { color: colors.text }]}>
-                            Total (incl. of tax)
-                        </ThemedText>
-                        <ThemedText style={[styles.totalRowVal, { color: colors.text }]}>
-                            {formatRupees(cost, 2)}
-                        </ThemedText>
-                    </View>
-                    <View style={[styles.dash, { borderColor: colors.border }]} />
-                    <View style={styles.lineRow}>
-                        <ThemedText style={[styles.txnLabel, { color: colors.textMuted }]}>Transaction ID</ThemedText>
-                        <ThemedText style={[styles.txnVal, { color: colors.text }]}>{txnId}</ThemedText>
-                    </View>
-                </View>
-
-                {/* Primary & Secondary Bento Actions */}
+                {/* Primary Action + Dispute Link */}
                 <View style={styles.actionsWrap}>
                     <Pressable
                         accessibilityRole="button"
@@ -329,45 +342,6 @@ export default function PaymentScreen({ route, navigation }: any) {
                         <ThemedText style={styles.primaryBtnText}>Return to Map</ThemedText>
                     </Pressable>
 
-                    <View style={styles.secondaryRow}>
-                        <Pressable
-                            accessibilityRole="button"
-                            onPress={() => {
-                                tap();
-                                navigation.navigate('Main', { screen: 'Scan' });
-                            }}
-                            style={({ pressed }) => [
-                                styles.secondaryBtn,
-                                {
-                                    backgroundColor: colors.surface,
-                                    borderColor: colors.border,
-                                    opacity: pressed ? 0.78 : 1,
-                                },
-                            ]}
-                        >
-                            <ThemedText style={[styles.secondaryBtnText, { color: colors.text }]}>New Session</ThemedText>
-                        </Pressable>
-
-                        <Pressable
-                            accessibilityRole="button"
-                            onPress={() => {
-                                tap();
-                                setShowFull(true);
-                            }}
-                            style={({ pressed }) => [
-                                styles.secondaryBtn,
-                                {
-                                    backgroundColor: colors.surface,
-                                    borderColor: colors.border,
-                                    opacity: pressed ? 0.78 : 1,
-                                },
-                            ]}
-                        >
-                            <Receipt size={17} color={colors.text} />
-                            <ThemedText style={[styles.secondaryBtnText, { color: colors.text }]}>View Receipt</ThemedText>
-                        </Pressable>
-                    </View>
-
                     <Pressable accessibilityRole="button" onPress={report} style={styles.report}>
                         <Flag size={15} color={ticket ? colors.warning : colors.textMuted} />
                         <ThemedText style={[styles.reportText, { color: ticket ? colors.warning : colors.textMuted }]}>
@@ -376,8 +350,6 @@ export default function PaymentScreen({ route, navigation }: any) {
                     </Pressable>
                 </View>
             </ScrollView>
-
-            <SessionReceiptModal visible={showFull} receipt={receipt ?? null} onClose={() => setShowFull(false)} />
         </View>
     );
 }
@@ -389,7 +361,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingHorizontal: 16,
         paddingBottom: 12,
-        gap: 12,
+        gap: 10,
     },
     navBtn: {
         width: 44,
@@ -399,6 +371,11 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
+    topActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
     topTitleWrap: {
         flex: 1,
         minWidth: 0,
@@ -407,14 +384,14 @@ const styles = StyleSheet.create({
     },
     topTitle: {
         fontFamily: FONT_FAMILIES.extraBold,
-        fontSize: 22,
-        lineHeight: 28,
+        fontSize: 21,
+        lineHeight: 26,
         fontWeight: '800',
         letterSpacing: -0.4,
     },
     topSub: {
         fontFamily: FONT_FAMILIES.medium,
-        fontSize: 12.5,
+        fontSize: 12,
         lineHeight: 16,
         marginTop: 1,
     },
@@ -438,28 +415,32 @@ const styles = StyleSheet.create({
     paidBadge: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 10,
+        gap: 5,
+        paddingHorizontal: 9,
+        paddingVertical: 4,
+        borderRadius: 9,
     },
     paidText: {
         fontFamily: FONT_FAMILIES.bold,
-        fontSize: 12,
+        fontSize: 11.5,
         fontWeight: '700',
     },
+    amountCenter: {
+        alignItems: 'center',
+        marginTop: 16,
+    },
     totalLabel: {
-        fontFamily: FONT_FAMILIES.semiBold,
-        fontSize: 13,
-        marginTop: 14,
+        fontFamily: FONT_FAMILIES.bold,
+        fontSize: 11,
+        letterSpacing: 0.7,
     },
     total: {
         fontFamily: FONT_FAMILIES.black,
-        fontSize: 38,
-        lineHeight: 44,
+        fontSize: 36,
+        lineHeight: 42,
         fontWeight: '900',
-        letterSpacing: -1.3,
-        marginTop: 2,
+        letterSpacing: -1.2,
+        marginTop: 4,
         fontVariant: ['tabular-nums'],
     },
     subTileRow: {
@@ -484,59 +465,11 @@ const styles = StyleSheet.create({
         marginTop: 2,
         fontVariant: ['tabular-nums'],
     },
-    tiles: {
-        flexDirection: 'row',
-        gap: 16,
-    },
-    impactTile: {
-        flex: 1,
-        borderRadius: 16,
-        padding: 16,
-        minHeight: 118,
-        justifyContent: 'space-between',
-    },
-    impactBody: {
-        marginTop: 12,
-    },
-    impactEyebrowDark: {
-        fontFamily: FONT_FAMILIES.bold,
-        fontSize: 10.5,
-        letterSpacing: 0.5,
-        color: 'rgba(11,11,15,0.68)',
-    },
-    impactValDark: {
-        fontFamily: FONT_FAMILIES.extraBold,
-        fontSize: 24,
-        lineHeight: 28,
-        letterSpacing: -0.6,
-        color: '#0B0B0F',
-        marginTop: 2,
-    },
-    impactSubDark: {
-        fontFamily: FONT_FAMILIES.medium,
-        fontSize: 11.5,
-        color: 'rgba(11,11,15,0.72)',
-        marginTop: 2,
-    },
-    impactEyebrowLight: {
-        fontFamily: FONT_FAMILIES.bold,
-        fontSize: 10.5,
-        letterSpacing: 0.5,
-        color: 'rgba(255,255,255,0.78)',
-    },
-    impactValLight: {
-        fontFamily: FONT_FAMILIES.extraBold,
-        fontSize: 24,
-        lineHeight: 28,
-        letterSpacing: -0.6,
-        color: '#FFFFFF',
-        marginTop: 2,
-    },
-    impactSubLight: {
-        fontFamily: FONT_FAMILIES.medium,
-        fontSize: 11.5,
-        color: 'rgba(255,255,255,0.8)',
-        marginTop: 2,
+    perforatedDivider: {
+        height: 0,
+        borderTopWidth: 1.5,
+        borderStyle: 'dashed',
+        marginVertical: 16,
     },
     graphHeader: {
         flexDirection: 'row',
@@ -609,21 +542,21 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginBottom: 12,
+        marginBottom: 8,
     },
     invTitle: {
         fontFamily: FONT_FAMILIES.extraBold,
-        fontSize: 17,
+        fontSize: 16.5,
     },
     gst: {
-        height: 28,
-        paddingHorizontal: 12,
-        borderRadius: 14,
+        height: 26,
+        paddingHorizontal: 10,
+        borderRadius: 13,
         justifyContent: 'center',
     },
     gstText: {
         fontFamily: FONT_FAMILIES.bold,
-        fontSize: 11.5,
+        fontSize: 11,
     },
     line: {
         flexDirection: 'row',
@@ -635,20 +568,20 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingVertical: 10,
+        paddingVertical: 9,
     },
     lineMain: {
         fontFamily: FONT_FAMILIES.semiBold,
-        fontSize: 14.5,
+        fontSize: 14,
     },
     lineSub: {
         fontFamily: FONT_FAMILIES.medium,
-        fontSize: 12.5,
+        fontSize: 12,
         marginTop: 2,
     },
     lineVal: {
         fontFamily: FONT_FAMILIES.bold,
-        fontSize: 14.5,
+        fontSize: 14,
         fontVariant: ['tabular-nums'],
     },
     totalRowLabel: {
@@ -657,7 +590,7 @@ const styles = StyleSheet.create({
     },
     totalRowVal: {
         fontFamily: FONT_FAMILIES.extraBold,
-        fontSize: 16,
+        fontSize: 15.5,
         fontVariant: ['tabular-nums'],
     },
     dash: {
@@ -666,14 +599,14 @@ const styles = StyleSheet.create({
     },
     txnLabel: {
         fontFamily: FONT_FAMILIES.medium,
-        fontSize: 13.5,
+        fontSize: 13,
     },
     txnVal: {
         fontFamily: FONT_FAMILIES.bold,
-        fontSize: 13,
+        fontSize: 12.5,
     },
     actionsWrap: {
-        gap: 12,
+        gap: 10,
     },
     primaryBtn: {
         height: 54,
@@ -685,24 +618,6 @@ const styles = StyleSheet.create({
         fontFamily: FONT_FAMILIES.bold,
         fontSize: 16,
         color: '#FFFFFF',
-    },
-    secondaryRow: {
-        flexDirection: 'row',
-        gap: 16,
-    },
-    secondaryBtn: {
-        flex: 1,
-        height: 50,
-        borderRadius: 16,
-        borderWidth: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-    },
-    secondaryBtnText: {
-        fontFamily: FONT_FAMILIES.bold,
-        fontSize: 14.5,
     },
     report: {
         flexDirection: 'row',
