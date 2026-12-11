@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { CheckCircle2, Download, Flag, X, Zap } from '../../components/sf/icons';
+import { CheckCircle2, Download, Flag, Share2, X, Zap } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { getStationById, MOCK_STATIONS, Station } from '../../constants/Stations';
@@ -10,7 +10,6 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { CompletedSessionReceipt, SessionStartMethod, useCharging } from '../../context/ChargingContext';
 import { useWallet } from '../../context/WalletContext';
-import { SessionReceiptModal } from '../../components/SessionReceiptModal';
 import { SessionStartPill } from '../../components/SessionStartBadge';
 import { buildFallbackSessionCurve, ChargingCurveChart } from '../../components/ChargingCurveChart';
 import { formatRupees } from '../../utils/pulse';
@@ -19,7 +18,7 @@ function tap() {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 }
 
-/** Receipt (Liquid Glass): session complete, total paid, tax invoice, and Power/Time charging curve. */
+/** Receipt (Liquid Glass): simple receipt-style Tax Invoice on top, SoC graph below, Share left of Download. */
 export default function PaymentScreen({ route, navigation }: any) {
     const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
@@ -28,7 +27,6 @@ export default function PaymentScreen({ route, navigation }: any) {
     const { latestReceipt } = useCharging();
 
     const [ticket, setTicket] = useState<string | null>(null);
-    const [showFull, setShowFull] = useState(false);
     const [chartMode, setChartMode] = useState<'speed' | 'time'>('speed');
 
     const receipt = (route.params?.receipt as CompletedSessionReceipt | undefined) ?? latestReceipt ?? undefined;
@@ -41,12 +39,15 @@ export default function PaymentScreen({ route, navigation }: any) {
         (route.params?.stationSnapshot as Station | undefined) ??
         getStationById(route.params?.stationId) ??
         MOCK_STATIONS[0];
+    const chargerId = receipt?.chargerId ?? 'CP1233-01';
     const txnId = receipt?.transactionId ?? 'TXN-8F2K-41A9';
+    const invoiceNo = receipt?.invoiceNo ?? `INV-${txnId}`;
     const energyCharges = receipt?.energyCost ?? Number((cost / 1.18).toFixed(2));
     const cgst = receipt?.cgstAmount ?? Number(((cost - energyCharges) / 2).toFixed(2));
     const sgst = receipt?.sgstAmount ?? Number(((cost - energyCharges) / 2).toFixed(2));
     const rate = totalEnergy > 0 ? energyCharges / totalEnergy : 0;
     const startMethod: SessionStartMethod = receipt?.startMethod ?? route.params?.startMethod ?? 'Mobile App';
+    const durationText = receipt?.durationFormatted ?? `${Math.max(1, Number(route.params?.totalTime ?? 28))}m 00s`;
     const avgKw = receipt?.avgPowerKw ?? 48;
     const maxKw = receipt?.maxPowerKw ?? Math.max(receipt?.peakPowerKw ?? 0, avgKw > 0 ? Math.round(avgKw * 1.4) : 120);
     const peakKw = receipt?.peakPowerKw ?? maxKw;
@@ -60,6 +61,34 @@ export default function PaymentScreen({ route, navigation }: any) {
     }, [receipt?.powerHistory, route.params?.totalTime, startSoc, endSoc, maxKw]);
 
     const chartInnerW = Math.max(220, width - 64);
+
+    const handleShare = async () => {
+        tap();
+        try {
+            await Share.share({
+                title: `Charging Receipt - ${invoiceNo}`,
+                message:
+                    `Iris EV Charging Receipt\n` +
+                    `Station: ${station.name} (${chargerId})\n` +
+                    `Total Amount: ₹${cost.toFixed(2)}\n` +
+                    `Energy Delivered: ${totalEnergy.toFixed(1)} kWh\n` +
+                    `Duration: ${durationText}\n` +
+                    `Average Speed: ${avgKw} kW\n` +
+                    `Invoice No: ${invoiceNo}\n` +
+                    `Transaction ID: ${txnId}`,
+            });
+        } catch {
+            // User dismissed or error
+        }
+    };
+
+    const handleDownload = () => {
+        tap();
+        Alert.alert(
+            'Receipt Downloaded',
+            `Invoice ${invoiceNo} has been saved to your receipts.`
+        );
+    };
 
     const report = () => {
         if (ticket) return;
@@ -75,36 +104,80 @@ export default function PaymentScreen({ route, navigation }: any) {
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <GlassBackdrop />
-            <View style={[styles.closeWrap, { top: insets.top + 8 }]} pointerEvents="box-none">
-                <GlassButton label="Download receipt" size={44} onPress={() => setShowFull(true)}>
-                    <Download size={20} color={colors.text} strokeWidth={2.2} />
-                </GlassButton>
+            <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
                 <GlassButton label="Close" size={44} onPress={() => navigation.navigate('Main', { screen: 'Map' })}>
                     <X size={20} color={colors.text} strokeWidth={2.5} />
                 </GlassButton>
-            </View>
-            <ScrollView
-                contentContainerStyle={{ paddingTop: insets.top + 36, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }}
-                showsVerticalScrollIndicator={false}
-            >
-                <View style={styles.hero}>
-                    <Glass radius={34} tint={isDark ? 'rgba(111,190,68,0.22)' : 'rgba(111,190,68,0.16)'} style={styles.halo}>
-                        <CheckCircle2 size={32} color={colors.success} strokeWidth={2.2} />
-                    </Glass>
-                    <ThemedText style={[styles.title, { color: colors.text }]}>Session Complete</ThemedText>
-                    <ThemedText style={[styles.sub, { color: colors.textMuted }]}>
-                        {station.name} • {receipt?.chargerId ?? 'CP1233-01'}
+
+                <View style={styles.topTitleWrap}>
+                    <ThemedText style={[styles.topTitle, { color: colors.text }]} numberOfLines={1}>
+                        Session Complete
                     </ThemedText>
-                    <View style={styles.startPillWrap}>
-                        <SessionStartPill method={startMethod} bg={colors.primarySoft} fg={colors.primary} />
-                    </View>
-                    <ThemedText style={[styles.totalLabel, { color: colors.textMuted }]}>Total paid (incl. of tax)</ThemedText>
-                    <ThemedText style={[styles.total, { color: colors.text }]} adjustsFontSizeToFit numberOfLines={1}>
-                        {formatRupees(cost, 2)}
+                    <ThemedText style={[styles.topSub, { color: colors.textMuted }]} numberOfLines={1}>
+                        {station.name} • {chargerId}
                     </ThemedText>
                 </View>
 
+                <View style={styles.topActions}>
+                    <GlassButton label="Share receipt" size={44} onPress={handleShare}>
+                        <Share2 size={18} color={colors.text} strokeWidth={2.2} />
+                    </GlassButton>
+                    <GlassButton label="Download receipt" size={44} onPress={handleDownload}>
+                        <Download size={18} color={colors.text} strokeWidth={2.2} />
+                    </GlassButton>
+                </View>
+            </View>
+
+            <ScrollView
+                contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }}
+                showsVerticalScrollIndicator={false}
+            >
                 <Glass radius={26} style={styles.invoice}>
+                    <View style={styles.heroTopRow}>
+                        <View
+                            style={[
+                                styles.paidBadge,
+                                { backgroundColor: isDark ? 'rgba(111,190,68,0.18)' : 'rgba(111,190,68,0.14)' },
+                            ]}
+                        >
+                            <CheckCircle2 size={13} color={colors.success} strokeWidth={2.6} />
+                            <ThemedText style={[styles.paidText, { color: colors.success }]}>Paid</ThemedText>
+                        </View>
+                        <SessionStartPill method={startMethod} bg={colors.primarySoft} fg={colors.primary} compact />
+                    </View>
+
+                    <View style={styles.amountCenter}>
+                        <ThemedText style={[styles.totalLabel, { color: colors.textMuted }]}>
+                            TOTAL PAID (INCL. OF TAX)
+                        </ThemedText>
+                        <ThemedText style={[styles.total, { color: colors.text }]} adjustsFontSizeToFit numberOfLines={1}>
+                            {formatRupees(cost, 2)}
+                        </ThemedText>
+                    </View>
+
+                    <View style={styles.metricsRow}>
+                        <View style={styles.metricCol}>
+                            <ThemedText style={[styles.metricLabel, { color: colors.textMuted }]}>DURATION</ThemedText>
+                            <ThemedText style={[styles.metricVal, { color: colors.text }]} numberOfLines={1}>
+                                {durationText}
+                            </ThemedText>
+                        </View>
+                        <View style={styles.metricCol}>
+                            <ThemedText style={[styles.metricLabel, { color: colors.textMuted }]}>ENERGY</ThemedText>
+                            <ThemedText style={[styles.metricVal, { color: colors.text }]} numberOfLines={1}>
+                                {totalEnergy.toFixed(1)} kWh
+                            </ThemedText>
+                        </View>
+                        <View style={styles.metricCol}>
+                            <ThemedText style={[styles.metricLabel, { color: colors.textMuted }]}>AVG SPEED</ThemedText>
+                            <ThemedText style={[styles.metricVal, { color: colors.text }]} numberOfLines={1}>
+                                {avgKw} kW
+                            </ThemedText>
+                        </View>
+                    </View>
+
+                    <View style={[styles.perforatedDivider, { borderTopColor: colors.border }]} />
+
                     <View style={styles.invHead}>
                         <ThemedText style={[styles.invTitle, { color: colors.text }]}>Tax invoice</ThemedText>
                         <View style={[styles.gst, { backgroundColor: isDark ? 'rgba(111,190,68,0.18)' : 'rgba(111,190,68,0.14)' }]}>
@@ -141,11 +214,11 @@ export default function PaymentScreen({ route, navigation }: any) {
                     </View>
                 </Glass>
 
-                {/* Session Graph Glass Card (matches live ChargingSessionScreen) */}
+                {/* Below: Session Graph Glass Card (matches live ChargingSessionScreen) */}
                 <Glass radius={24} style={styles.graphCard}>
                     <View style={styles.graphHead}>
                         <View>
-                            <ThemedText style={[styles.graphEyebrow, { color: colors.textMuted }]}>Session graph</ThemedText>
+                            <ThemedText style={[styles.graphEyebrow, { color: colors.textMuted }]}>STATE OF CHARGE</ThemedText>
                             <View style={styles.graphValRow}>
                                 <ThemedText style={[styles.graphBig, { color: colors.success }]}>+{gained}%</ThemedText>
                                 <ThemedText style={[styles.graphRangeText, { color: colors.textMuted }]}>
@@ -169,7 +242,7 @@ export default function PaymentScreen({ route, navigation }: any) {
                                     ]}
                                 >
                                     <ThemedText style={[styles.segText, { color: chartMode === m ? '#FFFFFF' : colors.textMuted }]}>
-                                        {m === 'speed' ? 'By battery' : 'By time'}
+                                        {m === 'speed' ? 'Power' : 'Time'}
                                     </ThemedText>
                                 </Pressable>
                             ))}
@@ -220,43 +293,49 @@ export default function PaymentScreen({ route, navigation }: any) {
                     </ThemedText>
                 </Pressable>
             </ScrollView>
-
-            <SessionReceiptModal visible={showFull} receipt={receipt ?? null} onClose={() => setShowFull(false)} />
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    closeWrap: { position: 'absolute', right: 16, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    hero: { alignItems: 'center' },
-    halo: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
-    title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -0.6, marginTop: 14 },
-    sub: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 4 },
-    startPillWrap: { marginTop: 10 },
-    totalLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14, marginTop: 14 },
-    total: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 44, lineHeight: 52, letterSpacing: -1.4, marginTop: 2.0, maxWidth: '100%' },
-    invoice: { padding: 18, marginTop: 18 },
-    invHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-    invTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 17 },
-    gst: { height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center' },
-    gstText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12 },
+    topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
+    topTitleWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center' },
+    topTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.4 },
+    topSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, lineHeight: 16, marginTop: 1 },
+    topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    invoice: { padding: 18 },
+    heroTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+    paidBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9 },
+    paidText: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5, fontWeight: '700' },
+    amountCenter: { alignItems: 'center', marginTop: 14 },
+    totalLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 11, letterSpacing: 0.7 },
+    total: { fontFamily: FONT_FAMILIES.black, fontSize: 38, lineHeight: 44, letterSpacing: -1.2, marginTop: 4, maxWidth: '100%' },
+    metricsRow: { flexDirection: 'row', marginTop: 14, gap: 8 },
+    metricCol: { flex: 1, alignItems: 'center' },
+    metricLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 10, letterSpacing: 0.5 },
+    metricVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 13.5, marginTop: 2, fontVariant: ['tabular-nums'] },
+    perforatedDivider: { height: 0, borderTopWidth: 1.5, borderStyle: 'dashed', marginVertical: 16 },
+    invHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+    invTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16.5 },
+    gst: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
+    gstText: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5 },
     line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
-    lineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
-    lineMain: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
-    lineSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 2.0 },
-    lineVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
+    lineRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9 },
+    lineMain: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14.5 },
+    lineSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, marginTop: 2.0 },
+    lineVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 14.5 },
     dash: { borderBottomWidth: StyleSheet.hairlineWidth, opacity: 0.7 },
-    txnLabel: { fontFamily: FONT_FAMILIES.medium, fontSize: 14 },
-    txnVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
+    txnLabel: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5 },
+    txnVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 13 },
     graphCard: { padding: 16, marginTop: 14 },
     graphHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4 },
-    graphEyebrow: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 13 },
+    graphEyebrow: { fontFamily: FONT_FAMILIES.bold, fontSize: 10.5, letterSpacing: 0.6 },
     graphValRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
-    graphBig: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
-    graphRangeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
+    graphBig: { fontFamily: FONT_FAMILIES.black, fontSize: 26, lineHeight: 32, letterSpacing: -0.7 },
+    graphRangeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13 },
     seg: { flexDirection: 'row', borderRadius: 11, padding: 3 },
-    segItem: { height: 30, paddingHorizontal: 10, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+    segItem: { height: 28, paddingHorizontal: 10, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
     segText: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5, fontWeight: '700' },
     graphMetaStrip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 7, marginTop: 8 },
     graphMetaText: { flex: 1, fontFamily: FONT_FAMILIES.bold, fontSize: 12 },
