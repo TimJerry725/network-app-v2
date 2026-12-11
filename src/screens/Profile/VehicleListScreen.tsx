@@ -81,9 +81,9 @@ function resolveSessionMs(item: CompletedSessionReceipt): number {
 }
 
 /**
- * Sessions (Liquid Glass style): matches StationDetailScreen collapsing scroll header,
- * fades the upper summary card away cleanly while keeping the Sessions heading and
- * date-range filters pinned at the top, and caps unfiltered history to the last 5.
+ * Sessions (Liquid Glass style): keeps Back, Sessions, and the right-corner Date range pill
+ * on the top header row, fades the upper summary card away cleanly on scroll, and shows the
+ * last 5 sessions by default (or all matching sessions when a date range is active).
  */
 export default function VehicleListScreen({ navigation }: any) {
     const { colors, isDark } = useAppTheme();
@@ -300,6 +300,11 @@ export default function VehicleListScreen({ navigation }: any) {
                     styles.stickyTop,
                     {
                         paddingTop: insets.top + 8,
+                        backgroundColor: scrolledHeader
+                            ? isDark
+                                ? 'rgba(11, 15, 32, 0.88)'
+                                : 'rgba(242, 246, 255, 0.88)'
+                            : 'transparent',
                         borderBottomColor: scrolledHeader ? colors.border : 'transparent',
                     },
                 ]}
@@ -425,7 +430,7 @@ export default function VehicleListScreen({ navigation }: any) {
                         <Clock size={36} color={colors.textMuted} />
                         <ThemedText style={[styles.emptyTitle, { color: colors.text }]}>No sessions in range</ThemedText>
                         <ThemedText style={[styles.emptyBody, { color: colors.textMuted }]}>
-                            Try a wider date range or go back to your recent 5 sessions.
+                            Try a wider date range or clear the filter to see your last 5 sessions.
                         </ThemedText>
                         <Pressable accessibilityRole="button" onPress={resetFilter} style={[styles.resetPill, { backgroundColor: colors.primaryStrong }]}>
                             <ThemedText style={styles.resetPillText}>Show last 5 sessions</ThemedText>
@@ -582,7 +587,7 @@ export default function VehicleListScreen({ navigation }: any) {
                         <View style={styles.sheetActions}>
                             <Pressable accessibilityRole="button" onPress={resetFilter} style={styles.resetBtn}>
                                 <Glass radius={18} interactive style={styles.resetBtnGlass}>
-                                    <ThemedText style={[styles.resetBtnText, { color: colors.text }]}>Last 5</ThemedText>
+                                    <ThemedText style={[styles.resetBtnText, { color: colors.text }]}>Clear</ThemedText>
                                 </Glass>
                             </Pressable>
                             <Pressable
