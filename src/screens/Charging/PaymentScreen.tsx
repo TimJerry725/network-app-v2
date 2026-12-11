@@ -9,6 +9,7 @@ import { GlassButton } from '../../components/glass/Glass';
 import { CompletedSessionReceipt, useCharging } from '../../context/ChargingContext';
 import { useWallet } from '../../context/WalletContext';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
+import { SessionSocGraph } from '../../components/SessionSocGraph';
 import { formatRupees } from '../../utils/pulse';
 
 /** Receipt (iOS 27 design): session complete, total paid, tax invoice, impact tiles. */
@@ -115,8 +116,21 @@ export default function PaymentScreen({ route, navigation }: any) {
                     <View style={[styles.tile, { backgroundColor: '#273A92' }]}>
                         <BatteryCharging size={26} color="#FFFFFF" />
                         <ThemedText style={[styles.tileLabel, { color: 'rgba(255,255,255,0.78)' }]}>Battery level</ThemedText>
-                        <ThemedText style={[styles.tileVal, { color: '#FFFFFF' }]}>{startSoc} → {endSoc}%</ThemedText>
+                        <ThemedText style={[styles.tileVal, { color: '#FFFFFF' }]}>+{Math.max(0, Math.round(endSoc - startSoc))}%</ThemedText>
                     </View>
+                </View>
+
+                <View style={[styles.graphCard, { backgroundColor: colors.surface }]}>
+                    <View style={styles.graphHead}>
+                        <View style={styles.graphHeadLeft}>
+                            <BatteryCharging size={19} color={colors.success} />
+                            <ThemedText style={[styles.graphTitle, { color: colors.text }]}>Session graph</ThemedText>
+                        </View>
+                        <ThemedText style={[styles.graphPct, { color: colors.success }]}>
+                            +{Math.max(0, Math.round(endSoc - startSoc))}%
+                        </ThemedText>
+                    </View>
+                    <SessionSocGraph startSoc={startSoc} endSoc={endSoc} />
                 </View>
 
                 <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'Map' })} style={({ pressed }) => [...outline, styles.full, { opacity: pressed ? 0.7 : 1 }]}>
@@ -172,6 +186,11 @@ const styles = StyleSheet.create({
     tile: { flex: 1, borderRadius: 16, padding: 16, minHeight: 120, justifyContent: 'space-between' },
     tileLabel: { fontSize: 17, fontWeight: '600', marginTop: 8 },
     tileVal: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
+    graphCard: { borderRadius: 16, padding: 16, marginTop: 12 },
+    graphHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+    graphHeadLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    graphTitle: { fontSize: 16, fontWeight: '700' },
+    graphPct: { fontSize: 17, fontWeight: '800' },
     outline: { height: 64, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
     full: { marginTop: 16 },
     row: { flexDirection: 'row', gap: 12, marginTop: 12 },

@@ -18,6 +18,7 @@ import { ThemedText } from '../../components/ThemedText';
 import { useCharging, CompletedSessionReceipt } from '../../context/ChargingContext';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
+import { SessionSocGraph } from '../../components/SessionSocGraph';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
 type DateRange = {
@@ -478,9 +479,15 @@ export default function VehicleListScreen({ navigation }: any) {
                                         <ThemedText style={[styles.subTileVal, { color: colors.text }]}>{item.durationFormatted}</ThemedText>
                                     </View>
                                     <View style={[styles.subTile, { backgroundColor: colors.secondarySoft }]}>
-                                        <ThemedText style={[styles.subTileLabel, { color: colors.success }]}>SOC</ThemedText>
-                                        <ThemedText style={[styles.subTileVal, { color: colors.success }]}>{item.startSoc}→{item.endSoc}%</ThemedText>
+                                        <ThemedText style={[styles.subTileLabel, { color: colors.success }]}>BATTERY</ThemedText>
+                                        <ThemedText style={[styles.subTileVal, { color: colors.success }]}>
+                                            +{Math.max(0, Math.round(item.endSoc - item.startSoc))}%
+                                        </ThemedText>
                                     </View>
+                                </View>
+
+                                <View style={[styles.graphWrap, { backgroundColor: colors.background }]}>
+                                    <SessionSocGraph startSoc={item.startSoc} endSoc={item.endSoc} compact />
                                 </View>
                             </TouchableOpacity>
                         ))
@@ -690,6 +697,7 @@ const styles = StyleSheet.create({
     subTile: { flex: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
     subTileLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.4 },
     subTileVal: { fontSize: 13.5, fontWeight: '800', marginTop: 2 },
+    graphWrap: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, marginTop: 8 },
     emptyCard: { borderRadius: 16, borderWidth: 1, padding: 28, alignItems: 'center', gap: 8, marginTop: 8 },
     emptyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, fontWeight: '800', marginTop: 4 },
     emptyBody: { fontSize: 14, textAlign: 'center', lineHeight: 20 },

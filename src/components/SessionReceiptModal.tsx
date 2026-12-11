@@ -23,6 +23,7 @@ import { ThemedText } from './ThemedText';
 import { FONT_FAMILIES, RADIUS, SPACING } from '../constants/Tokens';
 import { CompletedSessionReceipt } from '../context/ChargingContext';
 import { useAppTheme } from '../hooks/useAppTheme';
+import { SessionSocGraph } from './SessionSocGraph';
 
 interface SessionReceiptModalProps {
     visible: boolean;
@@ -43,6 +44,9 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
     const avgSpeed = receipt.avgPowerKw || receipt.peakPowerKw || 31.2;
 
     const stopReason = receipt.endSoc ? `Target Reached (${receipt.endSoc}%)` : 'User Stopped';
+    const startSoc = receipt.startSoc ?? 20;
+    const endSoc = receipt.endSoc ?? 80;
+    const socGained = Math.max(0, Math.round(endSoc - startSoc));
 
     const cgst = receipt.cgstAmount ? receipt.cgstAmount.toFixed(2) : (receipt.energyCost * 0.09).toFixed(2);
     const sgst = receipt.sgstAmount ? receipt.sgstAmount.toFixed(2) : (receipt.energyCost * 0.09).toFixed(2);
@@ -252,6 +256,20 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
                                         ₹{receipt.totalAmountPaid.toFixed(2)}
                                     </ThemedText>
                                 </View>
+
+                                <View style={[styles.perforatedDivider, { borderTopColor: dividerColor }]} />
+
+                                <View style={styles.graphBlock}>
+                                    <View style={styles.graphHead}>
+                                        <ThemedText style={[styles.graphTitle, { color: textMutedColor }]}>
+                                            SESSION GRAPH
+                                        </ThemedText>
+                                        <ThemedText style={[styles.graphGain, { color: colors.success }]}>
+                                            +{socGained}%
+                                        </ThemedText>
+                                    </View>
+                                    <SessionSocGraph startSoc={startSoc} endSoc={endSoc} compact />
+                                </View>
                             </View>
 
                             {/* Card Footer Strip with Txn ID & Timestamp */}
@@ -424,6 +442,25 @@ const styles = StyleSheet.create({
     },
     grandTotalValue: {
         fontSize: 17,
+        fontFamily: FONT_FAMILIES.bold,
+    },
+    graphBlock: {
+        paddingTop: 2,
+        paddingBottom: 2,
+    },
+    graphHead: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 8,
+    },
+    graphTitle: {
+        fontSize: 11,
+        fontFamily: FONT_FAMILIES.bold,
+        letterSpacing: 0.8,
+    },
+    graphGain: {
+        fontSize: 13,
         fontFamily: FONT_FAMILIES.bold,
     },
     cardFooterStrip: {
