@@ -9,7 +9,7 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { ThemedText } from '../../components/ThemedText';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
-import { Chip, Segmented } from '../../components/stack/StackKit';
+import { Chip } from '../../components/stack/StackKit';
 import { ScreenTitle } from '../../components/flat/FlatKit';
 import { PulseButton } from '../../components/pulse/PulseKit';
 import { VehicleFormFields, useVehicleFormState } from '../../components/vehicle/VehicleForm';
@@ -44,7 +44,7 @@ export default function EditProfileScreen() {
     const { user, updateUser, vehicles, updateVehicle, removeVehicle, selectedVehicle, selectVehicle } = useVehicles();
     const scrollRef = useRef<any>(null);
 
-    const [tab, setTab] = useState<'profile' | 'vehicle'>((route.params?.tab as 'profile' | 'vehicle') || 'profile');
+    const tab: 'profile' | 'vehicle' = route.params?.tab === 'vehicle' ? 'vehicle' : 'profile';
     const [fullName, setFullName] = useState(user.fullName);
     const [phone, setPhone] = useState(user.phone);
     const [email, setEmail] = useState(user.email);
@@ -170,15 +170,7 @@ export default function EditProfileScreen() {
                 showsVerticalScrollIndicator={false}
             >
                 <ScreenTitle title={tab === 'profile' ? 'Edit profile' : 'Edit vehicle'} onBack={() => navigation.goBack()} />
-                <View style={{ height: 12 }} />
-                <Segmented
-                    options={[
-                        { value: 'profile', label: 'Profile' },
-                        { value: 'vehicle', label: 'Cars' },
-                    ]}
-                    value={tab}
-                    onChange={setTab}
-                />
+                <View style={{ height: 4 }} />
 
                 {tab === 'profile' ? (
                     <>
