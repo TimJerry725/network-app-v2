@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
     Animated,
     Easing,
@@ -294,6 +294,9 @@ export function VehicleFormFields({
     const { fieldBorder } = useAuthFieldColors();
     const reduceMotion = useReduceMotion();
     const { width } = useWindowDimensions();
+    const regAccessoryUid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+    const tempAccessoryId = `${VEHICLE_REG_ACCESSORY_ID}_${regAccessoryUid}_temp`;
+    const partAccessoryId = (idx: number) => `${VEHICLE_REG_ACCESSORY_ID}_${regAccessoryUid}_p${idx}`;
 
     const [regFocused, setRegFocused] = useState<number | 'temp' | null>(null);
     const [openMenu, setOpenMenu] = useState<'make' | 'model' | null>(null);
@@ -615,92 +618,108 @@ export function VehicleFormFields({
                 <Tile tone="white" style={[styles.formTile, styles.cardFrame, { borderColor: colors.border }]}>
                     <ThemedText style={[styles.fieldLabel, { color: colors.textMuted, marginTop: 0 }]}>Registration number *</ThemedText>
                     {temp ? (
-                        <View
-                            style={[
-                                styles.tempWrap,
-                                {
-                                    backgroundColor: colors.background,
-                                    borderColor: regErr ? colors.error : regFocused === 'temp' ? colors.primary : fieldBorder,
-                                },
-                            ]}
-                        >
-                            <TextInput
-                                value={tempReg}
-                                onChangeText={(t) => setTempReg(t.toUpperCase())}
-                                onFocus={() => {
-                                    setOpenMenu(null);
-                                    setRegFocused('temp');
-                                }}
-                                onBlur={() => {
-                                    setRegFocused((f) => (f === 'temp' ? null : f));
-                                    setRegTouched(true);
-                                }}
-                                placeholder="e.g. 24 BH 1234 AB"
-                                placeholderTextColor={platePlaceholderColor}
-                                autoCapitalize="characters"
-                                returnKeyType="done"
-                                onSubmitEditing={() => Keyboard.dismiss()}
-                                inputAccessoryViewID={Platform.OS === 'ios' ? VEHICLE_REG_ACCESSORY_ID : undefined}
-                                style={[styles.tempInput, { color: colors.text }]}
-                                accessibilityLabel="Temporary registration number"
-                            />
-                            {tempReg.length > 0 ? (
-                                <AuthClearButton label="Clear registration number" onPress={() => setTempReg('')} />
-                            ) : null}
-                        </View>
-                    ) : (
-                        <View
-                            style={[
-                                styles.plate,
-                                {
-                                    backgroundColor: colors.background,
-                                    borderColor: regErr
-                                        ? colors.error
-                                        : typeof regFocused === 'number'
-                                          ? colors.primary
-                                          : fieldBorder,
-                                },
-                            ]}
-                        >
-                            <View style={styles.plateStripe}>
-                                <ThemedText style={styles.plateStripeText}>IND</ThemedText>
-                            </View>
-                            {PARTS.map((p, i) => (
+                        <>
+                            <View
+                                style={[
+                                    styles.tempWrap,
+                                    {
+                                        backgroundColor: colors.background,
+                                        borderColor: regErr ? colors.error : regFocused === 'temp' ? colors.primary : fieldBorder,
+                                    },
+                                ]}
+                            >
                                 <TextInput
-                                    key={p.key}
-                                    ref={(r) => {
-                                        refs.current[i] = r;
-                                    }}
-                                    value={parts[p.key]}
-                                    onChangeText={(t) => setPart(i, t)}
+                                    value={tempReg}
+                                    onChangeText={(t) => setTempReg(t.toUpperCase())}
                                     onFocus={() => {
                                         setOpenMenu(null);
-                                        setRegFocused(i);
+                                        setRegFocused('temp');
                                     }}
                                     onBlur={() => {
-                                        setRegFocused((f) => (f === i ? null : f));
-                                        if (i === PARTS.length - 1 || hasAnyRegInput) setRegTouched(true);
+                                        setRegFocused((f) => (f === 'temp' ? null : f));
+                                        setRegTouched(true);
                                     }}
-                                    onKeyPress={({ nativeEvent }) => {
-                                        if (nativeEvent.key === 'Backspace' && parts[p.key].length === 0 && i > 0) refs.current[i - 1]?.focus();
-                                    }}
-                                    placeholder={p.placeholder}
+                                    placeholder="e.g. 24 BH 1234 AB"
                                     placeholderTextColor={platePlaceholderColor}
                                     autoCapitalize="characters"
-                                    keyboardType={p.letters ? 'default' : 'number-pad'}
-                                    returnKeyType={i === PARTS.length - 1 ? 'done' : 'next'}
-                                    onSubmitEditing={() => {
-                                        if (i < PARTS.length - 1) refs.current[i + 1]?.focus();
-                                        else Keyboard.dismiss();
-                                    }}
-                                    inputAccessoryViewID={Platform.OS === 'ios' ? VEHICLE_REG_ACCESSORY_ID : undefined}
-                                    maxLength={i === 0 ? 12 : p.len}
-                                    textAlign="center"
-                                    style={[styles.plateInput, { flex: p.len === 4 ? 1.6 : 1, color: colors.text }]}
-                                    accessibilityLabel={`Registration part ${i + 1}`}
+                                    returnKeyType="done"
+                                    onSubmitEditing={() => Keyboard.dismiss()}
+                                    inputAccessoryViewID={Platform.OS === 'ios' ? tempAccessoryId : undefined}
+                                    style={[styles.tempInput, { color: colors.text }]}
+                                    accessibilityLabel="Temporary registration number"
+                                />
+                                {tempReg.length > 0 ? (
+                                    <AuthClearButton label="Clear registration number" onPress={() => setTempReg('')} />
+                                ) : null}
+                            </View>
+                            <AuthKeyboardAccessory
+                                key={tempAccessoryId}
+                                nativeID={tempAccessoryId}
+                                label="Done entering registration"
+                            />
+                        </>
+                    ) : (
+                        <>
+                            <View
+                                style={[
+                                    styles.plate,
+                                    {
+                                        backgroundColor: colors.background,
+                                        borderColor: regErr
+                                            ? colors.error
+                                            : typeof regFocused === 'number'
+                                              ? colors.primary
+                                              : fieldBorder,
+                                    },
+                                ]}
+                            >
+                                <View style={styles.plateStripe}>
+                                    <ThemedText style={styles.plateStripeText}>IND</ThemedText>
+                                </View>
+                                {PARTS.map((p, i) => (
+                                    <TextInput
+                                        key={p.key}
+                                        ref={(r) => {
+                                            refs.current[i] = r;
+                                        }}
+                                        value={parts[p.key]}
+                                        onChangeText={(t) => setPart(i, t)}
+                                        onFocus={() => {
+                                            setOpenMenu(null);
+                                            setRegFocused(i);
+                                        }}
+                                        onBlur={() => {
+                                            setRegFocused((f) => (f === i ? null : f));
+                                            if (i === PARTS.length - 1 || hasAnyRegInput) setRegTouched(true);
+                                        }}
+                                        onKeyPress={({ nativeEvent }) => {
+                                            if (nativeEvent.key === 'Backspace' && parts[p.key].length === 0 && i > 0) refs.current[i - 1]?.focus();
+                                        }}
+                                        placeholder={p.placeholder}
+                                        placeholderTextColor={platePlaceholderColor}
+                                        autoCapitalize="characters"
+                                        keyboardType={p.letters ? 'default' : 'number-pad'}
+                                        returnKeyType={i === PARTS.length - 1 ? 'done' : 'next'}
+                                        onSubmitEditing={() => {
+                                            if (i < PARTS.length - 1) refs.current[i + 1]?.focus();
+                                            else Keyboard.dismiss();
+                                        }}
+                                        inputAccessoryViewID={Platform.OS === 'ios' ? partAccessoryId(i) : undefined}
+                                        maxLength={i === 0 ? 12 : p.len}
+                                        textAlign="center"
+                                        style={[styles.plateInput, { flex: p.len === 4 ? 1.6 : 1, color: colors.text }]}
+                                        accessibilityLabel={`Registration part ${i + 1}`}
+                                    />
+                                ))}
+                            </View>
+                            {PARTS.map((p, i) => (
+                                <AuthKeyboardAccessory
+                                    key={partAccessoryId(i)}
+                                    nativeID={partAccessoryId(i)}
+                                    label="Done entering registration"
                                 />
                             ))}
-                        </View>
+                        </>
                     )}
                     {regErr ? (
                         <AuthError message={regErr} />
@@ -750,8 +769,6 @@ export function VehicleFormFields({
                     </View>
                 </View>
             </Tile>
-
-            <AuthKeyboardAccessory nativeID={VEHICLE_REG_ACCESSORY_ID} label="Done entering registration" />
         </View>
     );
 }
