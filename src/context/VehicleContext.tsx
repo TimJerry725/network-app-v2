@@ -17,6 +17,14 @@ export type UserProfile = {
     isSeniorMode: boolean; // Enables larger buttons & high contrast
 };
 
+export type RfidCard = {
+    id: string;
+    tag: string;
+    active: boolean;
+};
+
+export type AutochargeStatus = 'enrolled' | 'none' | 'requested';
+
 export type Vehicle = {
     id: string;
     nickname: string;
@@ -31,6 +39,7 @@ export type Vehicle = {
     estRangeKm: number;
     chargeTarget: number; // target percentage (default 80 or 90)
     autochargeEnabled: boolean;
+    autochargeStatus?: AutochargeStatus;
     vidTag?: string; // Vehicle identification tag for Plug & Charge / CPO
     perks: string[];
 };
@@ -40,10 +49,16 @@ type VehicleContextType = {
     updateUser: (updates: Partial<UserProfile>) => void;
     topUpWallet: (amount: number) => void;
     toggleSeniorMode: () => void;
+    rfidCards: RfidCard[];
+    toggleRfidCard: (id: string) => void;
+    addRfidCard: (tag: string) => void;
     vehicles: Vehicle[];
     addVehicle: (vehicle: Vehicle, setAsDefault?: boolean) => void;
     updateVehicle: (id: string, updates: Partial<Vehicle>) => void;
     removeVehicle: (id: string) => void;
+    toggleVehicleAutocharge: (id: string) => void;
+    requestVehicleAutocharge: (id: string) => void;
+    removeVehicleAutocharge: (id: string) => void;
     selectedVehicleId: string | null;
     selectedVehicle: Vehicle | null;
     selectVehicle: (id: string) => void;
@@ -62,6 +77,12 @@ const INITIAL_USER: UserProfile = {
     isSeniorMode: false,
 };
 
+const INITIAL_RFID_CARDS: RfidCard[] = [
+    { id: 'rfid_1', tag: 'IRIS-RFID-7729', active: true },
+    { id: 'rfid_2', tag: '123456789', active: false },
+    { id: 'rfid_3', tag: 'IRIS-RFID-4091', active: true },
+];
+
 const INITIAL_VEHICLES: Vehicle[] = [
     {
         id: '1',
@@ -77,6 +98,7 @@ const INITIAL_VEHICLES: Vehicle[] = [
         estRangeKm: 270,
         chargeTarget: 85,
         autochargeEnabled: true,
+        autochargeStatus: 'enrolled',
         vidTag: 'VID-HY-IONIQ5-9021',
         perks: ['Fast Charge Capable (350kW)', 'Autocharge Active', 'Battery Preheating'],
     },
@@ -94,6 +116,7 @@ const INITIAL_VEHICLES: Vehicle[] = [
         estRangeKm: 145,
         chargeTarget: 90,
         autochargeEnabled: false,
+        autochargeStatus: 'none',
         vidTag: 'VID-TT-NXON-4410',
         perks: ['City Friendly', 'Smart Regen', 'Eco Mode'],
     },
@@ -110,7 +133,8 @@ const INITIAL_VEHICLES: Vehicle[] = [
         currentBattery: 72,
         estRangeKm: 340,
         chargeTarget: 80,
-        autochargeEnabled: true,
+        autochargeEnabled: false,
+        autochargeStatus: 'enrolled',
         vidTag: 'VID-KA-EV6-8800',
         perks: ['Ultra-fast 800V Architecture', 'V2L Enabled', 'Lounge Access'],
     },
@@ -120,6 +144,7 @@ const VehicleContext = createContext<VehicleContextType | undefined>(undefined);
 
 export function VehicleProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<UserProfile>(INITIAL_USER);
+    const [rfidCards, setRfidCards] = useState<RfidCard[]>(INITIAL_RFID_CARDS);
     const [vehicles, setVehicles] = useState<Vehicle[]>(INITIAL_VEHICLES);
     const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>('1');
 
@@ -212,9 +237,70 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
         setSelectedVehicleId(id);
     };
 
+    const toggleRfidCard = (id: string) => {
+        setRfidCards((current) =>
+            current.map((card) => (card.id === id ? { ...card, active: !card.active } : card))
+        );
+    };
+
+    const addRfidCard = (tag: string) => {
+        const cleanTag = tag.trim().toUpperCase();
+        if (!cleanTag) return;
+        const newCard: RfidCard = {
+            id: `rfid_${Date.now()}`,
+            tag: cleanTag,
+            active: true,
+        };
+        setRfidCards((current) => [newCard, ...current]);
+        setUser((prev) => ({ ...prev, rfidTag: cleanTag }));
+    };
+
+    const toggleVehicleAutocharge = (id: string) => {
+        setVehicles((current) =>
+            current.map((v) =>
+                v.id === id
+                    ? {
+                          ...v,
+                          autochargeStatus: 'enrolled',
+                          autochargeEnabled: !v.autochargeEnabled,
+                      }
+                    : v
+            )
+        );
+    };
+
+    const requestVehicleAutocharge = (id: string) => {
+        setVehicles((current) =>
+            current.map((v) =>
+                v.id === id
+                    ? {
+                          ...v,
+                          autochargeStatus: 'requested',
+                          autochargeEnabled: false,
+                      }
+                    : v
+            )
+        );
+    };
+
+    const removeVehicleAutocharge = (id: string) => {
+        setVehicles((current) =>
+            current.map((v) =>
+                v.id === id
+                    ? {
+                          ...v,
+                          autochargeStatus: 'none',
+                          autochargeEnabled: false,
+                      }
+                    : v
+            )
+        );
+    };
+
     const deleteAccount = () => {
         ApiConfig.setAuthToken(null);
         setUser(INITIAL_USER);
+        setRfidCards(INITIAL_RFID_CARDS);
         setVehicles(INITIAL_VEHICLES);
         setSelectedVehicleId(INITIAL_VEHICLES[0]?.id ?? null);
     };
@@ -228,10 +314,16 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
                 updateUser,
                 topUpWallet,
                 toggleSeniorMode,
+                rfidCards,
+                toggleRfidCard,
+                addRfidCard,
                 vehicles,
                 addVehicle,
                 updateVehicle,
                 removeVehicle,
+                toggleVehicleAutocharge,
+                requestVehicleAutocharge,
+                removeVehicleAutocharge,
                 selectedVehicleId,
                 selectedVehicle,
                 selectVehicle,
