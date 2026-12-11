@@ -298,12 +298,12 @@ export default function VehicleListScreen({ navigation }: any) {
 
     return (
         <View style={[styles.safe, { backgroundColor: colors.background }]}>
-            {/* Fixed Top Bar matching StationDetailScreen */}
+            {/* Fixed Top Header Row matching other Bento pages */}
             <View
                 style={[
                     styles.stickyTop,
                     {
-                        paddingTop: insets.top + 8,
+                        paddingTop: insets.top + 6,
                         backgroundColor: colors.background,
                         borderBottomColor: scrolledHeader ? colors.border : 'transparent',
                     },
@@ -325,27 +325,20 @@ export default function VehicleListScreen({ navigation }: any) {
                     <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                 </Pressable>
 
-                <View style={styles.stickyTitleWrap}>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Sessions"
-                        disabled={!scrolledHeader}
-                        onPress={() => {
-                            tap();
-                            listScrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
-                        }}
-                        style={styles.stickyTitleBtn}
-                    >
-                        <ThemedText
-                            style={[styles.stickyTitle, { color: colors.text }]}
-                            numberOfLines={1}
-                            adjustsFontSizeToFit
-                            minimumFontScale={0.8}
-                        >
-                            Sessions
-                        </ThemedText>
-                    </Pressable>
-                </View>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Sessions"
+                    disabled={!scrolledHeader}
+                    onPress={() => {
+                        tap();
+                        listScrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+                    }}
+                    style={styles.stickyTitleBtn}
+                >
+                    <ThemedText style={[styles.stickyTitle, { color: colors.text }]} numberOfLines={1}>
+                        Sessions
+                    </ThemedText>
+                </Pressable>
 
                 {renderDatePill()}
             </View>
@@ -358,8 +351,8 @@ export default function VehicleListScreen({ navigation }: any) {
                     if (h > 0 && Math.abs(h - scrollViewH) > 2) setScrollViewH(h);
                 }}
                 contentContainerStyle={{
-                    paddingHorizontal: 14,
-                    paddingBottom: insets.bottom + 120,
+                    paddingHorizontal: 16,
+                    paddingBottom: insets.bottom + 40,
                     minHeight: scrollViewH > 0 && collapseDist > 0 ? scrollViewH + collapseDist : undefined,
                 }}
                 showsVerticalScrollIndicator={false}
@@ -397,26 +390,26 @@ export default function VehicleListScreen({ navigation }: any) {
                     ]}
                 >
                     <View style={styles.bentoRow}>
-                            <Tile tone="blue" style={{ flex: 1.25 }}>
-                                <IconDot tone="blue" size={40}>
-                                    <Zap size={18} color={blue.fg} fill={blue.fg} />
-                                </IconDot>
-                                <View style={{ marginTop: 10 }}>
-                                    <Eyebrow tone="blue">TOTAL ENERGY</Eyebrow>
-                                    <BigNumber tone="blue" unit="kWh" size={38}>{totalEnergy}</BigNumber>
-                                </View>
-                            </Tile>
-                            <View style={{ flex: 1, gap: 10 }}>
-                                <Tile tone="coral" style={{ flex: 1 }}>
-                                    <Eyebrow tone="coral">SAVED</Eyebrow>
-                                    <ThemedText style={styles.sideNum}>₹{totalSavings}</ThemedText>
-                                </Tile>
-                                <Tile tone="mint" style={{ flex: 1 }}>
-                                    <Eyebrow tone="mint">CO₂ AVOIDED</Eyebrow>
-                                    <ThemedText style={[styles.sideNum, { color: mint.fg }]}>{co2} kg</ThemedText>
-                                </Tile>
+                        <Tile tone="blue" style={styles.bentoMainTile}>
+                            <IconDot tone="blue" size={40}>
+                                <Zap size={18} color={blue.fg} fill={blue.fg} />
+                            </IconDot>
+                            <View style={{ marginTop: 12 }}>
+                                <Eyebrow tone="blue">TOTAL ENERGY</Eyebrow>
+                                <BigNumber tone="blue" unit="kWh" size={34}>{totalEnergy}</BigNumber>
                             </View>
+                        </Tile>
+                        <View style={styles.bentoSideCol}>
+                            <Tile tone="coral" style={styles.bentoSideTile}>
+                                <Eyebrow tone="coral">SAVED</Eyebrow>
+                                <ThemedText style={styles.sideNum}>₹{totalSavings}</ThemedText>
+                            </Tile>
+                            <Tile tone="mint" style={styles.bentoSideTile}>
+                                <Eyebrow tone="mint">CO₂ AVOIDED</Eyebrow>
+                                <ThemedText style={[styles.sideNum, { color: mint.fg }]}>{co2} kg</ThemedText>
+                            </Tile>
                         </View>
+                    </View>
                     </Animated.View>
 
                     {/* Receipts Section */}
@@ -669,24 +662,26 @@ export default function VehicleListScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
     safe: { flex: 1 },
-    stickyTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingBottom: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 10 },
+    stickyTop: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 10 },
     navBtn: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    stickyTitleWrap: { flex: 1, minWidth: 0 },
-    stickyTitleBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-    stickyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, flexShrink: 1 },
-    heroSection: { paddingTop: 6, paddingBottom: 16 },
+    stickyTitleBtn: { flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center', minHeight: 44 },
+    stickyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, textAlign: 'left' },
+    heroSection: { paddingTop: 2, paddingBottom: 20 },
     datePillGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    datePill: { height: 36, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
+    datePill: { height: 38, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
     datePillText: { fontSize: 13, fontWeight: '800' },
-    datePillClear: { width: 36, height: 36, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+    datePillClear: { width: 38, height: 38, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     bentoRow: { flexDirection: 'row', gap: 10 },
+    bentoMainTile: { flex: 1.25, justifyContent: 'space-between', padding: 14 },
+    bentoSideCol: { flex: 1, gap: 10 },
+    bentoSideTile: { flex: 1, justifyContent: 'center', padding: 14 },
     sideNum: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: '#FFFFFF', marginTop: 4 },
-    sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 },
-    section: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800' },
+    sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+    section: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, lineHeight: 26, fontWeight: '800', textAlign: 'left' },
     sectionMeta: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     count: { fontSize: 14, fontWeight: '600' },
     clearText: { fontSize: 13.5, fontWeight: '800' },
-    card: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10 },
+    card: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 12 },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     cardIconTile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     flex: { flex: 1, minWidth: 0 },
