@@ -31,7 +31,6 @@ import {
     Navigation,
     Plus,
     RotateCcw,
-    Route as RouteIcon,
     Search,
     SlidersHorizontal,
     X,
@@ -125,7 +124,6 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const [saving, setSaving] = useState(false);
     const [filters, setFilters] = useState<MapFilterState>(DEFAULT_MAP_FILTERS);
     const [showFilters, setShowFilters] = useState(false);
-    const [showRouteOptions, setShowRouteOptions] = useState(false);
     const [showChargers, setShowChargers] = useState(false);
 
     const origin: TripLocation = useMemo(() => findTripLocationById(originId) ?? TRIP_LOCATIONS[0], [originId]);
@@ -470,62 +468,6 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                 </View>
 
                 <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-                    {/* Route options (collapsible) */}
-                    <View>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityState={{ expanded: showRouteOptions }}
-                            onPress={() => {
-                                tap();
-                                setShowRouteOptions((v) => !v);
-                            }}
-                            style={[styles.trigger, { backgroundColor: colors.background, borderColor: triggerBorder(showRouteOptions) }]}
-                        >
-                            <View style={styles.triggerLeft}>
-                                <RouteIcon size={14} color={colors.violet} />
-                                <ThemedText style={[styles.triggerTitle, { color: colors.text }]}>Route Options</ThemedText>
-                                <View style={[styles.tagPill, { backgroundColor: 'rgba(0,122,255,0.18)' }]}>
-                                    <ThemedText style={[styles.tagPillText, { color: colors.violet }]}>{route.tag}</ThemedText>
-                                </View>
-                            </View>
-                            <View style={styles.triggerRight}>
-                                <ThemedText style={[styles.triggerHint, { color: colors.textMuted }]}>{routes.length} available</ThemedText>
-                                {showRouteOptions ? <ChevronUp size={16} color={colors.text} /> : <ChevronDown size={16} color={colors.text} />}
-                            </View>
-                        </Pressable>
-
-                        {showRouteOptions ? (
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 8 }}>
-                                {routes.map((r) => {
-                                    const sel = r.id === route.id;
-                                    return (
-                                        <Pressable
-                                            key={r.id}
-                                            accessibilityRole="button"
-                                            accessibilityLabel={`${r.tag}, ${r.name}, ${r.distanceKm} kilometres`}
-                                            onPress={() => selectRoute(r.id)}
-                                            style={[styles.routeCard, { backgroundColor: sel ? 'rgba(0,122,255,0.1)' : colors.background, borderColor: sel ? colors.primary : 'transparent' }]}
-                                        >
-                                            <View style={styles.routeTop}>
-                                                <View style={[styles.routeTag, { backgroundColor: sel ? 'rgba(0,122,255,0.18)' : 'rgba(118,118,128,0.16)' }]}>
-                                                    <ThemedText style={[styles.routeTagText, { color: sel ? colors.primary : colors.textMuted }]}>{r.tag}</ThemedText>
-                                                </View>
-                                                {sel ? <Check size={16} color={colors.primary} strokeWidth={3} /> : null}
-                                            </View>
-                                            <ThemedText style={[styles.routeName, { color: sel ? colors.primary : colors.text }]} numberOfLines={1}>
-                                                {r.name}
-                                            </ThemedText>
-                                            <ThemedText style={[styles.routeStats, { color: colors.text }]}>{fmtDur(r.driveMinutes)} · {r.distanceKm} km</ThemedText>
-                                            <ThemedText style={[styles.routeSub, { color: colors.textMuted }]}>
-                                                {r.stopsCount} stop{r.stopsCount === 1 ? '' : 's'} · {r.arrivalSocPercent}% on arrival
-                                            </ThemedText>
-                                        </Pressable>
-                                    );
-                                })}
-                            </ScrollView>
-                        ) : null}
-                    </View>
-
                     {/* KPI strip */}
                     <View style={[styles.kpiStrip, { backgroundColor: colors.background }]}>
                         {[
@@ -936,30 +878,12 @@ const styles = StyleSheet.create({
     triggerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     triggerTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 14 },
     triggerHint: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 12 },
-    tagPill: { paddingHorizontal: 8, paddingVertical: 2.0, borderRadius: 8 },
-    tagPillText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 10.5 },
     filterChip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 9 },
     filterChipText: { fontFamily: FONT_FAMILIES.bold, fontSize: 11 },
-    payCard: { width: 272, height: 172, flex: 0 },
-    payPad: { flex: 1, padding: 16 },
-    payTop: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' },
-    payBrandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    payBrand: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 12, letterSpacing: 1.6 },
-    payNumber: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, letterSpacing: 2, marginTop: 16 },
-    payBottom: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 'auto' },
-    payLbl: { fontFamily: FONT_FAMILIES.bold, fontSize: 9.5, letterSpacing: 1.2 },
-    payVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 14, marginTop: 2.0 },
-    kpiStrip: { flexDirection: 'row', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 8, marginTop: 16 },
+    kpiStrip: { flexDirection: 'row', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 8, marginTop: 4 },
     kpiItem: { flex: 1, alignItems: 'center' },
     kpiLabel: { fontSize: 12, fontWeight: '500' },
     kpiValue: { fontSize: 16, fontWeight: '700', marginTop: 4 },
-    routeCard: { width: 232, borderRadius: 16, borderWidth: 2, padding: 12 },
-    routeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    routeTag: { paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: 'center' },
-    routeTagText: { fontSize: 12, fontWeight: '700' },
-    routeName: { fontSize: 15, fontWeight: '700', marginTop: 8 },
-    routeStats: { fontSize: 14, fontWeight: '600', marginTop: 4 },
-    routeSub: { fontSize: 12, fontWeight: '500', marginTop: 2 },
     hint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, marginBottom: 8, marginLeft: 2.0 },
     rec: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 16, borderWidth: 1, marginBottom: 8 },
     recInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
