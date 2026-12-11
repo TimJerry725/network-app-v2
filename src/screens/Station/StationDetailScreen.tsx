@@ -761,17 +761,6 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             </GlassButton>
                         </View>
 
-                        {activeConn ? (
-                            <View style={[styles.basisPill, { backgroundColor: glassInner, borderColor: glassInnerBorder }]}>
-                                <Zap size={14} color={colors.primary} fill={colors.primary} />
-                                <ThemedText style={[styles.basisText, { color: colors.textMuted }]} numberOfLines={2}>
-                                    {vehicleName}
-                                    {selectedVehicle ? ` (${selectedVehicle.currentBattery}%, ${selectedVehicle.batteryCapacity} kWh)` : ''} ·{' '}
-                                    {activeConn.type} {activeConn.power} kW (up to {speedFor(activeConn).usable} kW)
-                                </ThemedText>
-                            </View>
-                        ) : null}
-
                         <Glass radius={16} style={styles.segment}>
                             {LIMITS.map((l) => {
                                 const on = limitType === l.id;
@@ -1025,8 +1014,6 @@ const styles = StyleSheet.create({
     sheetIconBadge: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
     sheetTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
     basis: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, fontWeight: '500', lineHeight: 18, marginBottom: 12 },
-    basisPill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16, borderWidth: 1, marginBottom: 12 },
-    basisText: { flex: 1, fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, lineHeight: 17, fontWeight: '500' },
     segment: { flexDirection: 'row', borderRadius: 16, padding: 4 },
     segItem: { flex: 1, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     segText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, fontWeight: '700' },
