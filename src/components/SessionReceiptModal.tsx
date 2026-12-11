@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
     Alert,
     Modal,
     Platform,
+    Pressable,
     Share,
     StyleSheet,
     TouchableOpacity,
@@ -23,7 +24,15 @@ import { ThemedText } from './ThemedText';
 import { FONT_FAMILIES, RADIUS, SPACING } from '../constants/Tokens';
 import { CompletedSessionReceipt } from '../context/ChargingContext';
 import { useAppTheme } from '../hooks/useAppTheme';
-import { SessionSocGraph } from './SessionSocGraph';
+import { buildFallbackSessionCurve, ChargingCurveChart } from './ChargingCurveChart';
+
+function parseDurationMinutes(formatted?: string): number {
+    if (!formatted) return 30;
+    const hr = formatted.match(/(\d+)\s*h/i)?.[1];
+    const min = formatted.match(/(\d+)\s*m/i)?.[1];
+    const mins = (hr ? Number(hr) * 60 : 0) + (min ? Number(min) : 0);
+    return Math.max(4, mins || 30);
+}
 
 interface SessionReceiptModalProps {
     visible: boolean;
@@ -34,6 +43,25 @@ interface SessionReceiptModalProps {
 export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceiptModalProps) {
     const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
+    const [chartMode, setChartMode] = useState<'speed' | 'time'>('speed');
+
+    const startSoc = Math.round(receipt?.startSoc ?? 20);
+    const endSoc = Math.round(receipt?.endSoc ?? 80);
+    const socGained = Math.max(0, endSoc - startSoc);
+    const avgSpeed = receipt?.avgPowerKw || receipt?.peakPowerKw || 31.2;
+    const maxKw =
+        receipt?.maxPowerKw ??
+        Math.max(receipt?.peakPowerKw ?? 0, avgSpeed > 0 ? Math.round(avgSpeed * 1.4) : 120);
+    const peakKw = receipt?.peakPowerKw ?? maxKw;
+    const activePrimary = isDark ? colors.primaryStrong : colors.primary;
+
+    const chartHistory = useMemo(() => {
+        if (!receipt) return [];
+        if (receipt.powerHistory && receipt.powerHistory.length >= 4) {
+            return receipt.powerHistory;
+        }
+        return buildFallbackSessionCurve(startSoc, endSoc, maxKw, parseDurationMinutes(receipt.durationFormatted));
+    }, [receipt, startSoc, endSoc, maxKw]);
 
     if (!receipt) return null;
 
@@ -41,12 +69,7 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
         ? (receipt.energyCost / receipt.energyDeliveredKwh).toFixed(0)
         : '19';
 
-    const avgSpeed = receipt.avgPowerKw || receipt.peakPowerKw || 31.2;
-
     const stopReason = receipt.endSoc ? `Target Reached (${receipt.endSoc}%)` : 'User Stopped';
-    const startSoc = receipt.startSoc ?? 20;
-    const endSoc = receipt.endSoc ?? 80;
-    const socGained = Math.max(0, Math.round(endSoc - startSoc));
 
     const cgst = receipt.cgstAmount ? receipt.cgstAmount.toFixed(2) : (receipt.energyCost * 0.09).toFixed(2);
     const sgst = receipt.sgstAmount ? receipt.sgstAmount.toFixed(2) : (receipt.energyCost * 0.09).toFixed(2);
@@ -261,14 +284,68 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
 
                                 <View style={styles.graphBlock}>
                                     <View style={styles.graphHead}>
-                                        <ThemedText style={[styles.graphTitle, { color: textMutedColor }]}>
-                                            SESSION GRAPH
+                                        <View>
+                                            <ThemedText style={[styles.graphTitle, { color: textMutedColor }]}>
+                                                STATE OF CHARGE
+                                            </ThemedText>
+                                            <View style={styles.graphHeadlineRow}>
+                                                <ThemedText style={[styles.graphBig, { color: textColor }]}>
+                                                    +{socGained}%
+                                                </ThemedText>
+                                                <ThemedText style={[styles.graphRangeText, { color: textMutedColor }]}>
+                                                    {startSoc}% to {endSoc}%
+                                                </ThemedText>
+                                            </View>
+                                        </View>
+
+                                        <View style={[styles.seg, { backgroundColor: colors.surfaceMuted }]}>
+                                            {(['speed', 'time'] as const).map((m) => {
+                                                const selected = chartMode === m;
+                                                return (
+                                                    <Pressable
+                                                        key={m}
+                                                        accessibilityRole="tab"
+                                                        accessibilityState={{ selected }}
+                                                        onPress={() => setChartMode(m)}
+                                                        style={[styles.segItem, selected && { backgroundColor: activePrimary }]}
+                                                    >
+                                                        <ThemedText
+                                                            style={[
+                                                                styles.segText,
+                                                                { color: selected ? '#FFFFFF' : colors.textMuted },
+                                                            ]}
+                                                        >
+                                                            {m === 'speed' ? 'Power' : 'Time'}
+                                                        </ThemedText>
+                                                    </Pressable>
+                                                );
+                                            })}
+                                        </View>
+                                    </View>
+
+                                    <ChargingCurveChart
+                                        mode={chartMode}
+                                        startSoc={startSoc}
+                                        currentSoc={endSoc}
+                                        maxKw={maxKw}
+                                        history={chartHistory}
+                                        height={116}
+                                    />
+
+                                    <View
+                                        style={[
+                                            styles.graphMetaStrip,
+                                            { backgroundColor: colors.background, borderColor: colors.border },
+                                        ]}
+                                    >
+                                        <Zap size={12.5} color={colors.primary} fill={colors.primary} />
+                                        <ThemedText style={[styles.graphMetaText, { color: textColor }]} numberOfLines={1}>
+                                            Peak {peakKw} kW · Avg {avgSpeed} kW
                                         </ThemedText>
-                                        <ThemedText style={[styles.graphGain, { color: colors.success }]}>
-                                            +{socGained}%
+                                        <ThemedText style={[styles.graphMetaTime, { color: textMutedColor }]} numberOfLines={1}>
+                                            {receipt.durationFormatted}
                                         </ThemedText>
                                     </View>
-                                    <SessionSocGraph startSoc={startSoc} endSoc={endSoc} compact />
                                 </View>
                             </View>
 
@@ -451,18 +528,69 @@ const styles = StyleSheet.create({
     },
     graphHead: {
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'space-between',
-        marginBottom: 8,
+        marginBottom: 4,
     },
     graphTitle: {
-        fontSize: 11,
+        fontSize: 10.5,
         fontFamily: FONT_FAMILIES.bold,
-        letterSpacing: 0.8,
+        letterSpacing: 0.6,
     },
-    graphGain: {
-        fontSize: 13,
+    graphHeadlineRow: {
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        gap: 6,
+        marginTop: 2,
+    },
+    graphBig: {
+        fontFamily: FONT_FAMILIES.black,
+        fontSize: 24,
+        lineHeight: 28,
+        fontWeight: '900',
+        letterSpacing: -0.7,
+        fontVariant: ['tabular-nums'],
+    },
+    graphRangeText: {
         fontFamily: FONT_FAMILIES.bold,
+        fontSize: 12.5,
+        fontWeight: '700',
+    },
+    seg: {
+        flexDirection: 'row',
+        borderRadius: 12,
+        padding: 3,
+    },
+    segItem: {
+        minHeight: 28,
+        paddingHorizontal: 10,
+        borderRadius: 9,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    segText: {
+        fontFamily: FONT_FAMILIES.bold,
+        fontSize: 12,
+        fontWeight: '700',
+    },
+    graphMetaStrip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        borderRadius: 10,
+        borderWidth: 1,
+        paddingHorizontal: 10,
+        paddingVertical: 7,
+        marginTop: 8,
+    },
+    graphMetaText: {
+        flex: 1,
+        fontFamily: FONT_FAMILIES.bold,
+        fontSize: 11.5,
+    },
+    graphMetaTime: {
+        fontFamily: FONT_FAMILIES.medium,
+        fontSize: 11,
     },
     cardFooterStrip: {
         paddingVertical: 12,
