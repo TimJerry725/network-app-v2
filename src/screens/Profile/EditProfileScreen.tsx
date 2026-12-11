@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { TextInput } from '../../components/ThemedTextInput';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,18 +37,17 @@ function Field({ label, value, onChange, keyboard, upper }: { label: string; val
 }
 
 export default function EditProfileScreen() {
-    const { colors } = useAppTheme();
+    const { colors, isDark } = useAppTheme();
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
     const insets = useSafeAreaInsets();
-    const { user, updateUser, vehicles, updateVehicle, removeVehicle, selectedVehicle, selectVehicle } = useVehicles();
+    const { user, updateUser, deleteAccount, vehicles, updateVehicle, removeVehicle, selectedVehicle, selectVehicle } = useVehicles();
     const scrollRef = useRef<any>(null);
 
     const tab: 'profile' | 'vehicle' = route.params?.tab === 'vehicle' ? 'vehicle' : 'profile';
     const [fullName, setFullName] = useState(user.fullName);
     const [phone, setPhone] = useState(user.phone);
     const [email, setEmail] = useState(user.email);
-    const [rfid, setRfid] = useState(user.rfidTag);
 
     const requestedVehId = route.params?.vehicleId as string | undefined;
     const initialCar = (requestedVehId ? vehicles.find((v) => v.id === requestedVehId) : null) ?? selectedVehicle ?? vehicles[0] ?? null;
@@ -124,6 +123,26 @@ export default function EditProfileScreen() {
         ]);
     };
 
+    const confirmDeleteAccount = () => {
+        const execute = () => {
+            if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+            deleteAccount();
+            navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        };
+        if (Platform.OS === 'web') {
+            execute();
+            return;
+        }
+        Alert.alert(
+            'Delete account?',
+            'Your profile and saved account session will be removed from this device. This cannot be undone.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete account', style: 'destructive', onPress: execute },
+            ],
+        );
+    };
+
     const save = () => {
         if (tab === 'profile' && !fullName.trim()) {
             Alert.alert('Name needed', 'Please enter your full name.');
@@ -138,7 +157,7 @@ export default function EditProfileScreen() {
         }
         Keyboard.dismiss();
         tap(Haptics.ImpactFeedbackStyle.Heavy);
-        updateUser({ fullName: fullName.trim() || user.fullName, phone: phone.trim(), email: email.trim(), rfidTag: rfid.trim() });
+        updateUser({ fullName: fullName.trim() || user.fullName, phone: phone.trim(), email: email.trim() });
         if (vehId && form.valid) {
             updateVehicle(vehId, {
                 nickname: `${form.make} ${form.model}`,
@@ -177,7 +196,25 @@ export default function EditProfileScreen() {
                         <Field label="Full name" value={fullName} onChange={setFullName} />
                         <Field label="Phone" value={phone} onChange={setPhone} keyboard="phone-pad" />
                         <Field label="Email" value={email} onChange={setEmail} keyboard="email-address" />
-                        <Field label="RFID card number" value={rfid} onChange={setRfid} upper />
+
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete account"
+                            onPress={confirmDeleteAccount}
+                            style={({ pressed }) => [
+                                styles.deleteBtn,
+                                {
+                                    backgroundColor: isDark ? 'rgba(229, 57, 53, 0.16)' : 'rgba(229, 57, 53, 0.08)',
+                                    borderColor: isDark ? 'rgba(229, 57, 53, 0.38)' : 'rgba(229, 57, 53, 0.25)',
+                                    opacity: pressed ? 0.78 : 1,
+                                },
+                            ]}
+                        >
+                            <Trash2 size={16} color={colors.error} />
+                            <ThemedText style={[styles.deleteBtnText, { color: colors.error }]}>
+                                Delete account
+                            </ThemedText>
+                        </Pressable>
                     </>
                 ) : (
                     <>
@@ -231,4 +268,6 @@ const styles = StyleSheet.create({
     fieldInput: { fontFamily: FONT_FAMILIES.bold, fontSize: 16, paddingVertical: 4 },
     strip: { gap: 8, paddingVertical: 14 },
     saveBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+    deleteBtn: { height: 50, borderRadius: 16, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 20 },
+    deleteBtnText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
 });

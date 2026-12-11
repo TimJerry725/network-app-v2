@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { ApiConfig } from '../services/api/config';
 import { vehicleService } from '../services/api/vehicleService';
 import { profileService } from '../services/api/profileService';
 
@@ -46,6 +47,7 @@ type VehicleContextType = {
     selectedVehicleId: string | null;
     selectedVehicle: Vehicle | null;
     selectVehicle: (id: string) => void;
+    deleteAccount: () => void;
 };
 
 const INITIAL_USER: UserProfile = {
@@ -210,6 +212,13 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
         setSelectedVehicleId(id);
     };
 
+    const deleteAccount = () => {
+        ApiConfig.setAuthToken(null);
+        setUser(INITIAL_USER);
+        setVehicles(INITIAL_VEHICLES);
+        setSelectedVehicleId(INITIAL_VEHICLES[0]?.id ?? null);
+    };
+
     const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId) ?? vehicles[0] ?? null;
 
     return (
@@ -226,6 +235,7 @@ export function VehicleProvider({ children }: { children: React.ReactNode }) {
                 selectedVehicleId,
                 selectedVehicle,
                 selectVehicle,
+                deleteAccount,
             }}
         >
             {children}
