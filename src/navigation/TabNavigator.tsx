@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { House, Compass, Heart, History, ScanLine, Zap } from '../components/sf/icons';
 import HomeScreen from '../screens/Home/HomeScreen';
 import TripPlannerScreen from '../screens/Explore';
-import FavoritesScreen from '../screens/Favorites/FavoritesScreen';
+import VehiclesScreen from '../screens/Profile/VehiclesScreen';
 import VehicleListScreen from '../screens/Profile/VehicleListScreen';
 import ScanScreen from '../screens/Charging/ScanScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -77,7 +77,7 @@ export default function TabNavigator() {
         >
             <Tab.Screen name="Map" component={HomeScreen} />
             <Tab.Screen name="Explore" component={TripPlannerScreen} />
-            <Tab.Screen name="Favorite" component={FavoritesScreen} />
+            <Tab.Screen name="MyVehicles" component={VehiclesScreen} />
             <Tab.Screen name="Vehicles" component={VehicleListScreen} />
             <Tab.Screen name="Scan" component={ScanScreen} />
         </Tab.Navigator>

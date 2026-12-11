@@ -3,7 +3,7 @@ import { Alert, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Vie
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Pencil, Moon, Sun, LifeBuoy, CreditCard } from '../../components/sf/icons';
+import { Pencil, Moon, Sun, LifeBuoy, CreditCard, Heart } from '../../components/sf/icons';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { ThemedText } from '../../components/ThemedText';
 import { FONT_FAMILIES } from '../../constants/Tokens';
@@ -95,7 +95,23 @@ export default function ProfileScreen() {
                             {vehicles.length > 1 ? (
                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 8 }}>
                                     {vehicles.map((v) => (
-                                        <Chip key={v.id} label={`${v.make} ${v.model.split(' ')[0]}`} active={v.id === car?.id} onPress={() => { tap(); selectVehicle(v.id); }} />
+                                        <Chip
+                                            key={v.id}
+                                            label={`${v.make} ${v.model.split(' ')[0]}`}
+                                            active={v.id === car?.id}
+                                            onPress={() => {
+                                                tap();
+                                                if (v.id === car?.id) return;
+                                                Alert.alert(
+                                                    'Change default vehicle?',
+                                                    `Set ${v.make} ${v.model} (${v.registrationNumber}) as your default vehicle?`,
+                                                    [
+                                                        { text: 'Cancel', style: 'cancel' },
+                                                        { text: 'Set default', onPress: () => selectVehicle(v.id) },
+                                                    ]
+                                                );
+                                            }}
+                                        />
                                     ))}
                                 </ScrollView>
                             ) : null}
@@ -103,9 +119,17 @@ export default function ProfileScreen() {
                     </Panel>
                 </Section>
 
-                {/* Dark mode, help, wallet */}
+                {/* Favourites, dark mode, help, wallet */}
                 <View style={{ marginTop: 12 }}>
                     <Panel padded={false}>
+                        <Row
+                            icon={<Heart size={16} color={colors.text} />}
+                            title="Favourites"
+                            subtitle="Your favourite stations and trips"
+                            onPress={() => navigation.navigate('Favorites')}
+                            chevron
+                        />
+                        <Divider inset={56} />
                         <Toggle icon={theme === 'dark' ? <Moon size={16} color={colors.text} /> : <Sun size={16} color={colors.text} />} title="Dark mode" value={theme === 'dark'} onToggle={() => { tap(); setTheme(theme === 'dark' ? 'light' : 'dark'); }} />
                         <Divider inset={56} />
                         <Row icon={<LifeBuoy size={16} color={colors.text} />} title="Help" subtitle="24/7 driver helpline · 1800-419-4747" onPress={callHelp} chevron />

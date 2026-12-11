@@ -59,7 +59,13 @@ export default function FavoritesScreen({ navigation }: any) {
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 <View style={styles.headerRow}>
-                    <GlassButton label="Back" size={44} onPress={() => navigation.navigate('Map')}>
+                    <GlassButton
+                        label="Back"
+                        size={44}
+                        onPress={() =>
+                            navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main', { screen: 'Map' })
+                        }
+                    >
                         <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                     </GlassButton>
                     <ThemedText

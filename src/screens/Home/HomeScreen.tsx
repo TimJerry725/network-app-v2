@@ -4,13 +4,12 @@ import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE } from 'react-native
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
-import { Search, Zap, ArrowUpRight, Plus, Route, Heart, History, ChevronDown, ChevronUp, ScanLine, BellRing, X } from '../../components/sf/icons';
+import { Search, Zap, ArrowUpRight, Plus, Route, Car, History, ChevronDown, ChevronUp, ScanLine, BellRing, X } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { Tile, Eyebrow, IconDot, Pill, useBento } from '../../components/bento/Bento';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
 import { useCharging } from '../../context/ChargingContext';
-import { useFavorites } from '../../context/FavoritesContext';
 import { useSavedTrips } from '../../context/SavedTripsContext';
 import { useIndiaChargingStations } from '../../hooks/useIndiaChargingStations';
 import { DEFAULT_REGION, distanceKm, greeting } from '../../utils/geo';
@@ -38,11 +37,11 @@ export default function HomeScreen({ navigation }: any) {
     const { colors, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
-    const { user } = useVehicles();
+    const { user, vehicles, selectedVehicle } = useVehicles();
     const { activeSession, sessionHistory, trackedChargers, stopTrackingCharger } = useCharging();
-    const { favoriteIds } = useFavorites() as any;
     const { savedTrips } = useSavedTrips();
     const { stations: all } = useIndiaChargingStations();
+    const defaultVehicle = selectedVehicle ?? vehicles[0] ?? null;
     const [userLoc, setUserLoc] = useState<{ latitude: number; longitude: number } | null>(null);
     const mapRef = useRef<MapView>(null);
     const [listOpen, setListOpen] = useState(false);
@@ -88,7 +87,6 @@ export default function HomeScreen({ navigation }: any) {
     const ink = useBento('ink');
     const sun = useBento('sun');
     const gap = 8;
-    const favCount = Array.isArray(favoriteIds) ? favoriteIds.length : 0;
     useEffect(() => {
         const pts = (listOpen ? nearestList : nearestList.slice(0, 1)).map((f) => ({ latitude: f.latitude, longitude: f.longitude }));
         if (!pts.length) return;
@@ -344,7 +342,7 @@ export default function HomeScreen({ navigation }: any) {
                     </View>
                 </Tile>
 
-                {/* Row: plan a trip + favourites */}
+                {/* Row: sessions + vehicles */}
                 <View style={[styles.row, { gap, marginTop: gap }]}>
                     <Tile tone="white" style={{ flex: 1 }} onPress={() => navigation.navigate('Main', { screen: 'Vehicles' })} label="Sessions">
                         <View style={styles.planRow}>
@@ -359,15 +357,15 @@ export default function HomeScreen({ navigation }: any) {
                             </View>
                         </View>
                     </Tile>
-                    <Tile tone="ink" style={{ flex: 1 }} onPress={() => navigation.navigate('Main', { screen: 'Favorite' })} label="Favourites">
+                    <Tile tone="ink" style={{ flex: 1 }} onPress={() => navigation.navigate('Main', { screen: 'MyVehicles' })} label="Vehicles">
                         <View style={styles.planRow}>
                             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(111,190,68,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-                                <Heart size={18} color="#6FBE44" fill="#6FBE44" />
+                                <Car size={18} color="#6FBE44" fill="#6FBE44" />
                             </View>
                             <View style={{ flex: 1 }}>
-                                <ThemedText style={[styles.planTitle, { color: '#FFFFFF' }]}>Favourites</ThemedText>
+                                <ThemedText style={[styles.planTitle, { color: '#FFFFFF' }]}>Vehicles</ThemedText>
                                 <ThemedText style={[styles.planSub, { color: 'rgba(255,255,255,0.72)' }]} numberOfLines={1}>
-                                    {favCount ? `${favCount} saved` : 'Save your spots'}
+                                    {defaultVehicle ? `${defaultVehicle.make} ${defaultVehicle.model}` : `${vehicles.length} saved`}
                                 </ThemedText>
                             </View>
                         </View>
