@@ -19,6 +19,7 @@ import { useCharging, CompletedSessionReceipt } from '../../context/ChargingCont
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
 import { SessionSocGraph } from '../../components/SessionSocGraph';
+import { SessionStartPill } from '../../components/SessionStartBadge';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
 type DateRange = {
@@ -462,6 +463,14 @@ export default function VehicleListScreen({ navigation }: any) {
                                     <ThemedText style={[styles.amount, { color: colors.text }]}>₹{item.totalAmountPaid.toFixed(2)}</ThemedText>
                                 </View>
 
+                                <View style={styles.startBadgeRow}>
+                                    <SessionStartPill
+                                        method={item.startMethod ?? 'Mobile App'}
+                                        bg={blue.bg}
+                                        fg={blue.fg}
+                                    />
+                                </View>
+
                                 <View style={styles.subTileRow}>
                                     <View style={[styles.subTile, { backgroundColor: colors.background }]}>
                                         <ThemedText style={[styles.subTileLabel, { color: colors.textMuted }]}>DELIVERED</ThemedText>
@@ -662,27 +671,28 @@ export default function VehicleListScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
     safe: { flex: 1 },
-    stickyTop: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 10 },
+    stickyTop: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 16, gap: 16, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 10 },
     navBtn: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     stickyTitleBtn: { flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center', minHeight: 44 },
     stickyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, textAlign: 'left' },
-    heroSection: { paddingTop: 2, paddingBottom: 20 },
+    heroSection: { paddingTop: 0, paddingBottom: 16 },
     datePillGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     datePill: { height: 38, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
     datePillText: { fontSize: 13, fontWeight: '800' },
     datePillClear: { width: 38, height: 38, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    bentoRow: { flexDirection: 'row', gap: 10 },
+    bentoRow: { flexDirection: 'row', gap: 16 },
     bentoMainTile: { flex: 1.25, justifyContent: 'space-between', padding: 14 },
-    bentoSideCol: { flex: 1, gap: 10 },
+    bentoSideCol: { flex: 1, gap: 16 },
     bentoSideTile: { flex: 1, justifyContent: 'center', padding: 14 },
     sideNum: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: '#FFFFFF', marginTop: 4 },
-    sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+    sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     section: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, lineHeight: 26, fontWeight: '800', textAlign: 'left' },
     sectionMeta: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     count: { fontSize: 14, fontWeight: '600' },
     clearText: { fontSize: 13.5, fontWeight: '800' },
-    card: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 12 },
+    card: { borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 16 },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    startBadgeRow: { marginTop: 10 },
     cardIconTile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     flex: { flex: 1, minWidth: 0 },
     name: { fontSize: 16.5, fontWeight: '700' },

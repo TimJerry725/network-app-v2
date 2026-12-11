@@ -80,12 +80,19 @@ export default function ScanScreen({ navigation, route }: any) {
         return () => loop.stop();
     }, [laser]);
 
-    const startSession = (resolved?: string) => {
+    const startSession = (resolved?: string, method?: 'QR Scan' | 'Charger ID' | 'Mobile App') => {
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const c = (resolved || connectorId || connector?.id || '').trim();
         const m = findStationByConnector(c);
         const st = m?.station ?? station;
-        navigation.navigate('ChargingSession', { stationId: st.id, connectorId: m?.connector.id ?? c, stationSnapshot: st, targetSoc: target });
+        const startMethod = method ?? (code.trim() ? 'Charger ID' : 'QR Scan');
+        navigation.navigate('ChargingSession', {
+            stationId: st.id,
+            connectorId: m?.connector.id ?? c,
+            stationSnapshot: st,
+            targetSoc: target,
+            startMethod,
+        });
         setTimeout(() => setScanned(false), 1500);
     };
 
@@ -99,7 +106,7 @@ export default function ScanScreen({ navigation, route }: any) {
             Alert.alert('Connector busy', 'This connector is in use. Try another connector or station.');
             return;
         }
-        startSession();
+        startSession(undefined, code.trim() ? 'Charger ID' : 'Mobile App');
     };
 
     // GO: look the typed charger ID up (local list, then the live API)
@@ -130,7 +137,7 @@ export default function ScanScreen({ navigation, route }: any) {
         if (scanned) return;
         setScanned(true);
         if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-        startSession(data);
+        startSession(data, 'QR Scan');
     };
 
     const camOk = Platform.OS !== 'web' && permission?.granted;

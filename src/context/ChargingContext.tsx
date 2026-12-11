@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 import { chargingService } from '../services/api/chargingService';
 
 export type SessionStatus = 'CONNECTING' | 'PREPARATION' | 'CHARGING' | 'SUSPENDED' | 'FINISHING' | 'COMPLETED' | 'STOPPED';
+export type SessionStartMethod = 'QR Scan' | 'Mobile App' | 'Autocharge' | 'RFID Card' | 'Charger ID';
 
 export type SessionTelemetry = {
     // Identity & CPO Handshake
@@ -13,6 +14,7 @@ export type SessionTelemetry = {
     connectorId: string;
     connectorType: 'CCS2' | 'Type 2' | 'CHAdeMO' | 'GB/T';
     maxConnectorPowerKw: number;
+    startMethod: SessionStartMethod;
     
     // User & Car association
     userId: string;
@@ -79,6 +81,7 @@ export type CompletedSessionReceipt = {
     totalAmountPaid: number;
     currency: string;
     paymentMethod: string;
+    startMethod?: SessionStartMethod;
 };
 
 export type TrackedCharger = {
@@ -109,6 +112,7 @@ type ChargingContextType = {
         maxMinutes?: number;
         maxEnergyKwh?: number;
         powerLimitPct?: number;
+        startMethod?: SessionStartMethod;
     }) => void;
     stopChargingSession: (reason?: string) => CompletedSessionReceipt | null;
     clearSession: () => void;
@@ -175,6 +179,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         totalAmountPaid: 938.80,
         currency: '₹',
         paymentMethod: 'Iris Wallet',
+        startMethod: 'QR Scan',
     },
     {
         transactionId: 'TRX-782410',
@@ -196,6 +201,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         totalAmountPaid: 819.86,
         currency: '₹',
         paymentMethod: 'UPI AutoPay',
+        startMethod: 'Autocharge',
     },
     {
         transactionId: 'TRX-781890',
@@ -217,6 +223,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         totalAmountPaid: 870.84,
         currency: '₹',
         paymentMethod: 'Iris Wallet',
+        startMethod: 'Mobile App',
     },
     {
         transactionId: 'TRX-781004',
@@ -238,6 +245,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         totalAmountPaid: 904.46,
         currency: '₹',
         paymentMethod: 'UPI AutoPay',
+        startMethod: 'RFID Card',
     },
     {
         transactionId: 'TRX-780412',
@@ -259,6 +267,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         totalAmountPaid: 832.60,
         currency: '₹',
         paymentMethod: 'Credit Card',
+        startMethod: 'QR Scan',
     },
     {
         transactionId: 'TRX-779840',
@@ -280,6 +289,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         totalAmountPaid: 743.40,
         currency: '₹',
         paymentMethod: 'Iris Wallet',
+        startMethod: 'Autocharge',
     },
     {
         transactionId: 'TRX-778910',
@@ -301,6 +311,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         totalAmountPaid: 892.08,
         currency: '₹',
         paymentMethod: 'UPI AutoPay',
+        startMethod: 'Mobile App',
     },
     {
         transactionId: 'TRX-777650',
@@ -322,6 +333,7 @@ const INITIAL_HISTORY: CompletedSessionReceipt[] = [
         totalAmountPaid: 802.88,
         currency: '₹',
         paymentMethod: 'Iris Wallet',
+        startMethod: 'RFID Card',
     },
 ];
 
@@ -437,6 +449,7 @@ export function ChargingProvider({ children }: { children: React.ReactNode }) {
             connectorId: params.connectorId,
             connectorType: params.connectorType,
             maxConnectorPowerKw: params.powerRatingKw,
+            startMethod: params.startMethod ?? 'Mobile App',
             userId: 'usr_cpo_982',
             userName: 'Timothee Vance',
             vehicleId: params.vehicleId,
@@ -532,6 +545,7 @@ export function ChargingProvider({ children }: { children: React.ReactNode }) {
             totalAmountPaid: totalAmount,
             currency: activeSession.currency,
             paymentMethod: 'Iris Wallet Deduction',
+            startMethod: activeSession.startMethod,
         };
 
         setLatestReceipt(receipt);

@@ -30,7 +30,8 @@ import {
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
-import { useCharging } from '../../context/ChargingContext';
+import { useCharging, SessionStartMethod } from '../../context/ChargingContext';
+import { StartMethodIcon } from '../../components/SessionStartBadge';
 import { BENTO } from '../../constants/Colors';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { MOCK_STATIONS, Station, findStationByConnector, getRecommendedConnector, getStationById } from '../../constants/Stations';
@@ -118,6 +119,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
             maxMinutes: route.params?.maxMinutes,
             maxEnergyKwh: route.params?.maxEnergyKwh,
             powerLimitPct: route.params?.powerLimitPct,
+            startMethod: route.params?.startMethod ?? 'Mobile App',
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeSession]);
@@ -130,6 +132,10 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const maxKw = connector.power || 60;
     const car = selectedVehicle;
     const shortAddress = station.address.split(',').slice(0, 2).join(',').trim();
+    const startMethod: SessionStartMethod = activeSession?.startMethod ?? route.params?.startMethod ?? 'Mobile App';
+    const startTimeLabel = activeSession?.startTime
+        ? activeSession.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
 
     const doStop = () => {
         if (holdMidTimer.current) {
@@ -201,12 +207,13 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     };
 
     /* ── Chart ── */
-    const cardW = width - 28;
-    const W = cardW - 28;
-    const H = 128;
+    const cardW = width - 32;
+    const W = cardW - 32;
+    const H = 108;
     const padL = 32;
+    const padR = 18;
     const padB = 22;
-    const plotW = W - padL - 6;
+    const plotW = W - padL - padR;
     const plotH = H - padB - 8;
     const xOf = (p: number) => padL + (p / 100) * plotW;
     const yOf = (kwFrac: number) => 8 + (1 - kwFrac) * plotH;
@@ -237,8 +244,8 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                 style={[
                     styles.body,
                     {
-                        paddingTop: insets.top + 6,
-                        paddingHorizontal: 14,
+                        paddingTop: insets.top + 8,
+                        paddingHorizontal: 16,
                     },
                 ]}
             >
@@ -330,8 +337,27 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                             <>
                                 <Rect x={xOf(80)} y={8} width={xOf(100) - xOf(80)} height={plotH} fill={isDark ? 'rgba(255,149,0,0.16)' : 'rgba(255,149,0,0.12)'} rx={6} />
                                 <Line x1={xOf(80)} y1={8} x2={xOf(80)} y2={yOf(0)} stroke="#D97706" strokeWidth={1.5} strokeDasharray="4 4" />
-                                <SvgText x={xOf(100) - 4} y={19} fontSize="9" fontWeight="800" fill="#D97706" letterSpacing={0.4} textAnchor="end">
-                                    SLOWS AFTER 80%
+                                <SvgText
+                                    x={(xOf(80) + xOf(100)) / 2}
+                                    y={18}
+                                    fontSize="8.5"
+                                    fontWeight="800"
+                                    fill="#D97706"
+                                    letterSpacing={0.3}
+                                    textAnchor="middle"
+                                >
+                                    SLOWS
+                                </SvgText>
+                                <SvgText
+                                    x={(xOf(80) + xOf(100)) / 2}
+                                    y={27}
+                                    fontSize="8.5"
+                                    fontWeight="800"
+                                    fill="#D97706"
+                                    letterSpacing={0.3}
+                                    textAnchor="middle"
+                                >
+                                    80%+
                                 </SvgText>
                                 <Path d={area(soc)} fill="url(#fillBlue)" />
                                 <Path d={curve(100)} fill="none" stroke={colors.primary} strokeWidth={2.5} strokeLinecap="round" opacity={0.3} />
@@ -400,6 +426,24 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                             <ChevronRight size={15} color={colors.primary} strokeWidth={2.5} />
                         </View>
                     </Pressable>
+
+                    {/* How the session was started */}
+                    <View
+                        style={[
+                            styles.startStrip,
+                            { backgroundColor: colors.background, borderColor: colors.border },
+                        ]}
+                    >
+                        <StartMethodIcon method={startMethod} size={14} color={colors.primary} />
+                        <ThemedText style={[styles.startLabel, { color: colors.text }]} numberOfLines={1}>
+                            Started via {startMethod}
+                        </ThemedText>
+                        {startTimeLabel ? (
+                            <ThemedText style={[styles.startClock, { color: colors.textMuted }]}>
+                                {startTimeLabel}
+                            </ThemedText>
+                        ) : null}
+                    </View>
                 </View>
 
                 {/* Bento 2x2 Telemetry Grid */}
@@ -482,7 +526,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                 style={[
                     styles.stopBar,
                     {
-                        paddingBottom: Math.max(insets.bottom, 12),
+                        paddingBottom: Math.max(insets.bottom, 16),
                         backgroundColor: colors.surface,
                         borderTopColor: colors.border,
                     },
@@ -619,18 +663,18 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    body: { flex: 1, justifyContent: 'space-between', paddingBottom: 8 },
-    topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+    body: { flex: 1, paddingBottom: 16, gap: 16 },
+    topRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
     navBtn: { width: 40, height: 40, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    topTitleWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-    topStationName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 15.5, lineHeight: 19, fontWeight: '800', letterSpacing: -0.2 },
-    topStationAddr: { fontFamily: FONT_FAMILIES.medium, fontSize: 11.5, lineHeight: 15, fontWeight: '500', marginTop: 1 },
-    card: { borderRadius: 16, borderWidth: 1, padding: 14, marginTop: 8 },
+    topTitleWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start', justifyContent: 'center' },
+    topStationName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, lineHeight: 20, fontWeight: '800', letterSpacing: -0.2 },
+    topStationAddr: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 1 },
+    card: { borderRadius: 16, borderWidth: 1, padding: 16 },
     socHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     socLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
     socRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 1 },
-    soc: { fontFamily: FONT_FAMILIES.black, fontSize: 42, lineHeight: 46, fontWeight: '900', letterSpacing: -1.6, fontVariant: ['tabular-nums'] },
-    socPct: { fontFamily: FONT_FAMILIES.bold, fontSize: 19, fontWeight: '700', marginBottom: 6, marginLeft: 3 },
+    soc: { fontFamily: FONT_FAMILIES.black, fontSize: 40, lineHeight: 44, fontWeight: '900', letterSpacing: -1.6, fontVariant: ['tabular-nums'] },
+    socPct: { fontFamily: FONT_FAMILIES.bold, fontSize: 19, fontWeight: '700', marginBottom: 5, marginLeft: 3 },
     seg: { flexDirection: 'row', borderRadius: 14, padding: 3, marginTop: 2 },
     segItem: { minHeight: 34, paddingHorizontal: 12, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
     segText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, fontWeight: '700' },
@@ -639,16 +683,19 @@ const styles = StyleSheet.create({
     vehicleReg: { fontFamily: FONT_FAMILIES.medium, fontSize: 11.5, fontWeight: '500', marginTop: 1 },
     vehicleChange: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     vehicleChangeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, fontWeight: '700' },
-    tilesGrid: { gap: 8, marginTop: 8 },
-    tilesRow: { flexDirection: 'row', gap: 8 },
-    tile: { flex: 1, borderRadius: 16, padding: 11, justifyContent: 'space-between', minHeight: 74 },
-    tileTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+    startStrip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34, borderRadius: 12, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, marginTop: 8 },
+    startLabel: { flex: 1, fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, fontWeight: '700' },
+    startClock: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+    tilesGrid: { gap: 16 },
+    tilesRow: { flexDirection: 'row', gap: 16 },
+    tile: { flex: 1, borderRadius: 16, padding: 12, justifyContent: 'space-between', minHeight: 74 },
+    tileTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     tileIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     tileLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700', flex: 1 },
     tileValRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 6 },
     tileVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 21, lineHeight: 25, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
     tileUnit: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700' },
-    stopBar: { paddingHorizontal: 14, paddingTop: 10, borderTopWidth: 1, gap: 8 },
+    stopBar: { paddingHorizontal: 16, paddingTop: 16, borderTopWidth: 1, gap: 16 },
     autoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
     autoIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     autoTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5, fontWeight: '700' },
