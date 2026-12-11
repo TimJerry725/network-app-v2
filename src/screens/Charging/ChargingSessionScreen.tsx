@@ -8,6 +8,7 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
 import { useCharging, SessionStartMethod } from '../../context/ChargingContext';
 import { ChargingCurveChart } from '../../components/ChargingCurveChart';
+import { LoaderPulse } from '../../components/LoaderPulse';
 import { StartMethodIcon } from '../../components/SessionStartBadge';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { MOCK_STATIONS, Station, findStationByConnector, getRecommendedConnector, getStationById } from '../../constants/Stations';
@@ -102,6 +103,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const [mode, setMode] = useState<'speed' | 'time'>('speed');
     const [switchCar, setSwitchCar] = useState(false);
     const [autochargeRequested, setAutochargeRequested] = useState(false);
+    const [showLoader, setShowLoader] = useState(() => !activeSession);
 
     useEffect(() => {
         navigation.setOptions({ gestureEnabled: false });
@@ -109,28 +111,36 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
     const didAutoStart = useRef(false);
     useEffect(() => {
-        if (didAutoStart.current || activeSession) return;
-        didAutoStart.current = true;
-        startChargingSession({
-            stationId: station.id,
-            stationName: station.name,
-            stationAddress: station.address,
-            chargerId: connector.id,
-            connectorId: connector.id,
-            connectorType: connector.type,
-            powerRatingKw: connector.power,
-            pricePerKWh: connector.pricePerKWh,
-            vehicleId: selectedVehicle?.id ?? '1',
-            vehicleModel: selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model}` : 'Hyundai IONIQ 5',
-            vehicleRegNo: selectedVehicle?.registrationNumber ?? 'TN 38 BZ 9021',
-            startSoc: selectedVehicle?.currentBattery ?? 33,
-            targetSoc: route.params?.targetSoc ?? selectedVehicle?.chargeTarget ?? 80,
-            maxSpend: route.params?.maxSpend,
-            maxMinutes: route.params?.maxMinutes,
-            maxEnergyKwh: route.params?.maxEnergyKwh,
-            powerLimitPct: route.params?.powerLimitPct,
-            startMethod: route.params?.startMethod ?? 'Mobile App',
-        });
+        if (activeSession) {
+            setShowLoader(false);
+            return;
+        }
+        const timer = setTimeout(() => {
+            if (didAutoStart.current) return;
+            didAutoStart.current = true;
+            startChargingSession({
+                stationId: station.id,
+                stationName: station.name,
+                stationAddress: station.address,
+                chargerId: connector.id,
+                connectorId: connector.id,
+                connectorType: connector.type,
+                powerRatingKw: connector.power,
+                pricePerKWh: connector.pricePerKWh,
+                vehicleId: selectedVehicle?.id ?? '1',
+                vehicleModel: selectedVehicle ? `${selectedVehicle.make} ${selectedVehicle.model}` : 'Hyundai IONIQ 5',
+                vehicleRegNo: selectedVehicle?.registrationNumber ?? 'TN 38 BZ 9021',
+                startSoc: selectedVehicle?.currentBattery ?? 33,
+                targetSoc: route.params?.targetSoc ?? selectedVehicle?.chargeTarget ?? 80,
+                maxSpend: route.params?.maxSpend,
+                maxMinutes: route.params?.maxMinutes,
+                maxEnergyKwh: route.params?.maxEnergyKwh,
+                powerLimitPct: route.params?.powerLimitPct,
+                startMethod: route.params?.startMethod ?? 'Mobile App',
+            });
+            setShowLoader(false);
+        }, 2500);
+        return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -190,6 +200,18 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
         { label: 'Energy delivered', value: `${kwh.toFixed(1)} kWh`, icon: <BatteryCharging size={17} color={colors.success} />, tint: 'rgba(111,190,68,0.18)' },
         { label: 'Session cost', value: formatRupees(cost, 1), icon: <Receipt size={17} color={colors.warning} />, tint: 'rgba(255,149,0,0.16)' },
     ];
+
+    if (showLoader) {
+        return (
+            <View
+                style={[styles.loaderBlankPage, { backgroundColor: colors.background }]}
+                accessibilityRole="progressbar"
+                accessibilityLabel="Starting charging session"
+            >
+                <LoaderPulse />
+            </View>
+        );
+    }
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -403,6 +425,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
+    loaderBlankPage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     container: { flex: 1 },
     content: { flex: 1 },
     topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
