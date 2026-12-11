@@ -63,13 +63,12 @@ export default function EditProfileScreen() {
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
     const insets = useSafeAreaInsets();
-    const { user, updateUser, vehicles, updateVehicle, removeVehicle, selectedVehicle, selectVehicle } = useVehicles();
+    const { user, updateUser, deleteAccount, vehicles, updateVehicle, removeVehicle, selectedVehicle, selectVehicle } = useVehicles();
 
     const tab: 'profile' | 'vehicle' = route.params?.tab === 'vehicle' ? 'vehicle' : 'profile';
     const [fullName, setFullName] = useState(user.fullName);
     const [phone, setPhone] = useState(user.phone);
     const [email, setEmail] = useState(user.email);
-    const [rfid, setRfid] = useState(user.rfidTag);
 
     const initialVehId = (route.params?.vehicleId as string | undefined) ?? selectedVehicle?.id ?? vehicles[0]?.id ?? '';
     const [vehId, setVehId] = useState<string>(initialVehId);
@@ -175,6 +174,26 @@ export default function EditProfileScreen() {
         ]);
     };
 
+    const confirmDeleteAccount = () => {
+        const execute = () => {
+            if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+            deleteAccount();
+            navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        };
+        if (Platform.OS === 'web') {
+            execute();
+            return;
+        }
+        Alert.alert(
+            'Delete account?',
+            'Your profile and saved account session will be removed from this device. This cannot be undone.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete account', style: 'destructive', onPress: execute },
+            ],
+        );
+    };
+
     const save = () => {
         if (tab === 'profile' && !fullName.trim()) {
             Alert.alert('Name needed', 'Please enter your full name.');
@@ -197,7 +216,6 @@ export default function EditProfileScreen() {
                 fullName: fullName.trim(),
                 phone: phone.trim(),
                 email: email.trim(),
-                rfidTag: rfid.trim(),
             });
         }
         if (vehId && form.valid) {
@@ -245,7 +263,25 @@ export default function EditProfileScreen() {
                         <Field label="Full name" value={fullName} onChange={setFullName} />
                         <Field label="Phone" value={phone} onChange={setPhone} keyboard="phone-pad" />
                         <Field label="Email" value={email} onChange={setEmail} keyboard="email-address" />
-                        <Field label="RFID card number" value={rfid} onChange={setRfid} upper />
+
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete account"
+                            onPress={confirmDeleteAccount}
+                            style={({ pressed }) => [{ marginTop: 20, opacity: pressed ? 0.78 : 1 }]}
+                        >
+                            <Glass
+                                radius={16}
+                                interactive
+                                tint={isDark ? 'rgba(229, 57, 53, 0.22)' : 'rgba(229, 57, 53, 0.12)'}
+                                style={styles.deleteBtn}
+                            >
+                                <Trash2 size={16} color={colors.error} />
+                                <ThemedText style={[styles.deleteBtnText, { color: colors.error }]}>
+                                    Delete account
+                                </ThemedText>
+                            </Glass>
+                        </Pressable>
                     </>
                 ) : (
                     <>
@@ -327,4 +363,6 @@ const styles = StyleSheet.create({
     },
     saveGlassBtn: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
     saveGlassText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, color: '#FFFFFF' },
+    deleteBtn: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+    deleteBtnText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
 });
