@@ -7,7 +7,8 @@ import { BatteryCharging, Car, Check, ChevronLeft, ChevronRight, Clock, Receipt,
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
-import { useCharging } from '../../context/ChargingContext';
+import { useCharging, SessionStartMethod } from '../../context/ChargingContext';
+import { StartMethodIcon } from '../../components/SessionStartBadge';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { MOCK_STATIONS, Station, findStationByConnector, getRecommendedConnector, getStationById } from '../../constants/Stations';
 import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
@@ -136,6 +137,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
             maxMinutes: route.params?.maxMinutes,
             maxEnergyKwh: route.params?.maxEnergyKwh,
             powerLimitPct: route.params?.powerLimitPct,
+            startMethod: route.params?.startMethod ?? 'Mobile App',
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -148,6 +150,10 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     const maxKw = connector.power || 60;
     const car = selectedVehicle;
     const shortAddress = station.address.split(',').slice(0, 2).join(',').trim();
+    const startMethod: SessionStartMethod = activeSession?.startMethod ?? route.params?.startMethod ?? 'Mobile App';
+    const startTimeLabel = activeSession?.startTime
+        ? activeSession.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
 
     const doStop = () => {
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -184,10 +190,11 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     /* ── Chart ── */
     const cardW = width - 32;
     const W = cardW - 28;
-    const H = 122;
+    const H = 104;
     const padL = 32;
+    const padR = 18;
     const padB = 22;
-    const plotW = W - padL - 6;
+    const plotW = W - padL - padR;
     const plotH = H - padB - 8;
     const xOf = (p: number) => padL + (p / 100) * plotW;
     const yOf = (kwFrac: number) => 8 + (1 - kwFrac) * plotH;
@@ -285,8 +292,27 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                             <>
                                 <Rect x={xOf(80)} y={8} width={xOf(100) - xOf(80)} height={plotH} fill={isDark ? 'rgba(255,149,0,0.16)' : 'rgba(255,149,0,0.12)'} rx={6} />
                                 <Line x1={xOf(80)} y1={8} x2={xOf(80)} y2={yOf(0)} stroke="#FF9500" strokeWidth={1.5} strokeDasharray="4 4" />
-                                <SvgText x={xOf(100) - 4} y={20} fontSize="9.5" fontWeight="700" fill="#D97706" textAnchor="end">
-                                    SLOWS AFTER 80%
+                                <SvgText
+                                    x={(xOf(80) + xOf(100)) / 2}
+                                    y={18}
+                                    fontSize="8.5"
+                                    fontWeight="800"
+                                    fill="#D97706"
+                                    letterSpacing={0.3}
+                                    textAnchor="middle"
+                                >
+                                    SLOWS
+                                </SvgText>
+                                <SvgText
+                                    x={(xOf(80) + xOf(100)) / 2}
+                                    y={27}
+                                    fontSize="8.5"
+                                    fontWeight="800"
+                                    fill="#D97706"
+                                    letterSpacing={0.3}
+                                    textAnchor="middle"
+                                >
+                                    80%+
                                 </SvgText>
                                 <Path d={area(soc)} fill="url(#fillBlue)" />
                                 <Path d={curve(100)} fill="none" stroke={colors.primary} strokeWidth={3} strokeLinecap="round" opacity={0.35} />
@@ -359,6 +385,27 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                             <ChevronRight size={15} color={colors.primary} strokeWidth={2.5} />
                         </View>
                     </Pressable>
+
+                    {/* How the session was started */}
+                    <View
+                        style={[
+                            styles.startStrip,
+                            {
+                                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.65)',
+                                borderColor: colors.border,
+                            },
+                        ]}
+                    >
+                        <StartMethodIcon method={startMethod} size={14} color={colors.primary} />
+                        <ThemedText style={[styles.startLabel, { color: colors.text }]} numberOfLines={1}>
+                            Started via {startMethod}
+                        </ThemedText>
+                        {startTimeLabel ? (
+                            <ThemedText style={[styles.startClock, { color: colors.textMuted }]}>
+                                {startTimeLabel}
+                            </ThemedText>
+                        ) : null}
+                    </View>
                 </Glass>
 
                 {/* Live numbers as an inset grouped list (unchanged glass card design) */}
@@ -474,6 +521,9 @@ const styles = StyleSheet.create({
     vehicleReg: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, fontWeight: '500', marginTop: 1 },
     vehicleChange: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     vehicleChangeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 13, fontWeight: '700' },
+    startStrip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34, borderRadius: 12, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 5, marginTop: 6 },
+    startLabel: { flex: 1, fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, fontWeight: '700' },
+    startClock: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
     group: { borderRadius: 22, overflow: 'hidden', marginTop: 10 },
     groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 46 },
     groupIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

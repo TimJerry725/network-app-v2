@@ -253,6 +253,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
             maxSpend: limitType === 'amount' && limitNum > 0 ? limitNum : undefined,
             maxEnergyKwh: limitType === 'energy' && limitNum > 0 ? limitNum : undefined,
             maxMinutes: limitType === 'time' && limitNum > 0 ? limitNum : undefined,
+            startMethod: 'Mobile App',
         });
     const start = (c: Connector) => {
         const est = estimate(c).cost;

@@ -18,6 +18,7 @@ import { useCharging, CompletedSessionReceipt } from '../../context/ChargingCont
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
 import { SessionSocGraph } from '../../components/SessionSocGraph';
+import { SessionStartPill } from '../../components/SessionStartBadge';
 import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
@@ -458,6 +459,13 @@ export default function VehicleListScreen({ navigation }: any) {
                                     </View>
                                     <ThemedText style={[styles.amount, { color: colors.text }]}>₹{item.totalAmountPaid.toFixed(2)}</ThemedText>
                                 </View>
+                                <View style={styles.startBadgeRow}>
+                                    <SessionStartPill
+                                        method={item.startMethod ?? 'Mobile App'}
+                                        bg={colors.primarySoft}
+                                        fg={colors.primary}
+                                    />
+                                </View>
                                 <View style={[styles.divider, { backgroundColor: colors.border }]} />
                                 <View style={styles.stats}>
                                     {[
@@ -662,6 +670,7 @@ const styles = StyleSheet.create({
     cardWrap: { marginBottom: 12 },
     card: { padding: 16 },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    startBadgeRow: { marginTop: 10 },
     flex: { flex: 1, minWidth: 0 },
     name: { fontSize: 17, fontWeight: '700' },
     cardDate: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, fontWeight: '500', marginTop: 2.0 },
