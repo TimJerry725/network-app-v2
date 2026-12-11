@@ -151,7 +151,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const receipt = stopChargingSession('Driver initiated stop');
         if (receipt) {
-            navigation.navigate('Payment', {
+            navigation.replace('Payment', {
                 receipt,
                 stationSnapshot: station,
                 totalEnergy: receipt.energyDeliveredKwh,
