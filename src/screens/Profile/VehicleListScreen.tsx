@@ -17,6 +17,7 @@ import { ThemedText } from '../../components/ThemedText';
 import { useCharging, CompletedSessionReceipt } from '../../context/ChargingContext';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
+import { SessionSocGraph } from '../../components/SessionSocGraph';
 import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
@@ -462,13 +463,23 @@ export default function VehicleListScreen({ navigation }: any) {
                                     {[
                                         ['Delivered', `${item.energyDeliveredKwh} kWh`],
                                         ['Duration', item.durationFormatted],
-                                        ['SoC', `${item.startSoc}→${item.endSoc}%`],
+                                        ['Battery', `+${Math.max(0, Math.round(item.endSoc - item.startSoc))}%`],
                                     ].map(([label, value]) => (
                                         <View key={label} style={styles.stat}>
                                             <ThemedText style={[styles.statLabel, { color: colors.textMuted }]}>{label}</ThemedText>
-                                            <ThemedText style={[styles.statVal, { color: colors.text }]}>{value}</ThemedText>
+                                            <ThemedText
+                                                style={[
+                                                    styles.statVal,
+                                                    { color: label === 'Battery' ? colors.success : colors.text },
+                                                ]}
+                                            >
+                                                {value}
+                                            </ThemedText>
                                         </View>
                                     ))}
+                                </View>
+                                <View style={[styles.graphWrap, { borderTopColor: colors.border }]}>
+                                    <SessionSocGraph startSoc={item.startSoc} endSoc={item.endSoc} compact />
                                 </View>
                             </Glass>
                         </TouchableOpacity>
@@ -660,6 +671,7 @@ const styles = StyleSheet.create({
     stat: { flex: 1, alignItems: 'center' },
     statLabel: { fontSize: 12, fontWeight: '500', marginBottom: 2.0 },
     statVal: { fontSize: 14, fontWeight: '700' },
+    graphWrap: { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
     emptyCard: { padding: 28, alignItems: 'center', gap: 8, marginTop: 8 },
     emptyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, fontWeight: '800', marginTop: 4 },
     emptyBody: { fontSize: 14, textAlign: 'center', lineHeight: 20 },

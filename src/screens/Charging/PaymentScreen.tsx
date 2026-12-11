@@ -10,6 +10,7 @@ import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass'
 import { CompletedSessionReceipt, useCharging } from '../../context/ChargingContext';
 import { useWallet } from '../../context/WalletContext';
 import { SessionReceiptModal } from '../../components/SessionReceiptModal';
+import { SessionSocGraph } from '../../components/SessionSocGraph';
 import { formatRupees } from '../../utils/pulse';
 
 /** Receipt (iOS 27 design): session complete, total paid, tax invoice, impact tiles. */
@@ -107,11 +108,16 @@ export default function PaymentScreen({ route, navigation }: any) {
                 </Glass>
 
                 <Glass radius={24} tint={isDark ? 'rgba(46,69,176,0.22)' : 'rgba(39,58,146,0.10)'} style={styles.batteryTile}>
-                    <View style={styles.batteryRow}>
-                        <BatteryCharging size={22} color={colors.primary} />
-                        <ThemedText style={[styles.tileLabel, { color: colors.textMuted, marginTop: 0 }]}>Battery level</ThemedText>
+                    <View style={styles.batteryHeader}>
+                        <View style={styles.batteryRow}>
+                            <BatteryCharging size={20} color={colors.success} />
+                            <ThemedText style={[styles.tileLabel, { color: colors.textMuted, marginTop: 0 }]}>Session graph</ThemedText>
+                        </View>
+                        <ThemedText style={[styles.tileVal, { color: colors.success }]}>
+                            +{Math.max(0, Math.round(endSoc - startSoc))}%
+                        </ThemedText>
                     </View>
-                    <ThemedText style={[styles.tileVal, { color: colors.text }]}>{startSoc} → {endSoc}%</ThemedText>
+                    <SessionSocGraph startSoc={startSoc} endSoc={endSoc} />
                 </Glass>
 
                 <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'Map' })} style={({ pressed }) => [styles.full, { opacity: pressed ? 0.85 : 1 }]}>
@@ -155,10 +161,11 @@ const styles = StyleSheet.create({
     dash: { borderBottomWidth: StyleSheet.hairlineWidth, opacity: 0.7 },
     txnLabel: { fontFamily: FONT_FAMILIES.medium, fontSize: 14 },
     txnVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 13.5 },
-    batteryTile: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 16, marginTop: 12 },
-    batteryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    batteryTile: { padding: 16, marginTop: 12 },
+    batteryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+    batteryRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     tileLabel: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 14 },
-    tileVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, letterSpacing: -0.4 },
+    tileVal: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, letterSpacing: -0.3 },
     actionBtn: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
     full: { marginTop: 16 },
     actionText: { fontFamily: FONT_FAMILIES.bold, fontSize: 16 },
