@@ -82,6 +82,8 @@ export type CompletedSessionReceipt = {
     currency: string;
     paymentMethod: string;
     startMethod?: SessionStartMethod;
+    powerHistory?: { time: string; powerKw: number; soc: number }[];
+    maxPowerKw?: number;
 };
 
 export type TrackedCharger = {
@@ -546,6 +548,8 @@ export function ChargingProvider({ children }: { children: React.ReactNode }) {
             currency: activeSession.currency,
             paymentMethod: 'Iris Wallet Deduction',
             startMethod: activeSession.startMethod,
+            powerHistory: activeSession.powerHistory,
+            maxPowerKw: activeSession.maxConnectorPowerKw,
         };
 
         setLatestReceipt(receipt);

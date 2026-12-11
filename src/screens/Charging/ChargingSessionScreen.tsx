@@ -11,7 +11,6 @@ import {
     View,
     useWindowDimensions,
 } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import {
@@ -31,6 +30,7 @@ import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles } from '../../context/VehicleContext';
 import { useCharging, SessionStartMethod } from '../../context/ChargingContext';
+import { ChargingCurveChart } from '../../components/ChargingCurveChart';
 import { StartMethodIcon } from '../../components/SessionStartBadge';
 import { BENTO } from '../../constants/Colors';
 import { FONT_FAMILIES } from '../../constants/Tokens';
@@ -47,14 +47,6 @@ function fmtElapsed(total: number) {
     const m = Math.floor(total / 60);
     const s = total % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-/** Power as a share of the connector's maximum at a given battery level (BMS taper above 80%). */
-function powerAt(soc: number) {
-    if (soc < 4) return 0.55 + soc * 0.1;
-    if (soc <= 55) return 0.95;
-    if (soc <= 80) return 0.95 - ((soc - 55) / 25) * 0.4;
-    return 0.55 - ((soc - 80) / 20) * 0.33;
 }
 
 /** Live charging session dashboard (Bento style with hold-to-stop haptics and vehicle switcher). */
@@ -209,29 +201,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     /* ── Chart ── */
     const cardW = width - 32;
     const W = cardW - 32;
-    const H = 108;
-    const padL = 32;
-    const padR = 18;
-    const padB = 22;
-    const plotW = W - padL - padR;
-    const plotH = H - padB - 8;
-    const xOf = (p: number) => padL + (p / 100) * plotW;
-    const yOf = (kwFrac: number) => 8 + (1 - kwFrac) * plotH;
-
-    const curve = (upTo: number) => {
-        let d = '';
-        for (let p = 0; p <= upTo; p += 2) {
-            const y = yOf(powerAt(p));
-            d += `${p === 0 ? 'M' : 'L'}${xOf(p).toFixed(1)} ${y.toFixed(1)} `;
-        }
-        return d;
-    };
-    const area = (upTo: number) => `${curve(upTo)}L${xOf(upTo).toFixed(1)} ${yOf(0)} L${xOf(0)} ${yOf(0)} Z`;
     const history = activeSession?.powerHistory ?? [];
-    const peak = Math.max(1, ...history.map((h) => h.powerKw), maxKw);
-    const timeLine = history
-        .map((h, i) => `${i === 0 ? 'M' : 'L'}${(padL + (i / Math.max(1, history.length - 1)) * plotW).toFixed(1)} ${yOf(h.powerKw / peak).toFixed(1)}`)
-        .join(' ');
 
     const holdTranslateX = holdProgress.interpolate({
         inputRange: [0, 1],
@@ -321,81 +291,14 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
                         </View>
                     </View>
 
-                    <Svg width={W} height={H} style={{ marginTop: 4 }}>
-                        <Defs>
-                            <SvgGradient id="fillBlue" x1="0" y1="0" x2="0" y2="1">
-                                <Stop offset="0" stopColor={colors.primary} stopOpacity="0.28" />
-                                <Stop offset="1" stopColor={colors.primary} stopOpacity="0.06" />
-                            </SvgGradient>
-                        </Defs>
-                        {[0, 1 / 3, 2 / 3, 1].map((f) => (
-                            <SvgText key={f} x={padL - 8} y={yOf(f) + 4} fontSize="11" fill={colors.textMuted} textAnchor="end" fontWeight="600">
-                                {Math.round(f * maxKw)}
-                            </SvgText>
-                        ))}
-                        {mode === 'speed' ? (
-                            <>
-                                <Rect x={xOf(80)} y={8} width={xOf(100) - xOf(80)} height={plotH} fill={isDark ? 'rgba(255,149,0,0.16)' : 'rgba(255,149,0,0.12)'} rx={6} />
-                                <Line x1={xOf(80)} y1={8} x2={xOf(80)} y2={yOf(0)} stroke="#D97706" strokeWidth={1.5} strokeDasharray="4 4" />
-                                <SvgText
-                                    x={(xOf(80) + xOf(100)) / 2}
-                                    y={18}
-                                    fontSize="8.5"
-                                    fontWeight="800"
-                                    fill="#D97706"
-                                    letterSpacing={0.3}
-                                    textAnchor="middle"
-                                >
-                                    SLOWS
-                                </SvgText>
-                                <SvgText
-                                    x={(xOf(80) + xOf(100)) / 2}
-                                    y={27}
-                                    fontSize="8.5"
-                                    fontWeight="800"
-                                    fill="#D97706"
-                                    letterSpacing={0.3}
-                                    textAnchor="middle"
-                                >
-                                    80%+
-                                </SvgText>
-                                <Path d={area(soc)} fill="url(#fillBlue)" />
-                                <Path d={curve(100)} fill="none" stroke={colors.primary} strokeWidth={2.5} strokeLinecap="round" opacity={0.3} />
-                                <Path d={curve(soc)} fill="none" stroke={colors.primary} strokeWidth={3.5} strokeLinecap="round" />
-                                <Line x1={xOf(soc)} y1={8} x2={xOf(soc)} y2={yOf(0)} stroke={colors.primary} strokeWidth={1.5} opacity={0.45} />
-                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={10} fill={colors.primary} opacity={0.22} />
-                                <Circle cx={xOf(soc)} cy={yOf(powerAt(soc))} r={5.5} fill={colors.primary} />
-                            </>
-                        ) : (
-                            <>
-                                <Path d={timeLine || 'M0 0'} fill="none" stroke={colors.primary} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
-                                {history.length ? <Circle cx={padL + plotW} cy={yOf(history[history.length - 1].powerKw / peak)} r={5.5} fill={colors.primary} /> : null}
-                            </>
-                        )}
-                        <Line x1={padL} y1={yOf(0)} x2={padL + plotW} y2={yOf(0)} stroke={colors.border} strokeWidth={1.5} />
-                        {(mode === 'speed' ? [0, 20, 40, 60, 80, 100] : []).map((p) => (
-                            <SvgText key={p} x={xOf(p)} y={H - 6} fontSize="11" fill={colors.textMuted} textAnchor="middle" fontWeight="600">
-                                {p}%
-                            </SvgText>
-                        ))}
-                        {mode === 'time'
-                            ? history
-                                  .filter((_, i) => i % 2 === 0)
-                                  .map((h, i, arr) => (
-                                      <SvgText
-                                          key={h.time + i}
-                                          x={padL + (i / Math.max(1, arr.length - 1)) * plotW}
-                                          y={H - 6}
-                                          fontSize="11"
-                                          fill={colors.textMuted}
-                                          textAnchor="middle"
-                                          fontWeight="600"
-                                      >
-                                          {h.time}
-                                      </SvgText>
-                                  ))
-                            : null}
-                    </Svg>
+                    <ChargingCurveChart
+                        mode={mode}
+                        currentSoc={soc}
+                        maxKw={maxKw}
+                        history={history}
+                        chartWidth={W}
+                        height={108}
+                    />
 
                     {/* Current Vehicle selector row (replaces ETA bar) */}
                     <Pressable
