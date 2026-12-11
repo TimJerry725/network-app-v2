@@ -119,7 +119,7 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
                             <View style={styles.receiptCardInner}>
                                 {/* Total Amount Eyebrow & Giant Price */}
                                 <ThemedText style={[styles.totalAmountLabel, { color: textMutedColor }]}>
-                                    TOTAL AMOUNT
+                                    TOTAL AMOUNT (INCL. OF TAX)
                                 </ThemedText>
                                 <ThemedText
                                     type="heroStat"
@@ -246,7 +246,7 @@ export function SessionReceiptModal({ visible, receipt, onClose }: SessionReceip
                                 {/* Grand Total Row */}
                                 <View style={styles.grandTotalRow}>
                                     <ThemedText style={[styles.grandTotalLabel, { color: textColor }]}>
-                                        Grand Total
+                                        Grand Total (incl. of tax)
                                     </ThemedText>
                                     <ThemedText style={[styles.grandTotalValue, { color: textColor }]}>
                                         ₹{receipt.totalAmountPaid.toFixed(2)}
@@ -418,6 +418,8 @@ const styles = StyleSheet.create({
         paddingVertical: 2.0,
     },
     grandTotalLabel: {
+        flex: 1,
+        paddingRight: 8,
         fontSize: 16,
         fontFamily: FONT_FAMILIES.bold,
     },

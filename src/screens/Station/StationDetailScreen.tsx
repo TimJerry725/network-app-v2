@@ -865,7 +865,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             {[
                                 ['Energy', activeEstimate.kwh > 0 ? `${activeEstimate.kwh.toFixed(1)} kWh` : '—'],
                                 ['Time', activeEstimate.mins > 0 ? fmtMins(activeEstimate.mins) : '—'],
-                                ['Cost', activeEstimate.cost > 0 ? formatRupees(activeEstimate.cost) : '—'],
+                                ['Cost (incl. of tax)', activeEstimate.cost > 0 ? formatRupees(activeEstimate.cost) : '—'],
                                 ['Battery at finish', selectedVehicle ? `${activeEstimate.endSoc}%` : '—'],
                             ].map(([k, v], i) => (
                                 <View key={k} style={[styles.tableRow, i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
@@ -881,6 +881,9 @@ export default function StationDetailScreen({ route, navigation }: any) {
                                 </View>
                             ))}
                         </Glass>
+                        <ThemedText style={[styles.taxNote, { color: colors.textMuted }]}>
+                            Includes 18% GST (CGST 9% + SGST 9%) · Incl. of tax
+                        </ThemedText>
 
                         <View style={styles.sheetActions}>
                             {limitNum > 0 ? (
@@ -934,7 +937,7 @@ export default function StationDetailScreen({ route, navigation }: any) {
                             {[
                                 ['Energy', `₹${minPrice.toFixed(2)} / kWh`],
                                 ['GST (CGST 9% + SGST 9%)', '+18%'],
-                                ['You pay', `₹${allInPrice(minPrice).toFixed(2)} / kWh`],
+                                ['You pay (incl. of tax)', `₹${allInPrice(minPrice).toFixed(2)} / kWh`],
                                 ['Idle fee grace', '15 min free'],
                                 ['Idle fee after that', '₹5 / min'],
                             ].map(([k, v], i) => (
@@ -1035,6 +1038,7 @@ const styles = StyleSheet.create({
     quick: { height: 36, paddingHorizontal: 16, justifyContent: 'center' },
     quickText: { fontFamily: FONT_FAMILIES.bold, fontSize: 14, fontWeight: '700' },
     tableGlass: { marginTop: 14, paddingHorizontal: 16 },
+    taxNote: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, fontWeight: '500', textAlign: 'center', marginTop: 8 },
     tableRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 13 },
     tableKey: { fontFamily: FONT_FAMILIES.medium, fontSize: 15 },
     tableVal: { fontFamily: FONT_FAMILIES.bold, fontSize: 15, fontWeight: '700' },
