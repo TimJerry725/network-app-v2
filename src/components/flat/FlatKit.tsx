@@ -44,19 +44,28 @@ export function ScreenTitle({
     const { colors } = useAppTheme();
     return (
         <View style={styles.titleWrap}>
-            {onBack || right ? (
+            {onBack || title || right ? (
                 <View style={styles.titleTop}>
                     {onBack ? (
-                        <GlassButton label="Back" size={48} onPress={onBack}>
+                        <GlassButton label="Back" size={44} onPress={onBack}>
                             <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                         </GlassButton>
+                    ) : null}
+                    {title ? (
+                        <ThemedText
+                            style={[styles.title, { color: colors.text }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.78}
+                        >
+                            {title}
+                        </ThemedText>
                     ) : (
-                        <View />
+                        <View style={{ flex: 1 }} />
                     )}
-                    <View style={styles.titleRight}>{right}</View>
+                    {right ? <View style={styles.titleRight}>{right}</View> : null}
                 </View>
             ) : null}
-            {title ? <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText> : null}
             {subtitle ? <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</ThemedText> : null}
         </View>
     );
@@ -361,12 +370,12 @@ export const flat = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-    titleWrap: { marginBottom: 8 },
-    titleTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, marginBottom: 8 },
-    titleRight: { flexDirection: 'row', gap: 8 },
+    titleWrap: { marginBottom: 12 },
+    titleTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+    titleRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     back: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-    title: { fontSize: 34, fontWeight: '800', lineHeight: 42, letterSpacing: -1.2 },
-    subtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 4, lineHeight: 20 },
+    title: { flex: 1, minWidth: 0, fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6 },
+    subtitle: { fontFamily: FONT_FAMILIES.medium, fontSize: 14, marginTop: 6, lineHeight: 20 },
     section: { marginTop: 24 },
     sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
     sectionTitle: { fontFamily: FONT_FAMILIES.bold, fontSize: 18 },

@@ -122,7 +122,6 @@ export default function TripPlannerScreen({ navigation, route: navRoute }: any) 
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 6, paddingHorizontal: 16, paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
                 <StackHeader
                     onBack={() => navigation.navigate('Map')}
-                    eyebrow="Road trip"
                     title="Plan a trip"
                     right={
                         <IconBtn label={`Saved trips, ${savedTrips.length}`} onPress={() => setShowSaved(true)}>

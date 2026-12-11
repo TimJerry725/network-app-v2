@@ -42,7 +42,7 @@ export default function ProfileScreen() {
         <View style={[flat.screen, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: insets.bottom + 96 }} showsVerticalScrollIndicator={false}>
                 <ScreenTitle
-                    title=""
+                    title="Profile"
                     onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
                     right={
                         <HeaderIcon label="Edit profile" onPress={() => navigation.navigate('EditProfile', { tab: 'profile' })}>

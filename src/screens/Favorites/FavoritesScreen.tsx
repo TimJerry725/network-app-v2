@@ -2,15 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Clock3, Heart, MapPin, Route as RouteIcon, Trash2, Zap } from '../../components/sf/icons';
+import { ChevronLeft, Clock3, Heart, MapPin, Route as RouteIcon, Trash2, Zap } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { MOCK_STATIONS, getRecommendedConnector } from '../../constants/Stations';
+import { FONT_FAMILIES } from '../../constants/Tokens';
 import { useVehicles } from '../../context/VehicleContext';
 import { useFavorites } from '../../context/FavoritesContext';
 import { useIndiaChargingStations } from '../../hooks/useIndiaChargingStations';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useSavedTrips, SavedTrip } from '../../context/SavedTripsContext';
-import { BackButton } from '../../components/BackButton';
+import { GlassButton } from '../../components/glass/Glass';
 import { Segmented } from '../../components/stack/StackKit';
 import { useBento } from '../../components/bento/Bento';
 
@@ -57,8 +58,19 @@ export default function FavoritesScreen({ navigation }: any) {
     return (
         <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                <BackButton onPress={() => navigation.navigate('Map')} />
-                <ThemedText style={[styles.title, { color: colors.text }]}>Favourites</ThemedText>
+                <View style={styles.headerRow}>
+                    <GlassButton label="Back" size={44} onPress={() => navigation.navigate('Map')}>
+                        <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                    </GlassButton>
+                    <ThemedText
+                        style={[styles.title, { color: colors.text }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                    >
+                        Favourites
+                    </ThemedText>
+                </View>
                 <ThemedText style={[styles.subtitle, { color: colors.textMuted }]}>Your favourite stations and trips</ThemedText>
 
                 <View style={{ marginBottom: 16 }}>
@@ -183,8 +195,9 @@ export default function FavoritesScreen({ navigation }: any) {
 const styles = StyleSheet.create({
     safe: { flex: 1 },
     content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140 },
-    title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
-    subtitle: { fontSize: 16, fontWeight: '500', marginTop: 2.0, marginBottom: 16 },
+    headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, marginBottom: 4 },
+    title: { flex: 1, minWidth: 0, fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6 },
+    subtitle: { fontSize: 15, fontWeight: '500', marginTop: 2.0, marginBottom: 14 },
     card: { borderRadius: 16, padding: 16, marginBottom: 12 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     flex: { flex: 1 },

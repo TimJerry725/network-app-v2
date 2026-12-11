@@ -339,16 +339,6 @@ export default function StationDetailScreen({ route, navigation }: any) {
         outputRange: [1, 0.96],
         extrapolate: 'clamp',
     });
-    const compactTitleOpacity = scrollY.interpolate({
-        inputRange: [Math.min(40, heroEnd * 0.25), Math.max(95, heroEnd * 0.6)],
-        outputRange: [0, 1],
-        extrapolate: 'clamp',
-    });
-    const compactTitleTranslateY = scrollY.interpolate({
-        inputRange: [Math.min(40, heroEnd * 0.25), Math.max(95, heroEnd * 0.6)],
-        outputRange: [10, 0],
-        extrapolate: 'clamp',
-    });
     const actionsOpacity = scrollY.interpolate({
         inputRange: [10, 80],
         outputRange: [1, 0],
@@ -383,19 +373,10 @@ export default function StationDetailScreen({ route, navigation }: any) {
                     <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                 </Pressable>
 
-                <Animated.View
-                    pointerEvents={scrolledHeader ? 'auto' : 'none'}
-                    style={[
-                        styles.stickyTitleWrap,
-                        {
-                            opacity: compactTitleOpacity,
-                            transform: [{ translateY: compactTitleTranslateY }],
-                        },
-                    ]}
-                >
+                <View style={styles.stickyTitleWrap}>
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Scroll to top for ${station.name}`}
+                        accessibilityLabel={station.name}
                         disabled={!scrolledHeader}
                         onPress={() => {
                             tap();
@@ -403,11 +384,16 @@ export default function StationDetailScreen({ route, navigation }: any) {
                         }}
                         style={styles.stickyTitleBtn}
                     >
-                        <ThemedText style={[styles.stickyTitle, { color: colors.text }]} numberOfLines={1}>
+                        <ThemedText
+                            style={[styles.stickyTitle, { color: colors.text }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.76}
+                        >
                             {station.name}
                         </ThemedText>
                     </Pressable>
-                </Animated.View>
+                </View>
 
                 <Animated.View
                     pointerEvents={scrolledHeader ? 'none' : 'auto'}
@@ -492,7 +478,6 @@ export default function StationDetailScreen({ route, navigation }: any) {
                         },
                     ]}
                 >
-                    <ThemedText style={[styles.title, { color: colors.text }]}>{station.name}</ThemedText>
                     <View style={styles.addressRow}>
                         <ThemedText style={[styles.address, { color: colors.textMuted, flex: 1 }]} numberOfLines={2}>
                             {station.address}
@@ -1220,11 +1205,11 @@ export default function StationDetailScreen({ route, navigation }: any) {
 const styles = StyleSheet.create({
     container: { flex: 1 },
     stickyTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingBottom: 8, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, zIndex: 10 },
-    stickyTitleWrap: { flex: 1 },
-    stickyTitleBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
-    stickyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, fontWeight: '800', letterSpacing: -0.3, flexShrink: 1 },
-    heroSection: { paddingBottom: 14 },
-    topRightFloating: { position: 'absolute', right: 14, bottom: 8, flexDirection: 'row', gap: 8 },
+    stickyTitleWrap: { flex: 1, minWidth: 0 },
+    stickyTitleBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+    stickyTitle: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5, flexShrink: 1 },
+    heroSection: { paddingTop: 4, paddingBottom: 14 },
+    topRightFloating: { flexDirection: 'row', gap: 8 },
     navBtn: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     title: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6, marginTop: 6 },
     addressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },

@@ -328,16 +328,25 @@ export function StackHeader({
         <View style={styles.header}>
             <View style={styles.headerRow}>
                 {onBack ? (
-                    <GlassButton label="Back" size={48} onPress={onBack}>
+                    <GlassButton label="Back" size={44} onPress={onBack}>
                         <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
                     </GlassButton>
+                ) : null}
+                {title ? (
+                    <ThemedText
+                        style={[styles.title, { color: colors.text }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                    >
+                        {title}
+                    </ThemedText>
                 ) : (
-                    <View />
+                    <View style={{ flex: 1 }} />
                 )}
-                <View style={styles.headerRight}>{right}</View>
+                {right ? <View style={styles.headerRight}>{right}</View> : null}
             </View>
             {eyebrow ? <ThemedText style={[styles.eyebrow, { color: colors.textMuted }]}>{eyebrow}</ThemedText> : null}
-            {title ? <ThemedText style={[styles.title, { color: colors.text }]}>{title}</ThemedText> : null}
         </View>
     );
 }
@@ -466,11 +475,11 @@ const styles = StyleSheet.create({
     dots: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 12 },
     dot: { height: 6, borderRadius: 3 },
     dotsMore: { fontFamily: FONT_FAMILIES.bold, fontSize: 11, marginLeft: 4 },
-    header: { marginBottom: 16 },
-    headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
-    headerRight: { flexDirection: 'row', gap: 8 },
-    eyebrow: { fontSize: 15, fontWeight: '600', marginTop: 16 },
-    title: { fontSize: 34, fontWeight: '800', lineHeight: 42, letterSpacing: -0.8, marginTop: 4 },
+    header: { marginBottom: 14 },
+    headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+    headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    eyebrow: { fontSize: 13, fontWeight: '600', marginTop: 6 },
+    title: { flex: 1, minWidth: 0, fontFamily: FONT_FAMILIES.extraBold, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6 },
     iconBtn: { width: 44, height: 44, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
     chipPill: {
         flexDirection: 'row',
