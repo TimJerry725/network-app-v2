@@ -1028,7 +1028,7 @@ export default function StationMapScreen({ navigation }: any) {
                         </TouchableOpacity>
 
                         {/* Live charge strip: always one tap back to the running session */}
-                        {activeSession ? (
+                        {activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED' ? (
                             <TouchableOpacity
                                 activeOpacity={0.85}
                                 accessibilityRole="button"

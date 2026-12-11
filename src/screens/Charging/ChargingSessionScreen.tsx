@@ -75,6 +75,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
 
     const holdProgress = useRef(new Animated.Value(0)).current;
     const holdMidTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const didAutoStart = useRef(false);
 
     useEffect(() => {
         let mounted = true;
@@ -92,6 +93,8 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
     }, []);
 
     useEffect(() => {
+        if (didAutoStart.current) return;
+        didAutoStart.current = true;
         if (activeSession) return;
         startChargingSession({
             stationId: station.id,
@@ -114,7 +117,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
             startMethod: route.params?.startMethod ?? 'Mobile App',
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeSession]);
+    }, []);
 
     const soc = activeSession ? Math.round(activeSession.currentSoc) : selectedVehicle?.currentBattery ?? 45;
     const power = activeSession?.currentPowerKw ?? 0;
@@ -137,7 +140,7 @@ export default function ChargingSessionScreen({ navigation, route }: any) {
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const receipt = stopChargingSession('Driver initiated stop');
         if (receipt) {
-            navigation.navigate('Payment', {
+            navigation.replace('Payment', {
                 receipt,
                 stationSnapshot: station,
                 totalEnergy: receipt.energyDeliveredKwh,

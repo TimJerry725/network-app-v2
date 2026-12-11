@@ -373,7 +373,7 @@ export default function HomeScreen({ navigation }: any) {
                 </View>
 
                 {/* Live charge shown right above the Scan QR button */}
-                {activeSession ? (
+                {activeSession && activeSession.status !== 'COMPLETED' && activeSession.status !== 'STOPPED' ? (
                     <Tile
                         tone="ink"
                         style={{ marginTop: gap }}
