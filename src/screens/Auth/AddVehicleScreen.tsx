@@ -1,328 +1,68 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Keyboard, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInputInstance, View, useWindowDimensions } from 'react-native';
-import { TextInput } from '../../components/ThemedTextInput';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Check, ChevronDown, Minus, Pencil, Plus } from '../../components/sf/icons';
+import { Check, ChevronLeft } from '../../components/sf/icons';
 import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
-import { AuthClearButton, AuthError, AuthKeyboardAccessory, AuthShell, BentoAuthButton, useAuthFieldColors, useReduceMotion } from '../../components/auth/AuthShell';
-import { Eyebrow, Tile, useBento } from '../../components/bento/Bento';
+import { AuthShell, BentoAuthButton } from '../../components/auth/AuthShell';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
-import { EV_CATALOG } from '../../constants/EvCatalog';
-import { getCarImage } from '../../constants/EvImages';
 import { FONT_FAMILIES } from '../../constants/Tokens';
-
-const RANGE_PRESETS = [250, 350, 450, 550, 650] as const;
-const MAKES = Object.keys(EV_CATALOG);
-const PARTS = [
-    { key: 'state', placeholder: 'TN', len: 2, letters: true },
-    { key: 'district', placeholder: '38', len: 2, letters: false },
-    { key: 'series', placeholder: 'BZ', len: 2, letters: true },
-    { key: 'number', placeholder: '7927', len: 4, letters: false },
-] as const;
+import { VehicleFormFields, useVehicleFormState } from '../../components/vehicle/VehicleForm';
 
 function tap() {
     if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 }
 
-/** Inline searchable combobox: typing directly in the input box filters the dropdown below. */
-function Dropdown({
-    label,
-    value,
-    placeholder,
-    options,
-    open,
-    onToggle,
-    onSelect,
-    disabled,
-}: {
-    label: string;
-    value: string;
-    placeholder: string;
-    options: string[];
-    open: boolean;
-    onToggle: () => void;
-    onSelect: (v: string) => void;
-    disabled?: boolean;
-}) {
-    const { colors, isDark } = useAppTheme();
-    const { fieldBorder } = useAuthFieldColors();
-    const [query, setQuery] = useState('');
-    const inputRef = useRef<TextInputInstance>(null);
-
-    useEffect(() => {
-        if (!open) setQuery('');
-    }, [open]);
-
-    const q = query.trim().toLowerCase();
-    const filtered = q ? options.filter((o) => o.toLowerCase().includes(q)) : options;
-
-    return (
-        <View style={{ zIndex: open ? 10 : 1 }}>
-            <ThemedText style={[styles.fieldLabel, { color: colors.textMuted }]}>{label}</ThemedText>
-            <View
-                style={[
-                    styles.select,
-                    {
-                        backgroundColor: colors.background,
-                        borderColor: open ? colors.primary : fieldBorder,
-                        opacity: disabled ? 0.5 : 1,
-                    },
-                ]}
-            >
-                <TextInput
-                    ref={inputRef}
-                    editable={!disabled}
-                    value={open ? query : value}
-                    onFocus={() => {
-                        if (!open && !disabled) onToggle();
-                    }}
-                    onChangeText={(t) => {
-                        if (!open && !disabled) onToggle();
-                        setQuery(t);
-                    }}
-                    placeholder={open && value ? value : placeholder}
-                    placeholderTextColor={open && value ? colors.textMuted : colors.textSoft}
-                    autoCorrect={false}
-                    returnKeyType="search"
-                    style={[styles.selectInput, { color: colors.text }]}
-                    accessibilityLabel={label}
-                />
-                {open && query.length > 0 ? (
-                    <AuthClearButton label={`Clear ${label} search`} onPress={() => setQuery('')} />
-                ) : (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={open ? `Close ${label} options` : `Open ${label} options`}
-                        accessibilityState={{ expanded: open, disabled: !!disabled }}
-                        disabled={disabled}
-                        hitSlop={8}
-                        onPress={() => {
-                            if (disabled) return;
-                            tap();
-                            if (!open) {
-                                onToggle();
-                                setTimeout(() => inputRef.current?.focus(), 20);
-                            } else {
-                                inputRef.current?.blur();
-                                onToggle();
-                            }
-                        }}
-                        style={({ pressed }) => [styles.dropToggle, pressed && { opacity: 0.6 }]}
-                    >
-                        <ChevronDown size={18} color={colors.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
-                    </Pressable>
-                )}
-            </View>
-            {open ? (
-                <View
-                    style={[
-                        styles.menu,
-                        {
-                            backgroundColor: colors.surface,
-                            borderColor: colors.border,
-                            shadowOpacity: isDark ? 0.35 : 0.08,
-                        },
-                    ]}
-                >
-                    <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                        {filtered.length === 0 ? (
-                            <ThemedText style={[styles.noMatch, { color: colors.textMuted }]}>No matching {label.replace(' *', '').toLowerCase()}</ThemedText>
-                        ) : (
-                            filtered.map((o, i) => {
-                                const active = o === value;
-                                return (
-                                    <Pressable
-                                        key={o}
-                                        accessibilityRole="menuitem"
-                                        accessibilityState={{ selected: active }}
-                                        onPress={() => {
-                                            inputRef.current?.blur();
-                                            onSelect(o);
-                                        }}
-                                        style={({ pressed }) => [
-                                            styles.option,
-                                            i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-                                            active && { backgroundColor: colors.surfaceMuted },
-                                            pressed && { opacity: 0.6 },
-                                        ]}
-                                    >
-                                        <ThemedText style={[styles.optionText, { color: colors.text }]}>{o}</ThemedText>
-                                        {active ? <Check size={16} color={colors.primary} strokeWidth={3} /> : null}
-                                    </Pressable>
-                                );
-                            })
-                        )}
-                    </ScrollView>
-                </View>
-            ) : null}
-        </View>
-    );
-}
-
-/** Step 4 (or in-app): add a vehicle. The car appears as soon as a model is picked. */
+/**
+ * Step 4 during Sign-In (`AuthShell`) or normal Bento page when opened in-app (`mode: 'inApp'`).
+ */
 export default function AddVehicleScreen({ navigation, route }: any) {
-    const { colors, isDark } = useAppTheme();
-    const { fieldBorder } = useAuthFieldColors();
-    const reduceMotion = useReduceMotion();
-    const { width } = useWindowDimensions();
+    const { colors } = useAppTheme();
+    const insets = useSafeAreaInsets();
     const { vehicles, addVehicle, selectVehicle } = useVehicles();
     const inApp = route?.params?.mode === 'inApp';
 
-    const [make, setMake] = useState('');
-    const [model, setModel] = useState('');
-    const [range, setRange] = useState(225);
-    const [parts, setParts] = useState<Record<string, string>>({ state: '', district: '', series: '', number: '' });
-    const [temp, setTemp] = useState(false);
-    const [tempReg, setTempReg] = useState('');
-    const [regFocused, setRegFocused] = useState<number | 'temp' | null>(null);
-    const [regTouched, setRegTouched] = useState(false);
-    const [isDefault, setIsDefault] = useState(() => (inApp ? vehicles.length === 0 : true));
-    const [openMenu, setOpenMenu] = useState<'make' | 'model' | null>(null);
-    const refs = useRef<(TextInputInstance | null)[]>([]);
+    const form = useVehicleFormState(null, inApp ? vehicles.length === 0 : true);
     const scrollRef = useRef<any>(null);
-    const formCardY = useRef(0);
-    const rangeCardY = useRef(0);
-    const rangeFocus = useRef(new Animated.Value(0)).current;
-    const rangeFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [keyboardOpen, setKeyboardOpen] = useState(false);
 
     useEffect(() => {
+        if (!inApp) return;
+        const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+        const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+        const s1 = Keyboard.addListener(showEvt, () => setKeyboardOpen(true));
+        const s2 = Keyboard.addListener(hideEvt, () => setKeyboardOpen(false));
         return () => {
-            if (rangeFocusTimer.current) clearTimeout(rangeFocusTimer.current);
+            s1.remove();
+            s2.remove();
         };
-    }, []);
-
-    const scrollToRange = () => {
-        tap();
-        setOpenMenu(null);
-        scrollRef.current?.scrollTo({ y: Math.max(0, rangeCardY.current - 90), animated: !reduceMotion });
-        if (rangeFocusTimer.current) clearTimeout(rangeFocusTimer.current);
-        if (reduceMotion) {
-            rangeFocus.setValue(1);
-            rangeFocusTimer.current = setTimeout(() => rangeFocus.setValue(0), 1200);
-            return;
-        }
-        rangeFocus.stopAnimation();
-        rangeFocus.setValue(0);
-        Animated.sequence([
-            Animated.timing(rangeFocus, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-            Animated.delay(450),
-            Animated.timing(rangeFocus, { toValue: 0, duration: 850, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-        ]).start();
-    };
-
-    useEffect(() => {
-        if (!openMenu) return;
-        const offset = Math.max(0, formCardY.current + (openMenu === 'model' ? 68 : 0) - 100);
-        const t = setTimeout(() => {
-            scrollRef.current?.scrollTo({ y: offset, animated: !reduceMotion });
-        }, 80);
-        return () => clearTimeout(t);
-    }, [openMenu, reduceMotion]);
-
-    const models = make ? EV_CATALOG[make]?.models ?? [] : [];
-    const cat = make ? EV_CATALOG[make] : undefined;
-    const regOk = temp ? tempReg.trim().length >= 4 : PARTS.every((p) => (parts[p.key] ?? '').length === p.len);
-    const hasAnyRegInput = temp ? tempReg.trim().length > 0 : Object.values(parts).some((v) => v.length > 0);
-    const regErr = regTouched && hasAnyRegInput && !regOk
-        ? temp
-            ? 'Enter at least 4 characters for registration'
-            : 'Complete all 4 parts (e.g. TN 38 BZ 7927)'
-        : '';
-    const valid = !!make && !!model && regOk;
-
-    const missingParts: string[] = [];
-    if (!make) missingParts.push('manufacturer');
-    else if (!model) missingParts.push('model');
-    if (!regOk) missingParts.push('registration');
-    const footerHint =
-        missingParts.length === 0
-            ? ''
-            : `Required: ${missingParts.join(' & ')}`;
-
-    // The car drives in from the right once both make and model are chosen
-    const reveal = useRef(new Animated.Value(0)).current;
-    useEffect(() => {
-        if (!reduceMotion && Platform.OS === 'ios') {
-            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        }
-        if (!make || !model) {
-            reveal.setValue(0);
-            return;
-        }
-        if (reduceMotion) {
-            reveal.setValue(1);
-            return;
-        }
-        reveal.setValue(0);
-        Animated.timing(reveal, {
-            toValue: 1,
-            duration: 580,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-        }).start();
-    }, [make, model, reveal, reduceMotion]);
-
-    const pickMake = (m: string) => {
-        tap();
-        setMake(m);
-        setModel('');
-        setOpenMenu(null);
-        const c = EV_CATALOG[m];
-        if (c) setRange(Math.min(700, Math.max(100, c.defaultRange)));
-    };
-
-    const setPart = (i: number, text: string) => {
-        // Handle full registration paste (e.g. "TN38BZ7927" or "TN 38 BZ 7927") into first part
-        if (i === 0) {
-            const rawAlnum = text.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-            if (rawAlnum.length >= 6) {
-                const s = rawAlnum.slice(0, 2).replace(/[^A-Z]/g, '');
-                const d = rawAlnum.slice(2, 4).replace(/[^0-9]/g, '');
-                const sr = rawAlnum.slice(4, 6).replace(/[^A-Z]/g, '');
-                const num = rawAlnum.slice(6, 10).replace(/[^0-9]/g, '');
-                if (s.length === 2 && d.length === 2 && sr.length === 2) {
-                    setParts({ state: s, district: d, series: sr, number: num });
-                    if (num.length === 4) {
-                        Keyboard.dismiss();
-                    } else {
-                        refs.current[3]?.focus();
-                    }
-                    return;
-                }
-            }
-        }
-        const p = PARTS[i];
-        const clean = (p.letters ? text.replace(/[^a-zA-Z]/g, '') : text.replace(/[^0-9]/g, '')).toUpperCase().slice(0, p.len);
-        setParts((prev) => ({ ...prev, [p.key]: clean }));
-        if (clean.length === p.len && i < PARTS.length - 1) refs.current[i + 1]?.focus();
-    };
+    }, [inApp]);
 
     const finish = () => {
-        setRegTouched(true);
-        if (!valid) return;
+        form.setRegTouched(true);
+        if (!form.valid) return;
         Keyboard.dismiss();
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        const reg = temp ? tempReg.trim().toUpperCase() : `${parts.state} ${parts.district} ${parts.series} ${parts.number}`;
         const v: Vehicle = {
             id: String(Date.now()),
-            nickname: `${make} ${model}`,
-            make,
-            model,
+            nickname: `${form.make} ${form.model}`,
+            make: form.make,
+            model: form.model,
             year: String(new Date().getFullYear()),
-            registrationNumber: reg,
+            registrationNumber: form.registrationNumber,
             connectorType: 'CCS2',
-            batteryCapacity: cat?.defaultBattery ?? 50,
-            maxDcRateKw: cat?.defaultDcRate ?? 60,
+            batteryCapacity: form.batteryCapacity,
+            maxDcRateKw: form.maxDcRateKw,
             currentBattery: 60,
-            estRangeKm: range,
+            estRangeKm: form.range,
             chargeTarget: 80,
             autochargeEnabled: false,
-            vidTag: `VID-${make.slice(0, 3).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+            vidTag: `VID-${form.make.slice(0, 3).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
             perks: [],
         };
-        addVehicle(v, isDefault);
-        if (isDefault) selectVehicle(v.id);
+        addVehicle(v, form.isDefault);
+        if (form.isDefault) selectVehicle(v.id);
         if (inApp) {
             navigation.goBack();
         } else {
@@ -330,385 +70,131 @@ export default function AddVehicleScreen({ navigation, route }: any) {
         }
     };
 
-    const blue = useBento('blue');
-    const mint = useBento('mint');
-    const lilac = useBento('lilac');
-    const heroW = width - 48;
-    const heroH = 156;
-    const platePlaceholderColor = isDark ? 'rgba(255,255,255,0.28)' : 'rgba(11,11,15,0.28)';
+    const footerContent = (
+        <View style={{ gap: 8 }}>
+            {form.footerHint ? (
+                <ThemedText style={[styles.footerHint, { color: colors.textMuted }]}>{form.footerHint}</ThemedText>
+            ) : null}
+            <BentoAuthButton
+                title={inApp ? 'Add vehicle' : 'Finish'}
+                icon={<Check size={18} color="#FFFFFF" strokeWidth={3} />}
+                onPress={finish}
+                disabled={!form.valid}
+            />
+        </View>
+    );
+
+    if (inApp) {
+        return (
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                style={[styles.screen, { backgroundColor: colors.background }]}
+            >
+                <View style={[styles.headerRow, { paddingTop: insets.top + 8 }]}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Back"
+                        onPress={() => {
+                            tap();
+                            navigation.goBack();
+                        }}
+                        style={({ pressed }) => [
+                            styles.navBtn,
+                            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                        ]}
+                    >
+                        <ChevronLeft size={22} color={colors.text} strokeWidth={2.5} />
+                    </Pressable>
+                    <ThemedText
+                        style={[styles.headerTitle, { color: colors.text }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                    >
+                        Add vehicle
+                    </ThemedText>
+                </View>
+
+                <ScrollView
+                    ref={scrollRef}
+                    contentContainerStyle={{
+                        paddingHorizontal: 14,
+                        paddingTop: 6,
+                        paddingBottom: keyboardOpen ? 32 : insets.bottom + 120,
+                    }}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    <VehicleFormFields form={form} scrollRef={scrollRef} />
+                </ScrollView>
+
+                {!keyboardOpen ? (
+                    <View
+                        style={[
+                            styles.stickyFooter,
+                            {
+                                paddingBottom: Math.max(insets.bottom, 14),
+                                backgroundColor: colors.background,
+                                borderTopColor: colors.border,
+                            },
+                        ]}
+                    >
+                        {footerContent}
+                    </View>
+                ) : null}
+            </KeyboardAvoidingView>
+        );
+    }
 
     return (
         <AuthShell
-            step={inApp ? 1 : 4}
+            step={4}
             sheetTone="canvas"
             title="Add your car"
             onBack={() => navigation.goBack()}
             scrollRef={scrollRef}
-            footer={
-                <View style={{ gap: 8 }}>
-                    {footerHint ? (
-                        <ThemedText style={[styles.footerHint, { color: colors.textMuted }]}>{footerHint}</ThemedText>
-                    ) : null}
-                    <BentoAuthButton
-                        title={inApp ? 'Add vehicle' : 'Finish'}
-                        icon={<Check size={18} color="#FFFFFF" strokeWidth={3} />}
-                        onPress={finish}
-                        disabled={!valid}
-                    />
-                </View>
-            }
+            footer={footerContent}
         >
-            {/* Bento car preview tile: hidden by default until make & model are selected */}
-            {make && model ? (
-                <Tile tone="white" padded={false} style={[styles.hero, styles.cardFrame, { height: heroH, borderColor: colors.border }]}>
-                    <ThemedText style={[styles.ghost, { fontSize: Math.min(80, heroW / 4.2), color: isDark ? 'rgba(255,255,255,0.06)' : '#EFEAE2' }]} numberOfLines={1} adjustsFontSizeToFit>
-                        {model.split(' ')[0].toUpperCase()}
-                    </ThemedText>
-                    <Animated.Image
-                        key={`${make}-${model}`}
-                        source={getCarImage(make, model)}
-                        resizeMode="contain"
-                        accessibilityLabel={`${make} ${model}`}
-                        style={{
-                            width: heroW - 16,
-                            height: heroH - 24,
-                            opacity: reveal.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
-                            transform: [
-                                { translateX: reveal.interpolate({ inputRange: [0, 0.82, 1], outputRange: [heroW, -8, 0] }) },
-                                { scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
-                            ],
-                        }}
-                    />
-                    <View style={styles.heroLabel}>
-                        <ThemedText style={[styles.heroMake, { color: colors.textMuted }]}>{make}</ThemedText>
-                        <ThemedText style={[styles.heroModel, { color: colors.text }]}>{model}</ThemedText>
-                    </View>
-                </Tile>
-            ) : null}
-
-            {/* 3-column pastel Bento specs */}
-            {model && cat ? (
-                <View style={styles.specs}>
-                    <Tile tone="blue" style={styles.spec}>
-                        <Eyebrow tone="blue">BATTERY</Eyebrow>
-                        <ThemedText style={[styles.specV, { color: blue.fg }]}>{cat.defaultBattery} kWh</ThemedText>
-                    </Tile>
-                    <Tile tone="mint" style={styles.spec}>
-                        <Eyebrow tone="mint">MAX DC</Eyebrow>
-                        <ThemedText style={[styles.specV, { color: mint.fg }]}>{cat.defaultDcRate} kW</ThemedText>
-                    </Tile>
-                    <Tile tone="lilac" style={styles.spec} onPress={scrollToRange} label="Edit estimated range">
-                        <View style={styles.specHead}>
-                            <Eyebrow tone="lilac">RANGE</Eyebrow>
-                            <Pencil size={11} color={lilac.sub} strokeWidth={2.4} />
-                        </View>
-                        <ThemedText style={[styles.specV, { color: lilac.fg }]}>{range} km</ThemedText>
-                    </Tile>
-                </View>
-            ) : null}
-
-            {/* Model selection Bento tile */}
-            <View onLayout={(e) => { formCardY.current = e.nativeEvent.layout.y; }}>
-                <Tile tone="white" style={[styles.formTile, styles.cardFrame, { borderColor: colors.border }]}>
-                    <Eyebrow tone="white">VEHICLE MODEL</Eyebrow>
-                    <Dropdown
-                        label="Manufacturer *"
-                        value={make}
-                        placeholder="Select manufacturer"
-                        options={MAKES}
-                        open={openMenu === 'make'}
-                        onToggle={() => setOpenMenu((m) => (m === 'make' ? null : 'make'))}
-                        onSelect={pickMake}
-                    />
-                    <Dropdown
-                        label="Model *"
-                        value={model}
-                        placeholder={make ? 'Select model' : 'Pick a manufacturer first'}
-                        options={models}
-                        disabled={!make}
-                        open={openMenu === 'model'}
-                        onToggle={() => setOpenMenu((m) => (m === 'model' ? null : 'model'))}
-                        onSelect={(m) => {
-                            tap();
-                            setModel(m);
-                            setOpenMenu(null);
-                        }}
-                    />
-                </Tile>
-            </View>
-
-            {/* Estimated Range Bento tile (shown only once make & model are chosen) */}
-            {make && model ? (
-                <View onLayout={(e) => { rangeCardY.current = e.nativeEvent.layout.y; }} style={styles.rangeWrap}>
-                    <Tile tone="white" style={[styles.formTile, styles.cardFrame, { borderColor: colors.border }]}>
-                        <View style={styles.rangeHead}>
-                            <View>
-                                <Eyebrow tone="white">ESTIMATED RANGE</Eyebrow>
-                                <ThemedText style={[styles.rangeBig, { color: colors.text }]}>{range} km</ThemedText>
-                            </View>
-                            <View style={styles.stepperRow}>
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Decrease range by 10 km"
-                                    onPress={() => {
-                                        tap();
-                                        setOpenMenu(null);
-                                        setRange((r) => Math.max(100, r - 10));
-                                    }}
-                                    style={({ pressed }) => [styles.stepBtn, { backgroundColor: colors.background, opacity: pressed ? 0.7 : 1 }]}
-                                >
-                                    <Minus size={16} color={colors.text} strokeWidth={2.5} />
-                                </Pressable>
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Increase range by 10 km"
-                                    onPress={() => {
-                                        tap();
-                                        setOpenMenu(null);
-                                        setRange((r) => Math.min(700, r + 10));
-                                    }}
-                                    style={({ pressed }) => [styles.stepBtn, { backgroundColor: blue.bg, opacity: pressed ? 0.75 : 1 }]}
-                                >
-                                    <Plus size={16} color={blue.fg} strokeWidth={2.5} />
-                                </Pressable>
-                            </View>
-                        </View>
-
-                        <View style={[styles.rangeTrack, { backgroundColor: colors.background }]}>
-                            <View style={[styles.rangeFill, { backgroundColor: blue.bg, width: `${Math.max(4, Math.min(100, ((range - 100) / 600) * 100))}%` }]} />
-                        </View>
-
-                        <View style={styles.presetRow}>
-                            {RANGE_PRESETS.map((p) => {
-                                const active = range === p;
-                                return (
-                                    <Pressable
-                                        key={p}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`${p} km`}
-                                        accessibilityState={{ selected: active }}
-                                        hitSlop={{ top: 4, bottom: 4 }}
-                                        onPress={() => {
-                                            tap();
-                                            setOpenMenu(null);
-                                            setRange(p);
-                                        }}
-                                        style={({ pressed }) => [
-                                            styles.presetChip,
-                                            { backgroundColor: active ? blue.bg : colors.background, opacity: pressed ? 0.75 : 1 },
-                                        ]}
-                                    >
-                                        <ThemedText style={[styles.presetText, { color: active ? blue.fg : colors.textMuted }]}>
-                                            {p}
-                                        </ThemedText>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-                    </Tile>
-                    <Animated.View
-                        pointerEvents="none"
-                        style={[
-                            StyleSheet.absoluteFill,
-                            styles.rangeHighlight,
-                            {
-                                opacity: rangeFocus,
-                                borderColor: colors.primary,
-                                backgroundColor: isDark ? 'rgba(107, 132, 255, 0.16)' : 'rgba(39, 58, 146, 0.08)',
-                            },
-                        ]}
-                    />
-                </View>
-            ) : null}
-
-            {/* Registration Bento tile */}
-            <View>
-                <Tile tone="white" style={[styles.formTile, styles.cardFrame, { borderColor: colors.border }]}>
-                    <ThemedText style={[styles.fieldLabel, { color: colors.textMuted, marginTop: 0 }]}>Registration number *</ThemedText>
-                    {temp ? (
-                        <View
-                            style={[
-                                styles.tempWrap,
-                                {
-                                    backgroundColor: colors.background,
-                                    borderColor: regErr ? colors.error : regFocused === 'temp' ? colors.primary : fieldBorder,
-                                },
-                            ]}
-                        >
-                            <TextInput
-                                value={tempReg}
-                                onChangeText={(t) => setTempReg(t.toUpperCase())}
-                                onFocus={() => {
-                                    setOpenMenu(null);
-                                    setRegFocused('temp');
-                                }}
-                                onBlur={() => {
-                                    setRegFocused((f) => (f === 'temp' ? null : f));
-                                    setRegTouched(true);
-                                }}
-                                placeholder="e.g. 24 BH 1234 AB"
-                                placeholderTextColor={platePlaceholderColor}
-                                autoCapitalize="characters"
-                                returnKeyType="done"
-                                onSubmitEditing={() => Keyboard.dismiss()}
-                                inputAccessoryViewID={Platform.OS === 'ios' ? 'regDoneAccessory' : undefined}
-                                style={[styles.tempInput, { color: colors.text }]}
-                                accessibilityLabel="Temporary registration number"
-                            />
-                            {tempReg.length > 0 ? (
-                                <AuthClearButton label="Clear registration number" onPress={() => setTempReg('')} />
-                            ) : null}
-                        </View>
-                    ) : (
-                        <View
-                            style={[
-                                styles.plate,
-                                {
-                                    backgroundColor: colors.background,
-                                    borderColor: regErr
-                                        ? colors.error
-                                        : typeof regFocused === 'number'
-                                          ? colors.primary
-                                          : fieldBorder,
-                                },
-                            ]}
-                        >
-                            <View style={styles.plateStripe}>
-                                <ThemedText style={styles.plateStripeText}>IND</ThemedText>
-                            </View>
-                            {PARTS.map((p, i) => (
-                                <TextInput
-                                    key={p.key}
-                                    ref={(r) => {
-                                        refs.current[i] = r;
-                                    }}
-                                    value={parts[p.key]}
-                                    onChangeText={(t) => setPart(i, t)}
-                                    onFocus={() => {
-                                        setOpenMenu(null);
-                                        setRegFocused(i);
-                                    }}
-                                    onBlur={() => {
-                                        setRegFocused((f) => (f === i ? null : f));
-                                        if (i === PARTS.length - 1 || hasAnyRegInput) setRegTouched(true);
-                                    }}
-                                    onKeyPress={({ nativeEvent }) => {
-                                        if (nativeEvent.key === 'Backspace' && parts[p.key].length === 0 && i > 0) refs.current[i - 1]?.focus();
-                                    }}
-                                    placeholder={p.placeholder}
-                                    placeholderTextColor={platePlaceholderColor}
-                                    autoCapitalize="characters"
-                                    keyboardType={p.letters ? 'default' : 'number-pad'}
-                                    returnKeyType={i === PARTS.length - 1 ? 'done' : 'next'}
-                                    onSubmitEditing={() => {
-                                        if (i < PARTS.length - 1) refs.current[i + 1]?.focus();
-                                        else Keyboard.dismiss();
-                                    }}
-                                    inputAccessoryViewID={Platform.OS === 'ios' ? 'regDoneAccessory' : undefined}
-                                    maxLength={i === 0 ? 12 : p.len}
-                                    textAlign="center"
-                                    style={[styles.plateInput, { flex: p.len === 4 ? 1.6 : 1, color: colors.text }]}
-                                    accessibilityLabel={`Registration part ${i + 1}`}
-                                />
-                            ))}
-                        </View>
-                    )}
-                    {regErr ? (
-                        <AuthError message={regErr} />
-                    ) : (
-                        <ThemedText style={[styles.regHelper, { color: colors.textMuted }]}>
-                            {temp ? 'Enter BH series or temporary plate' : 'Format: TN 38 BZ 7927'}
-                        </ThemedText>
-                    )}
-                    <Pressable
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: temp }}
-                        onPress={() => {
-                            tap();
-                            setOpenMenu(null);
-                            setRegTouched(false);
-                            setTemp((t) => !t);
-                        }}
-                        style={({ pressed }) => [styles.tempRow, pressed && { opacity: 0.7 }]}
-                    >
-                        <View style={[styles.box, { borderColor: temp ? colors.primary : colors.border, backgroundColor: temp ? colors.primary : 'transparent' }]}>
-                            {temp ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
-                        </View>
-                        <ThemedText style={[styles.tempText, { color: colors.textMuted }]}>Temporary or Bharat (BH) registration</ThemedText>
-                    </Pressable>
-                </Tile>
-            </View>
-
-            {/* Default car Bento tile */}
-            <Tile tone="white" style={[styles.defaultTile, styles.cardFrame, { borderColor: colors.border }]} onPress={() => { tap(); setIsDefault((d) => !d); }} label="Make this my default car">
-                <View style={styles.defaultRow}>
-                    <View style={{ flex: 1 }}>
-                        <ThemedText style={[styles.defaultText, { color: colors.text }]}>Make this my default car</ThemedText>
-                        <ThemedText style={[styles.defaultSub, { color: colors.textMuted }]}>Used to match chargers and plan trips</ThemedText>
-                    </View>
-                    <View style={[styles.toggle, { backgroundColor: isDefault ? colors.primary : colors.surfaceMuted }]}>
-                        <View style={[styles.knob, { backgroundColor: '#FFFFFF', transform: [{ translateX: isDefault ? 20 : 0 }] }]} />
-                    </View>
-                </View>
-            </Tile>
-            <AuthKeyboardAccessory nativeID="regDoneAccessory" label="Done entering registration" />
+            <VehicleFormFields form={form} scrollRef={scrollRef} />
         </AuthShell>
     );
 }
 
 const styles = StyleSheet.create({
-    hero: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    ghost: { position: 'absolute', top: 10, left: 12, right: 12, textAlign: 'center', fontFamily: FONT_FAMILIES.extraBold, letterSpacing: -3 },
-    heroLabel: { position: 'absolute', left: 16, bottom: 12 },
-    heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 12 },
-    heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, letterSpacing: -0.4 },
-    specs: { flexDirection: 'row', gap: 8 },
-    spec: { flex: 1, padding: 12 },
-    specHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-    specV: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 16, marginTop: 4 },
-    formTile: { padding: 16 },
-    cardFrame: {
-        borderWidth: 1,
-        shadowColor: '#273A92',
-        shadowOpacity: 0.06,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: 3,
+    screen: { flex: 1 },
+    headerRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingHorizontal: 14,
+        paddingBottom: 10,
+        minHeight: 44,
     },
-    fieldLabel: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5, marginTop: 12, marginBottom: 6 },
-    select: { height: 50, borderRadius: 16, borderWidth: 1.2, paddingLeft: 14, paddingRight: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-    selectInput: { flex: 1, fontFamily: FONT_FAMILIES.semiBold, fontSize: 15, paddingVertical: 0 },
-    dropToggle: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
-    menu: { marginTop: 6, borderRadius: 16, borderWidth: 1, overflow: 'hidden', shadowColor: '#000', shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-    noMatch: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5, textAlign: 'center', paddingVertical: 16 },
-    option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46, paddingHorizontal: 14 },
-    optionText: { fontFamily: FONT_FAMILIES.semiBold, fontSize: 15 },
-    rangeWrap: { borderRadius: 16 },
-    rangeHighlight: { borderRadius: 16, borderWidth: 2 },
-    rangeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    rangeBig: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 26, letterSpacing: -0.6, marginTop: 2 },
-    stepperRow: { flexDirection: 'row', gap: 8 },
-    stepBtn: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    rangeTrack: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 12 },
-    rangeFill: { height: 8, borderRadius: 4 },
-    presetRow: { flexDirection: 'row', gap: 6, marginTop: 10 },
-    presetChip: { flex: 1, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    presetText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12.5 },
-    tempWrap: { flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: 16, borderWidth: 1.5, paddingLeft: 14, paddingRight: 6, gap: 4 },
-    tempInput: { flex: 1, height: '100%', fontFamily: FONT_FAMILIES.semiBold, fontSize: 16 },
-    plate: { flexDirection: 'row', alignItems: 'center', height: 54, borderRadius: 16, borderWidth: 1.5, overflow: 'hidden' },
-    plateStripe: { width: 30, height: '100%', backgroundColor: '#1F3FBF', alignItems: 'center', justifyContent: 'center' },
-    plateStripeText: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 9, color: '#FFFFFF', transform: [{ rotate: '-90deg' }], width: 40, textAlign: 'center' },
-    plateInput: { height: '100%', fontFamily: FONT_FAMILIES.extraBold, fontSize: 20, letterSpacing: 1, paddingHorizontal: 2.0 },
-    regHelper: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, marginTop: 6 },
-    tempRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, minHeight: 44 },
-    box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-    tempText: { fontFamily: FONT_FAMILIES.medium, fontSize: 13, flex: 1 },
-    defaultTile: { padding: 16 },
-    defaultRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    defaultText: { fontFamily: FONT_FAMILIES.bold, fontSize: 15 },
-    defaultSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 12.5, marginTop: 2 },
-    toggle: { width: 48, height: 28, borderRadius: 14, padding: 4, justifyContent: 'center' },
-    knob: { width: 22, height: 22, borderRadius: 11 },
+    navBtn: {
+        width: 44,
+        height: 44,
+        borderRadius: 16,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    headerTitle: {
+        flex: 1,
+        minWidth: 0,
+        fontFamily: FONT_FAMILIES.extraBold,
+        fontSize: 28,
+        lineHeight: 34,
+        fontWeight: '800',
+        letterSpacing: -0.6,
+    },
+    stickyFooter: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingHorizontal: 16,
+        paddingTop: 12,
+        borderTopWidth: StyleSheet.hairlineWidth,
+    },
     footerHint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, textAlign: 'left' },
 });

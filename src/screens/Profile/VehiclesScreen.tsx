@@ -286,7 +286,7 @@ export default function VehiclesScreen({ navigation }: any) {
                                         accessibilityLabel={`Edit ${v.make} ${v.model}`}
                                         onPress={() => {
                                             tap();
-                                            navigation.navigate('EditProfile', { tab: 'vehicle' });
+                                            navigation.navigate('EditProfile', { tab: 'vehicle', vehicleId: v.id });
                                         }}
                                         style={({ pressed }) => [
                                             styles.editIconBtn,
