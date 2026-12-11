@@ -73,10 +73,10 @@ export default function VehiclesScreen({ navigation }: any) {
 
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Manage vehicles"
+                    accessibilityLabel="Add vehicle"
                     onPress={() => {
                         tap();
-                        navigation.navigate('EditProfile', { tab: 'vehicle' });
+                        navigation.navigate('AddVehicle', { mode: 'inApp' });
                     }}
                     style={({ pressed }) => [
                         styles.navBtn,
@@ -190,7 +190,7 @@ export default function VehiclesScreen({ navigation }: any) {
                         </ThemedText>
                         <Pressable
                             accessibilityRole="button"
-                            onPress={() => navigation.navigate('EditProfile', { tab: 'vehicle' })}
+                            onPress={() => navigation.navigate('AddVehicle', { mode: 'inApp' })}
                             style={[styles.emptyBtn, { backgroundColor: primaryActive }]}
                         >
                             <ThemedText style={styles.emptyBtnText}>Add vehicle</ThemedText>
@@ -226,8 +226,7 @@ export default function VehiclesScreen({ navigation }: any) {
                                             {v.make} {v.model}
                                         </ThemedText>
                                         <ThemedText style={[styles.cardReg, { color: colors.textMuted }]} numberOfLines={1}>
-                                            {v.nickname ? `${v.nickname} · ` : ''}
-                                            {v.registrationNumber}
+                                            {v.registrationNumber} · {v.year}
                                         </ThemedText>
                                     </View>
 

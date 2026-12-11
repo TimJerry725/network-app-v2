@@ -160,13 +160,14 @@ function Dropdown({
     );
 }
 
-/** Step 4: add the first vehicle. The car appears as soon as a model is picked. */
-export default function AddVehicleScreen({ navigation }: any) {
+/** Step 4 (or in-app): add a vehicle. The car appears as soon as a model is picked. */
+export default function AddVehicleScreen({ navigation, route }: any) {
     const { colors, isDark } = useAppTheme();
     const { fieldBorder } = useAuthFieldColors();
     const reduceMotion = useReduceMotion();
     const { width } = useWindowDimensions();
-    const { addVehicle, selectVehicle } = useVehicles();
+    const { vehicles, addVehicle, selectVehicle } = useVehicles();
+    const inApp = route?.params?.mode === 'inApp';
 
     const [make, setMake] = useState('');
     const [model, setModel] = useState('');
@@ -176,7 +177,7 @@ export default function AddVehicleScreen({ navigation }: any) {
     const [tempReg, setTempReg] = useState('');
     const [regFocused, setRegFocused] = useState<number | 'temp' | null>(null);
     const [regTouched, setRegTouched] = useState(false);
-    const [isDefault, setIsDefault] = useState(true);
+    const [isDefault, setIsDefault] = useState(() => (inApp ? vehicles.length === 0 : true));
     const [openMenu, setOpenMenu] = useState<'make' | 'model' | null>(null);
     const refs = useRef<(TextInputInstance | null)[]>([]);
     const scrollRef = useRef<any>(null);
@@ -320,9 +321,13 @@ export default function AddVehicleScreen({ navigation }: any) {
             vidTag: `VID-${make.slice(0, 3).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
             perks: [],
         };
-        addVehicle(v);
+        addVehicle(v, isDefault);
         if (isDefault) selectVehicle(v.id);
-        navigation.reset({ index: 0, routes: [{ name: 'Main', params: { screen: 'Map', params: { showGracePeriod: true } } }] });
+        if (inApp) {
+            navigation.goBack();
+        } else {
+            navigation.reset({ index: 0, routes: [{ name: 'Main', params: { screen: 'Map', params: { showGracePeriod: true } } }] });
+        }
     };
 
     const blue = useBento('blue');
@@ -334,7 +339,7 @@ export default function AddVehicleScreen({ navigation }: any) {
 
     return (
         <AuthShell
-            step={4}
+            step={inApp ? 1 : 4}
             sheetTone="canvas"
             title="Add your car"
             onBack={() => navigation.goBack()}
@@ -345,7 +350,7 @@ export default function AddVehicleScreen({ navigation }: any) {
                         <ThemedText style={[styles.footerHint, { color: colors.textMuted }]}>{footerHint}</ThemedText>
                     ) : null}
                     <BentoAuthButton
-                        title="Finish"
+                        title={inApp ? 'Add vehicle' : 'Finish'}
                         icon={<Check size={18} color="#FFFFFF" strokeWidth={3} />}
                         onPress={finish}
                         disabled={!valid}

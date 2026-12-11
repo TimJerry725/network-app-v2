@@ -43,7 +43,7 @@ export default function EditProfileScreen() {
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
     const insets = useSafeAreaInsets();
-    const { user, updateUser, vehicles, updateVehicle, addVehicle, removeVehicle, selectedVehicle, selectVehicle } = useVehicles();
+    const { user, updateUser, vehicles, updateVehicle, removeVehicle, selectedVehicle, selectVehicle } = useVehicles();
 
     const [tab, setTab] = useState<'profile' | 'vehicle'>((route.params?.tab as 'profile' | 'vehicle') || 'profile');
     const [fullName, setFullName] = useState(user.fullName);
@@ -94,26 +94,7 @@ export default function EditProfileScreen() {
 
     const add = () => {
         tap(Haptics.ImpactFeedbackStyle.Medium);
-        const v: Vehicle = {
-            id: String(Date.now()),
-            nickname: 'Tata Punch.ev',
-            make: 'Tata',
-            model: 'Punch.ev',
-            year: '2025',
-            registrationNumber: 'KA 03 EV 2025',
-            connectorType: 'CCS2',
-            batteryCapacity: 35,
-            maxDcRateKw: 50,
-            currentBattery: 85,
-            estRangeKm: 265,
-            chargeTarget: 90,
-            autochargeEnabled: true,
-            vidTag: `VID-TAT-${Math.floor(1000 + Math.random() * 9000)}`,
-            perks: ['Fast Charge Capable', 'City Range Optimized'],
-        };
-        addVehicle(v);
-        load(v);
-        setTab('vehicle');
+        navigation.navigate('AddVehicle', { mode: 'inApp' });
     };
 
     const remove = () => {
