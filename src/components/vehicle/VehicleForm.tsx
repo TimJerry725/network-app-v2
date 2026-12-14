@@ -498,21 +498,6 @@ export function VehicleFormFields({
             {/* Liquid Glass car showcase: hidden until make & model are picked */}
             {form.make && form.model ? (
                 <Glass radius={24} style={[styles.hero, { height: heroH }]}>
-                    {!carImg.hasWhiteBackground ? (
-                        <ThemedText
-                            style={[
-                                styles.ghost,
-                                {
-                                    fontSize: Math.min(80, heroW / 4.2),
-                                    color: isDark ? 'rgba(130,152,255,0.16)' : 'rgba(39,58,146,0.09)',
-                                },
-                            ]}
-                            numberOfLines={1}
-                            adjustsFontSizeToFit
-                        >
-                            {form.model.split(' ')[0].toUpperCase()}
-                        </ThemedText>
-                    ) : null}
                     <View style={[styles.heroStage, carImg.hasWhiteBackground && styles.heroStageWhite]}>
                         <Animated.Image
                             key={`${form.make}-${form.model}`}
@@ -920,15 +905,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-    },
-    ghost: {
-        position: 'absolute',
-        top: 10,
-        left: 12,
-        right: 12,
-        textAlign: 'center',
-        fontFamily: FONT_FAMILIES.extraBold,
-        letterSpacing: -3,
     },
     heroStage: {
         position: 'absolute',
