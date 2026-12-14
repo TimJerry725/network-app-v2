@@ -291,21 +291,33 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
         };
     }, [origin, destination, stops, plan.totalDistanceKm, vehicle.currentBattery, tripReachability.arrivalSoc]);
 
-    // Identify dry stretches along the active route where there is no charger for >= 60 km
+    // Identify dry stretches along the active route where NO physical charger exists on that corridor for > 50 km
     const drySegments = useMemo(() => {
         const coords = route.coordinates;
         if (coords.length < 2) return [];
+        const byId = new Map<string, { distKm: number; progress: number; coord: { latitude: number; longitude: number } }>();
+        [
+            ...plan.stops,
+            ...plan.recommendedStations.filter((r) => r.detourKm <= 45),
+            ...plan.backupStations.filter((r) => r.detourKm <= 45),
+            ...plan.destinationStations.filter((r) => r.detourKm <= 45),
+        ].forEach((r) => {
+            if (!byId.has(r.station.id)) {
+                byId.set(r.station.id, {
+                    distKm: r.distanceFromOriginKm,
+                    progress: Math.max(0, Math.min(1, r.progress)),
+                    coord: { latitude: r.station.latitude, longitude: r.station.longitude },
+                });
+            }
+        });
+
         const points = [
             { distKm: 0, progress: 0, coord: { latitude: origin.latitude, longitude: origin.longitude } },
-            ...stops.map((s) => ({
-                distKm: s.distanceFromOriginKm,
-                progress: Math.max(0, Math.min(1, s.progress)),
-                coord: { latitude: s.station.latitude, longitude: s.station.longitude },
-            })),
+            ...Array.from(byId.values()),
             { distKm: plan.totalDistanceKm, progress: 1, coord: { latitude: destination.latitude, longitude: destination.longitude } },
         ].sort((a, b) => a.distKm - b.distKm);
 
-        const dryThresholdKm = Math.min(90, Math.max(60, Math.round(usableRange * 0.4)));
+        const dryThresholdKm = 50;
         const out: {
             id: string;
             gapKm: number;
@@ -317,7 +329,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
             const a = points[i - 1];
             const b = points[i];
             const gapKm = Math.round(b.distKm - a.distKm);
-            if (gapKm < dryThresholdKm) continue;
+            if (gapKm <= dryThresholdKm) continue;
 
             const idxA = Math.max(0, Math.min(coords.length - 1, Math.round(a.progress * (coords.length - 1))));
             const idxB = Math.max(idxA, Math.min(coords.length - 1, Math.round(b.progress * (coords.length - 1))));
@@ -331,7 +343,91 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
             out.push({ id: `dry-${i}`, gapKm, coordinates: segCoords, midpoint });
         }
         return out;
-    }, [route.coordinates, stops, origin, destination, plan.totalDistanceKm, usableRange]);
+    }, [route.coordinates, plan.stops, plan.recommendedStations, plan.backupStations, plan.destinationStations, origin, destination, plan.totalDistanceKm]);
+
+    const renderReachWarning = (removedName?: string, restoreId?: string, compact = false) => {
+        if (!tripReachability.cantReach && !tripReachability.lowBuffer) return null;
+        const isCritical = tripReachability.cantReach;
+        return (
+            <View
+                style={[
+                    styles.warnCard,
+                    compact && styles.warnCardInline,
+                    {
+                        backgroundColor: isCritical
+                            ? isDark
+                                ? 'rgba(220,38,38,0.16)'
+                                : 'rgba(220,38,38,0.10)'
+                            : isDark
+                            ? 'rgba(245,158,11,0.16)'
+                            : 'rgba(245,158,11,0.12)',
+                        borderColor: isCritical ? 'rgba(220,38,38,0.45)' : 'rgba(245,158,11,0.45)',
+                    },
+                ]}
+            >
+                <View style={styles.warnRow}>
+                    <AlertCircle size={17} color={isCritical ? '#DC2626' : '#D97706'} strokeWidth={2.4} />
+                    <View style={{ flex: 1 }}>
+                        <ThemedText
+                            style={[
+                                styles.warnTitle,
+                                { color: isCritical ? (isDark ? '#FCA5A5' : '#B91C1C') : isDark ? '#FCD34D' : '#92400E' },
+                            ]}
+                        >
+                            {isCritical ? `Can't reach ${destination.label}` : `Low battery buffer (${tripReachability.arrivalSoc}%)`}
+                        </ThemedText>
+                        <ThemedText style={[styles.warnBody, { color: colors.textMuted }]}>
+                            {isCritical
+                                ? tripReachability.strandedAt
+                                    ? `Removing ${removedName ?? 'this planned charger'} leaves you ~${tripReachability.shortfallKm} km short before ${tripReachability.strandedAt}. Add another useful charger.`
+                                    : `Removing ${removedName ?? 'this planned charger'} leaves your range ~${tripReachability.shortfallKm} km short to reach ${destination.label}. Add another useful charger.`
+                                : `Removing ${removedName ?? 'this planned charger'} leaves less than your ${arriveSoc}% arrival buffer.`}
+                        </ThemedText>
+                    </View>
+                </View>
+                <View style={styles.warnActions}>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                            if (restoreId) {
+                                restorePlannedStopById(restoreId);
+                            } else {
+                                tap();
+                                setRemovedPlannedStops([]);
+                            }
+                        }}
+                        style={[styles.warnBtn, { backgroundColor: isCritical ? '#DC2626' : '#D97706' }]}
+                    >
+                        <RotateCcw size={12} color="#FFFFFF" />
+                        <ThemedText style={styles.warnBtnText}>Restore planned</ThemedText>
+                    </Pressable>
+                    {!showChargers ? (
+                        <Pressable
+                            accessibilityRole="button"
+                            onPress={() => {
+                                tap();
+                                setShowChargers(true);
+                            }}
+                            style={[
+                                styles.warnBtnOutline,
+                                { borderColor: isCritical ? 'rgba(220,38,38,0.45)' : 'rgba(217,119,6,0.45)' },
+                            ]}
+                        >
+                            <Plus size={12} color={isCritical ? '#DC2626' : '#D97706'} />
+                            <ThemedText
+                                style={[
+                                    styles.warnBtnOutlineText,
+                                    { color: isCritical ? (isDark ? '#FCA5A5' : '#B91C1C') : isDark ? '#FCD34D' : '#92400E' },
+                                ]}
+                            >
+                                Add another charger
+                            </ThemedText>
+                        </Pressable>
+                    ) : null}
+                </View>
+            </View>
+        );
+    };
 
     /* ── Draggable bottom sheet (min / mid / max) ── */
     const SNAP_MIN = 138 + Math.max(insets.bottom, 10);
@@ -609,89 +705,6 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                         ))}
                     </View>
 
-                    {tripReachability.cantReach || tripReachability.lowBuffer ? (
-                        <View
-                            style={[
-                                styles.warnCard,
-                                {
-                                    backgroundColor: tripReachability.cantReach
-                                        ? isDark
-                                            ? 'rgba(220,38,38,0.16)'
-                                            : 'rgba(220,38,38,0.10)'
-                                        : isDark
-                                        ? 'rgba(245,158,11,0.16)'
-                                        : 'rgba(245,158,11,0.12)',
-                                    borderColor: tripReachability.cantReach ? 'rgba(220,38,38,0.45)' : 'rgba(245,158,11,0.45)',
-                                },
-                            ]}
-                        >
-                            <View style={styles.warnRow}>
-                                <AlertCircle
-                                    size={18}
-                                    color={tripReachability.cantReach ? '#DC2626' : '#D97706'}
-                                    strokeWidth={2.4}
-                                />
-                                <View style={{ flex: 1 }}>
-                                    <ThemedText
-                                        style={[
-                                            styles.warnTitle,
-                                            { color: tripReachability.cantReach ? (isDark ? '#FCA5A5' : '#B91C1C') : isDark ? '#FCD34D' : '#92400E' },
-                                        ]}
-                                    >
-                                        {tripReachability.cantReach
-                                            ? `Can't reach ${destination.label}`
-                                            : `Low battery buffer (${tripReachability.arrivalSoc}%)`}
-                                    </ThemedText>
-                                    <ThemedText style={[styles.warnBody, { color: colors.textMuted }]}>
-                                        {tripReachability.cantReach
-                                            ? tripReachability.strandedAt
-                                                ? `You may run out of charge ~${tripReachability.shortfallKm} km before ${tripReachability.strandedAt}. Add a charger along the route.`
-                                                : `Your range is ~${tripReachability.shortfallKm} km short to reach ${destination.label}. Add a charger along the route.`
-                                            : `Removing a charging stop leaves less than your ${arriveSoc}% buffer on arrival.`}
-                                    </ThemedText>
-                                </View>
-                            </View>
-                            <View style={styles.warnActions}>
-                                {removedPlannedStops.length > 0 ? (
-                                    <Pressable
-                                        accessibilityRole="button"
-                                        onPress={() => {
-                                            tap();
-                                            setRemovedPlannedStops([]);
-                                        }}
-                                        style={[styles.warnBtn, { backgroundColor: tripReachability.cantReach ? '#DC2626' : '#D97706' }]}
-                                    >
-                                        <RotateCcw size={12} color="#FFFFFF" />
-                                        <ThemedText style={styles.warnBtnText}>Restore planned charger</ThemedText>
-                                    </Pressable>
-                                ) : null}
-                                {!showChargers ? (
-                                    <Pressable
-                                        accessibilityRole="button"
-                                        onPress={() => {
-                                            tap();
-                                            setShowChargers(true);
-                                        }}
-                                        style={[
-                                            styles.warnBtnOutline,
-                                            { borderColor: tripReachability.cantReach ? 'rgba(220,38,38,0.45)' : 'rgba(217,119,6,0.45)' },
-                                        ]}
-                                    >
-                                        <Plus size={12} color={tripReachability.cantReach ? '#DC2626' : '#D97706'} />
-                                        <ThemedText
-                                            style={[
-                                                styles.warnBtnOutlineText,
-                                                { color: tripReachability.cantReach ? (isDark ? '#FCA5A5' : '#B91C1C') : isDark ? '#FCD34D' : '#92400E' },
-                                            ]}
-                                        >
-                                            Add charger
-                                        </ThemedText>
-                                    </Pressable>
-                                ) : null}
-                            </View>
-                        </View>
-                    ) : null}
-
                     {/* Chargers along the route (collapsible) */}
                     {plan.recommendedStations.length > 0 ? (
                         <View style={styles.block}>
@@ -729,76 +742,80 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                     <ThemedText style={[styles.hint, { color: colors.textMuted }]}>Tap + Add to include stops or the red × to remove</ThemedText>
                                     {recommended.map((rec) => {
                                         const isAuto = plan.stops.some((s) => s.station.id === rec.station.id);
-                                        const plannedActive = isAuto && !removedPlannedStops.includes(rec.station.id);
+                                        const removedAuto = isAuto && removedPlannedStops.includes(rec.station.id);
+                                        const plannedActive = isAuto && !removedAuto;
                                         const added = !isAuto && extraStops.includes(rec.station.id);
                                         const inPlan = plannedActive || added;
                                         return (
-                                            <View key={`rec-${rec.station.id}`} style={[styles.rec, { backgroundColor: inPlan ? colors.primarySoft : glassInner, borderColor: inPlan ? colors.primary : 'transparent' }]}>
-                                                <Pressable
-                                                    accessibilityRole="button"
-                                                    onPress={() => navigation.navigate('StationDetails', { stationId: rec.station.id, stationSnapshot: rec.station })}
-                                                    style={styles.recInfo}
-                                                >
-                                                    <View style={[styles.recAvatar, { backgroundColor: inPlan ? VIOLET : colors.primarySoft }]}>
-                                                        <Zap size={14} color={inPlan ? '#FFFFFF' : colors.violet} />
-                                                    </View>
-                                                    <View style={{ flex: 1 }}>
-                                                        <ThemedText style={[styles.recName, { color: colors.text }]} numberOfLines={1}>{rec.station.name}</ThemedText>
-                                                        <ThemedText style={[styles.recMeta, { color: colors.textMuted }]} numberOfLines={1}>
-                                                            {rec.distanceFromOriginKm} km from start • {rec.connector.power} kW • ₹{rec.bestPricePerKWh}/kWh
-                                                        </ThemedText>
-                                                    </View>
-                                                </Pressable>
-                                                {plannedActive ? (
-                                                    <View style={styles.recActions}>
-                                                        <View style={[styles.planned, { backgroundColor: colors.primarySoft }]}>
-                                                            <Check size={12} color={colors.violet} />
-                                                            <ThemedText style={[styles.plannedText, { color: colors.violet }]}>Planned</ThemedText>
-                                                        </View>
-                                                        <Pressable
-                                                            accessibilityRole="button"
-                                                            accessibilityLabel={`Remove planned charger ${rec.station.name}`}
-                                                            hitSlop={6}
-                                                            onPress={() => removeStopById(rec.station.id)}
-                                                            style={({ pressed }) => [styles.removeXBtn, { opacity: pressed ? 0.7 : 1 }]}
-                                                        >
-                                                            <X size={14} color="#DC2626" strokeWidth={2.6} />
-                                                        </Pressable>
-                                                    </View>
-                                                ) : added ? (
-                                                    <View style={styles.recActions}>
-                                                        <View style={[styles.addBtn, { backgroundColor: SOFT }]}>
-                                                            <Check size={13} color={INK} />
-                                                            <ThemedText style={[styles.addText, { color: INK }]}>Added</ThemedText>
-                                                        </View>
-                                                        <Pressable
-                                                            accessibilityRole="button"
-                                                            accessibilityLabel={`Remove added charger ${rec.station.name}`}
-                                                            hitSlop={6}
-                                                            onPress={() => removeStopById(rec.station.id)}
-                                                            style={({ pressed }) => [styles.removeXBtn, { opacity: pressed ? 0.7 : 1 }]}
-                                                        >
-                                                            <X size={14} color="#DC2626" strokeWidth={2.6} />
-                                                        </Pressable>
-                                                    </View>
-                                                ) : (
+                                            <View key={`rec-${rec.station.id}`} style={styles.recGroup}>
+                                                <View style={[styles.rec, { backgroundColor: inPlan ? colors.primarySoft : glassInner, borderColor: inPlan ? colors.primary : 'transparent', marginBottom: removedAuto && (tripReachability.cantReach || tripReachability.lowBuffer) ? 0 : 8 }]}>
                                                     <Pressable
                                                         accessibilityRole="button"
-                                                        accessibilityLabel={`Add charger ${rec.station.name}`}
-                                                        onPress={() => {
-                                                            if (isAuto) {
-                                                                restorePlannedStopById(rec.station.id);
-                                                            } else {
-                                                                tap();
-                                                                setExtraStops((prev) => (prev.includes(rec.station.id) ? prev : [...prev, rec.station.id]));
-                                                            }
-                                                        }}
-                                                        style={[styles.addBtn, { backgroundColor: VIOLET }]}
+                                                        onPress={() => navigation.navigate('StationDetails', { stationId: rec.station.id, stationSnapshot: rec.station })}
+                                                        style={styles.recInfo}
                                                     >
-                                                        <Plus size={13} color="#FFFFFF" strokeWidth={2.5} />
-                                                        <ThemedText style={[styles.addText, { color: '#FFFFFF' }]}>Add</ThemedText>
+                                                        <View style={[styles.recAvatar, { backgroundColor: inPlan ? VIOLET : colors.primarySoft }]}>
+                                                            <Zap size={14} color={inPlan ? '#FFFFFF' : colors.violet} />
+                                                        </View>
+                                                        <View style={{ flex: 1 }}>
+                                                            <ThemedText style={[styles.recName, { color: colors.text }]} numberOfLines={1}>{rec.station.name}</ThemedText>
+                                                            <ThemedText style={[styles.recMeta, { color: colors.textMuted }]} numberOfLines={1}>
+                                                                {rec.distanceFromOriginKm} km from start • {rec.connector.power} kW • ₹{rec.bestPricePerKWh}/kWh
+                                                            </ThemedText>
+                                                        </View>
                                                     </Pressable>
-                                                )}
+                                                    {plannedActive ? (
+                                                        <View style={styles.recActions}>
+                                                            <View style={[styles.planned, { backgroundColor: colors.primarySoft }]}>
+                                                                <Check size={12} color={colors.violet} />
+                                                                <ThemedText style={[styles.plannedText, { color: colors.violet }]}>Planned</ThemedText>
+                                                            </View>
+                                                            <Pressable
+                                                                accessibilityRole="button"
+                                                                accessibilityLabel={`Remove planned charger ${rec.station.name}`}
+                                                                hitSlop={6}
+                                                                onPress={() => removeStopById(rec.station.id)}
+                                                                style={({ pressed }) => [styles.removeXBtn, { opacity: pressed ? 0.7 : 1 }]}
+                                                            >
+                                                                <X size={14} color="#DC2626" strokeWidth={2.6} />
+                                                            </Pressable>
+                                                        </View>
+                                                    ) : added ? (
+                                                        <View style={styles.recActions}>
+                                                            <View style={[styles.addBtn, { backgroundColor: SOFT }]}>
+                                                                <Check size={13} color={INK} />
+                                                                <ThemedText style={[styles.addText, { color: INK }]}>Added</ThemedText>
+                                                            </View>
+                                                            <Pressable
+                                                                accessibilityRole="button"
+                                                                accessibilityLabel={`Remove added charger ${rec.station.name}`}
+                                                                hitSlop={6}
+                                                                onPress={() => removeStopById(rec.station.id)}
+                                                                style={({ pressed }) => [styles.removeXBtn, { opacity: pressed ? 0.7 : 1 }]}
+                                                            >
+                                                                <X size={14} color="#DC2626" strokeWidth={2.6} />
+                                                            </Pressable>
+                                                        </View>
+                                                    ) : (
+                                                        <Pressable
+                                                            accessibilityRole="button"
+                                                            accessibilityLabel={`Add charger ${rec.station.name}`}
+                                                            onPress={() => {
+                                                                if (isAuto) {
+                                                                    restorePlannedStopById(rec.station.id);
+                                                                } else {
+                                                                    tap();
+                                                                    setExtraStops((prev) => (prev.includes(rec.station.id) ? prev : [...prev, rec.station.id]));
+                                                                }
+                                                            }}
+                                                            style={[styles.addBtn, { backgroundColor: VIOLET }]}
+                                                        >
+                                                            <Plus size={13} color="#FFFFFF" strokeWidth={2.5} />
+                                                            <ThemedText style={[styles.addText, { color: '#FFFFFF' }]}>Add</ThemedText>
+                                                        </Pressable>
+                                                    )}
+                                                </View>
+                                                {removedAuto ? renderReachWarning(rec.station.name, rec.station.id, true) : null}
                                             </View>
                                         );
                                     })}
@@ -880,6 +897,9 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                 </ThemedText>
                             </View>
                         </View>
+                        {!showChargers || !recommended.some((r) => removedPlannedStops.includes(r.station.id))
+                            ? renderReachWarning(undefined, undefined, false)
+                            : null}
                     </View>
 
                     {/* Route elevation graph (collapsible below Journey Itinerary) */}
@@ -1180,6 +1200,8 @@ const styles = StyleSheet.create({
     kpiValue: { fontSize: 16, fontWeight: '700', marginTop: 4 },
     hint: { fontFamily: FONT_FAMILIES.medium, fontSize: 12, marginBottom: 8, marginLeft: 2.0 },
     rec: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 16, borderWidth: 1, marginBottom: 8 },
+    recGroup: { marginBottom: 0 },
+    warnCardInline: { marginTop: 6, marginBottom: 10 },
     recInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
     recAvatar: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     recName: { fontFamily: FONT_FAMILIES.bold, fontSize: 14 },
