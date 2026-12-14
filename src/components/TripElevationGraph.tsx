@@ -28,6 +28,11 @@ export interface TripElevationGraphProps {
     style?: StyleProp<ViewStyle>;
 }
 
+function shortPlaceName(label: string, max = 16): string {
+    const clean = label.replace(/Hydra\s+Charging\s+Station\s*/i, '').trim() || label;
+    return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
 /**
  * Computes clean cubic Bezier SVG path segments through normalized terrain points
  * so the elevation curve looks smooth and passes cleanly through every waypoint.
@@ -57,8 +62,8 @@ function buildTerrainPaths(
 }
 
 /**
- * Interactive-style Trip Elevation Profile SVG chart rendered inside the Trip Planner sheet.
- * Displays terrain altitude (m) across trip distance (km), gain/loss badges, EV climb impact, and milestone altitudes.
+ * Horizontally scrollable Trip Elevation Profile SVG chart rendered inside the collapsible Trip Planner section.
+ * Features a pinned Y-axis, wide scrollable terrain curve, top charger markers, and place names along the route.
  */
 export function TripElevationGraph({
     waypoints,
@@ -73,7 +78,7 @@ export function TripElevationGraph({
     const { colors, isDark } = useAppTheme();
     const rawId = useId();
     const gradId = `elevFill_${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-    const [chartW, setChartW] = useState(0);
+    const [viewportW, setViewportW] = useState(0);
 
     const safeDist = Math.max(1, totalDistanceKm);
     const safePoints = useMemo(() => {
@@ -127,16 +132,18 @@ export function TripElevationGraph({
         return samples;
     }, [safePoints]);
 
-    const H = 166;
-    const padL = 42;
-    const padR = 14;
-    const padT = 48;
-    const padB = 22;
-    const plotW = Math.max(1, chartW - padL - padR);
+    const Y_AXIS_W = 42;
+    const H = 188;
+    const padX = 52;
+    const padT = 46;
+    const padB = 38;
+    const scrollAreaW = Math.max(1, viewportW - Y_AXIS_W);
+    const canvasW = Math.max(scrollAreaW, Math.max(540, safePoints.length * 165));
+    const plotW = Math.max(1, canvasW - padX * 2);
     const plotH = Math.max(1, H - padT - padB);
     const baselineY = padT + plotH;
 
-    const xOf = (km: number) => padL + (Math.max(0, Math.min(safeDist, km)) / safeDist) * plotW;
+    const xOf = (km: number) => padX + (Math.max(0, Math.min(safeDist, km)) / safeDist) * plotW;
     const yOf = (altM: number) => {
         const span = Math.max(1, axisMax - axisMin);
         const frac = (altM - axisMin) / span;
@@ -150,9 +157,8 @@ export function TripElevationGraph({
     }));
     const { lineD, areaD } = buildTerrainPaths(coords, baselineY);
 
-    // Precompute non-overlapping charger marker positions above each stop point on the curve
     const stopMarkers = useMemo(() => {
-        if (chartW <= 40) return [];
+        if (viewportW <= 40) return [];
         const rawStops = coords
             .filter((p) => p.waypoint?.type === 'stop')
             .map((p, idx) => ({ ...p, stopIndex: idx + 1, wp: p.waypoint! }));
@@ -173,15 +179,14 @@ export function TripElevationGraph({
             const badgeW = 64;
             const badgeH = 19;
             const idealX = item.x - badgeW / 2;
-            const badgeX = Math.max(padL, Math.min(chartW - padR - badgeW, idealX));
-            // Sit along the top band of the elevation graph and stagger into upper lane if horizontal collision occurs
-            let badgeY = 24;
+            const badgeX = Math.max(8, Math.min(canvasW - 8 - badgeW, idealX));
+            let badgeY = 23;
 
             for (const prev of placed) {
                 const overlapX = badgeX < prev.badgeX + prev.badgeW + 4 && badgeX + badgeW + 4 > prev.badgeX;
                 const overlapY = Math.abs(badgeY - prev.badgeY) < badgeH + 2;
                 if (overlapX && overlapY) {
-                    badgeY = prev.badgeY >= 14 ? 2 : 24;
+                    badgeY = prev.badgeY >= 14 ? 2 : 23;
                 }
             }
 
@@ -199,7 +204,7 @@ export function TripElevationGraph({
         });
 
         return placed;
-    }, [coords, chartW, padL, padR, padT]);
+    }, [coords, viewportW, canvasW]);
 
     const gridColor = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)';
     const labelColor = colors.textMuted;
@@ -208,12 +213,11 @@ export function TripElevationGraph({
             ? `Steep ascent (+${netDeltaM}m) • reserve extra battery for climbing`
             : netDeltaM <= -250
             ? `Net descent (${netDeltaM}m) • regenerative braking boosts range`
-            : `Peak altitude ${rawMax}m • balanced highway terrain`;
+            : `Peak altitude ${rawMax}m • min ${rawMin}m along route`;
 
     return (
         <View style={[styles.card, style]}>
             <View style={styles.headRow}>
-                <ThemedText style={[styles.title, { color: colors.text }]}>Elevation Profile</ThemedText>
                 <View style={styles.statPills}>
                     <View style={[styles.statPill, { backgroundColor: isDark ? 'rgba(245,158,11,0.16)' : 'rgba(245,158,11,0.12)' }]}>
                         <ThemedText style={[styles.statText, { color: isDark ? '#FCD34D' : '#B45309' }]}>
@@ -226,41 +230,28 @@ export function TripElevationGraph({
                         </ThemedText>
                     </View>
                 </View>
+                <ThemedText style={[styles.swipeHint, { color: colors.textMuted }]}>Swipe graph ↔</ThemedText>
             </View>
 
             <View
-                style={{ height: H, marginTop: 6 }}
+                style={styles.chartRow}
                 onLayout={(e) => {
                     const w = Math.floor(e.nativeEvent.layout.width);
-                    if (w > 0 && w !== chartW) setChartW(w);
+                    if (w > 0 && w !== viewportW) setViewportW(w);
                 }}
             >
-                {chartW > 40 ? (
-                    <Svg width={chartW} height={H}>
-                        <Defs>
-                            <SvgGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                                <Stop offset="0" stopColor={accentColor} stopOpacity="0.34" />
-                                <Stop offset="1" stopColor={accentColor} stopOpacity="0.03" />
-                            </SvgGradient>
-                        </Defs>
-
-                        {[
-                            { val: axisMax, y: yOf(axisMax) },
-                            { val: axisMid, y: yOf(axisMid) },
-                            { val: axisMin, y: yOf(axisMin) },
-                        ].map((g) => (
-                            <React.Fragment key={`grid-${g.val}`}>
-                                <Line
-                                    x1={padL}
-                                    y1={g.y}
-                                    x2={chartW - padR}
-                                    y2={g.y}
-                                    stroke={gridColor}
-                                    strokeWidth={1}
-                                    strokeDasharray="3 4"
-                                />
+                {viewportW > 60 ? (
+                    <>
+                        {/* Fixed Left Y-Axis */}
+                        <Svg width={Y_AXIS_W} height={H}>
+                            {[
+                                { val: axisMax, y: yOf(axisMax) },
+                                { val: axisMid, y: yOf(axisMid) },
+                                { val: axisMin, y: yOf(axisMin) },
+                            ].map((g) => (
                                 <SvgText
-                                    x={padL - 6}
+                                    key={`yaxis-${g.val}`}
+                                    x={Y_AXIS_W - 6}
                                     y={g.y + 3.5}
                                     fill={labelColor}
                                     fontSize={9.5}
@@ -269,184 +260,171 @@ export function TripElevationGraph({
                                 >
                                     {g.val}m
                                 </SvgText>
-                            </React.Fragment>
-                        ))}
+                            ))}
+                        </Svg>
 
-                        {areaD ? <Path d={areaD} fill={`url(#${gradId})`} /> : null}
+                        {/* Horizontally Scrollable Terrain Curve & Place Markers */}
+                        <ScrollView
+                            horizontal
+                            nestedScrollEnabled
+                            showsHorizontalScrollIndicator
+                            style={{ flex: 1 }}
+                            contentContainerStyle={{ width: canvasW }}
+                        >
+                            <Svg width={canvasW} height={H}>
+                                <Defs>
+                                    <SvgGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                                        <Stop offset="0" stopColor={accentColor} stopOpacity="0.34" />
+                                        <Stop offset="1" stopColor={accentColor} stopOpacity="0.03" />
+                                    </SvgGradient>
+                                </Defs>
 
-                        {/* Vertical charger guide lines from top marker down through the curve point */}
-                        {stopMarkers.map((m) => (
-                            <Line
-                                key={`stem-${m.id}`}
-                                x1={m.pointX}
-                                y1={m.badgeY + m.badgeH}
-                                x2={m.pointX}
-                                y2={baselineY}
-                                stroke={stopAccentColor}
-                                strokeOpacity={0.55}
-                                strokeWidth={1.25}
-                                strokeDasharray="3 3"
-                            />
-                        ))}
-
-                        {lineD ? (
-                            <Path
-                                d={lineD}
-                                fill="none"
-                                stroke={accentColor}
-                                strokeWidth={2.5}
-                                strokeLinecap="round"
-                            />
-                        ) : null}
-
-                        {coords
-                            .filter((p) => Boolean(p.waypoint))
-                            .map((p, idx) => {
-                                const wp = p.waypoint!;
-                                if (wp.type === 'stop') {
+                                {[axisMax, axisMid, axisMin].map((val) => {
+                                    const y = yOf(val);
                                     return (
-                                        <G key={`wp-dot-${wp.id}-${idx}`}>
-                                            <Circle
-                                                cx={p.x}
-                                                cy={p.y}
-                                                r={8}
-                                                fill={stopAccentColor}
-                                                fillOpacity={0.26}
+                                        <Line
+                                            key={`grid-${val}`}
+                                            x1={0}
+                                            y1={y}
+                                            x2={canvasW}
+                                            y2={y}
+                                            stroke={gridColor}
+                                            strokeWidth={1}
+                                            strokeDasharray="3 4"
+                                        />
+                                    );
+                                })}
+
+                                {areaD ? <Path d={areaD} fill={`url(#${gradId})`} /> : null}
+
+                                {/* Vertical charger guide lines linking top pin -> elevation point -> place label */}
+                                {stopMarkers.map((m) => (
+                                    <Line
+                                        key={`stem-${m.id}`}
+                                        x1={m.pointX}
+                                        y1={m.badgeY + m.badgeH}
+                                        x2={m.pointX}
+                                        y2={baselineY}
+                                        stroke={stopAccentColor}
+                                        strokeOpacity={0.55}
+                                        strokeWidth={1.25}
+                                        strokeDasharray="3 3"
+                                    />
+                                ))}
+
+                                {lineD ? (
+                                    <Path
+                                        d={lineD}
+                                        fill="none"
+                                        stroke={accentColor}
+                                        strokeWidth={2.5}
+                                        strokeLinecap="round"
+                                    />
+                                ) : null}
+
+                                {/* Curve waypoint points & place labels underneath */}
+                                {coords
+                                    .filter((p) => Boolean(p.waypoint))
+                                    .map((p, idx) => {
+                                        const wp = p.waypoint!;
+                                        const dotFill =
+                                            wp.type === 'start'
+                                                ? accentColor
+                                                : wp.type === 'stop'
+                                                ? stopAccentColor
+                                                : isDark
+                                                ? '#FFFFFF'
+                                                : '#0F172A';
+                                        const placeText = shortPlaceName(wp.label, 16);
+                                        const metaText = `${Math.round(wp.distanceKm)} km • ${Math.round(wp.altitudeM)}m`;
+                                        return (
+                                            <G key={`wp-${wp.id}-${idx}`}>
+                                                {wp.type === 'stop' ? (
+                                                    <Circle
+                                                        cx={p.x}
+                                                        cy={p.y}
+                                                        r={8}
+                                                        fill={stopAccentColor}
+                                                        fillOpacity={0.26}
+                                                    />
+                                                ) : null}
+                                                <Circle
+                                                    cx={p.x}
+                                                    cy={p.y}
+                                                    r={wp.type === 'stop' ? 4.75 : 4}
+                                                    fill={dotFill}
+                                                    stroke={isDark ? '#111827' : '#FFFFFF'}
+                                                    strokeWidth={2}
+                                                />
+                                                <SvgText
+                                                    x={p.x}
+                                                    y={baselineY + 15}
+                                                    fill={colors.text}
+                                                    fontSize={10}
+                                                    fontWeight="700"
+                                                    textAnchor="middle"
+                                                >
+                                                    {placeText}
+                                                </SvgText>
+                                                <SvgText
+                                                    x={p.x}
+                                                    y={baselineY + 28}
+                                                    fill={labelColor}
+                                                    fontSize={9}
+                                                    fontWeight="600"
+                                                    textAnchor="middle"
+                                                >
+                                                    {metaText}
+                                                </SvgText>
+                                            </G>
+                                        );
+                                    })}
+
+                                {/* Top charger marker badges above each stop on the elevation curve */}
+                                {stopMarkers.map((m) => {
+                                    const boltX = m.badgeX + 8;
+                                    const boltY = m.badgeY + 4;
+                                    const boltPath = `M${boltX + 4.5} ${boltY} L${boltX} ${boltY + 6.5} L${boltX + 3.5} ${boltY + 6.5} L${boltX + 2.5} ${boltY + 12} L${boltX + 8} ${boltY + 5} L${boltX + 4.2} ${boltY + 5} Z`;
+                                    const ptrX = Math.max(m.badgeX + 10, Math.min(m.badgeX + m.badgeW - 10, m.pointX));
+                                    const ptrY = m.badgeY + m.badgeH;
+                                    return (
+                                        <G key={`marker-${m.id}`}>
+                                            <Polygon
+                                                points={`${ptrX - 4},${ptrY - 1} ${ptrX + 4},${ptrY - 1} ${ptrX},${ptrY + 4}`}
+                                                fill="#0B0B0F"
                                             />
-                                            <Circle
-                                                cx={p.x}
-                                                cy={p.y}
-                                                r={4.75}
-                                                fill={stopAccentColor}
-                                                stroke={isDark ? '#111827' : '#FFFFFF'}
-                                                strokeWidth={2}
+                                            <Rect
+                                                x={m.badgeX}
+                                                y={m.badgeY}
+                                                width={m.badgeW}
+                                                height={m.badgeH}
+                                                rx={9.5}
+                                                fill="#0B0B0F"
+                                                stroke={stopAccentColor}
+                                                strokeWidth={1.5}
                                             />
+                                            <Path d={boltPath} fill={stopAccentColor} />
+                                            <SvgText
+                                                x={m.badgeX + 21}
+                                                y={m.badgeY + 13}
+                                                fill="#FFFFFF"
+                                                fontSize={10}
+                                                fontWeight="800"
+                                                textAnchor="start"
+                                            >
+                                                {`Stop ${m.stopIndex}`}
+                                            </SvgText>
                                         </G>
                                     );
-                                }
-                                const dotFill =
-                                    wp.type === 'start'
-                                        ? accentColor
-                                        : isDark
-                                        ? '#FFFFFF'
-                                        : '#0F172A';
-                                return (
-                                    <Circle
-                                        key={`wp-dot-${wp.id}-${idx}`}
-                                        cx={p.x}
-                                        cy={p.y}
-                                        r={4}
-                                        fill={dotFill}
-                                        stroke={isDark ? '#111827' : '#FFFFFF'}
-                                        strokeWidth={1.75}
-                                    />
-                                );
-                            })}
-
-                        {/* Charger marker badges anchored above each stop point on the elevation curve */}
-                        {stopMarkers.map((m) => {
-                            const boltX = m.badgeX + 8;
-                            const boltY = m.badgeY + 4;
-                            const boltPath = `M${boltX + 4.5} ${boltY} L${boltX} ${boltY + 6.5} L${boltX + 3.5} ${boltY + 6.5} L${boltX + 2.5} ${boltY + 12} L${boltX + 8} ${boltY + 5} L${boltX + 4.2} ${boltY + 5} Z`;
-                            const ptrX = Math.max(m.badgeX + 10, Math.min(m.badgeX + m.badgeW - 10, m.pointX));
-                            const ptrY = m.badgeY + m.badgeH;
-                            return (
-                                <G key={`marker-${m.id}`}>
-                                    <Polygon
-                                        points={`${ptrX - 4},${ptrY - 1} ${ptrX + 4},${ptrY - 1} ${ptrX},${ptrY + 4}`}
-                                        fill="#0B0B0F"
-                                    />
-                                    <Rect
-                                        x={m.badgeX}
-                                        y={m.badgeY}
-                                        width={m.badgeW}
-                                        height={m.badgeH}
-                                        rx={10}
-                                        fill="#0B0B0F"
-                                        stroke={stopAccentColor}
-                                        strokeWidth={1.5}
-                                    />
-                                    <Path d={boltPath} fill={stopAccentColor} />
-                                    <SvgText
-                                        x={m.badgeX + 21}
-                                        y={m.badgeY + 13.5}
-                                        fill="#FFFFFF"
-                                        fontSize={10}
-                                        fontWeight="800"
-                                        textAnchor="start"
-                                    >
-                                        {`Stop ${m.stopIndex}`}
-                                    </SvgText>
-                                </G>
-                            );
-                        })}
-
-                        <SvgText x={padL} y={H - 4} fill={labelColor} fontSize={9.5} fontWeight="600" textAnchor="start">
-                            0 km
-                        </SvgText>
-                        <SvgText
-                            x={padL + plotW / 2}
-                            y={H - 4}
-                            fill={labelColor}
-                            fontSize={9.5}
-                            fontWeight="600"
-                            textAnchor="middle"
-                        >
-                            {Math.round(safeDist / 2)} km
-                        </SvgText>
-                        <SvgText
-                            x={chartW - padR}
-                            y={H - 4}
-                            fill={labelColor}
-                            fontSize={9.5}
-                            fontWeight="600"
-                            textAnchor="end"
-                        >
-                            {Math.round(safeDist)} km
-                        </SvgText>
-                    </Svg>
+                                })}
+                            </Svg>
+                        </ScrollView>
+                    </>
                 ) : null}
             </View>
 
-            <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.wpChips}
-            >
-                {safePoints.map((wp, idx) => {
-                    const dotColor =
-                        wp.type === 'start'
-                            ? accentColor
-                            : wp.type === 'stop'
-                            ? stopAccentColor
-                            : isDark
-                            ? '#FFFFFF'
-                            : '#0F172A';
-                    return (
-                        <View
-                            key={`wp-chip-${wp.id}-${idx}`}
-                            style={[
-                                styles.wpChip,
-                                {
-                                    backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)',
-                                },
-                            ]}
-                        >
-                            <View style={[styles.wpDot, { backgroundColor: dotColor }]} />
-                            <ThemedText style={[styles.wpLabel, { color: colors.text }]} numberOfLines={1}>
-                                {wp.type === 'start'
-                                    ? `Start · ${Math.round(wp.altitudeM)}m`
-                                    : wp.type === 'destination'
-                                    ? `End · ${Math.round(wp.altitudeM)}m`
-                                    : `Stop ${idx}: ${wp.label} · ${Math.round(wp.altitudeM)}m`}
-                            </ThemedText>
-                        </View>
-                    );
-                })}
-            </ScrollView>
-
             <ThemedText style={[styles.note, { color: colors.textMuted }]}>
-                {climbNote} (min {rawMin}m • max {rawMax}m)
+                {climbNote}
             </ThemedText>
         </View>
     );
@@ -455,17 +433,14 @@ export function TripElevationGraph({
 const styles = StyleSheet.create({
     card: {
         borderRadius: 16,
-        padding: 14,
+        padding: 12,
     },
     headRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 8,
-    },
-    title: {
-        fontFamily: FONT_FAMILIES.bold,
-        fontSize: 14.5,
+        marginBottom: 4,
     },
     statPills: {
         flexDirection: 'row',
@@ -481,32 +456,18 @@ const styles = StyleSheet.create({
         fontFamily: FONT_FAMILIES.bold,
         fontSize: 11,
     },
-    wpChips: {
-        flexDirection: 'row',
-        gap: 6,
-        marginTop: 8,
-    },
-    wpChip: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 8,
-    },
-    wpDot: {
-        width: 7,
-        height: 7,
-        borderRadius: 3.5,
-    },
-    wpLabel: {
+    swipeHint: {
         fontFamily: FONT_FAMILIES.semiBold,
         fontSize: 11,
+    },
+    chartRow: {
+        flexDirection: 'row',
+        height: 188,
     },
     note: {
         fontFamily: FONT_FAMILIES.medium,
         fontSize: 11.5,
-        marginTop: 8,
+        marginTop: 6,
         lineHeight: 16,
     },
 });

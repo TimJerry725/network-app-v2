@@ -20,6 +20,7 @@ import * as Haptics from 'expo-haptics';
 import {
     AlertCircle,
     ArrowLeftRight,
+    ArrowUpRight,
     Bookmark,
     BookmarkCheck,
     Check,
@@ -127,6 +128,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const [filters, setFilters] = useState<MapFilterState>(DEFAULT_MAP_FILTERS);
     const [showFilters, setShowFilters] = useState(false);
     const [showChargers, setShowChargers] = useState(false);
+    const [showElevation, setShowElevation] = useState(false);
 
     useEffect(() => {
         setExtraStops([]);
@@ -682,18 +684,6 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                         </View>
                     ) : null}
 
-                    {/* Route elevation graph */}
-                    <TripElevationGraph
-                        waypoints={elevationData.waypoints}
-                        totalDistanceKm={plan.totalDistanceKm}
-                        gainM={elevationData.gainM}
-                        lossM={elevationData.lossM}
-                        netDeltaM={elevationData.netDeltaM}
-                        accentColor={VIOLET}
-                        stopAccentColor={SOFT}
-                        style={{ backgroundColor: colors.background, marginTop: 12 }}
-                    />
-
                     {/* Chargers along the route (collapsible) */}
                     {plan.recommendedStations.length > 0 ? (
                         <View style={styles.block}>
@@ -882,6 +872,43 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                                 </ThemedText>
                             </View>
                         </View>
+                    </View>
+
+                    {/* Route elevation graph (collapsible below Journey Itinerary) */}
+                    <View style={styles.block}>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ expanded: showElevation }}
+                            onPress={() => {
+                                tap();
+                                setShowElevation((v) => !v);
+                            }}
+                            style={[styles.trigger, { backgroundColor: colors.background, borderColor: triggerBorder(showElevation) }]}
+                        >
+                            <View style={styles.triggerLeft}>
+                                <ArrowUpRight size={14} color={colors.violet} />
+                                <ThemedText style={[styles.triggerTitle, { color: colors.text }]}>Elevation Profile</ThemedText>
+                            </View>
+                            <View style={styles.triggerRight}>
+                                <ThemedText style={[styles.triggerHint, { color: colors.textMuted }]}>
+                                    ↑ {elevationData.gainM}m • ↓ {elevationData.lossM}m
+                                </ThemedText>
+                                {showElevation ? <ChevronUp size={16} color={colors.text} /> : <ChevronDown size={16} color={colors.text} />}
+                            </View>
+                        </Pressable>
+
+                        {showElevation ? (
+                            <TripElevationGraph
+                                waypoints={elevationData.waypoints}
+                                totalDistanceKm={plan.totalDistanceKm}
+                                gainM={elevationData.gainM}
+                                lossM={elevationData.lossM}
+                                netDeltaM={elevationData.netDeltaM}
+                                accentColor={VIOLET}
+                                stopAccentColor={SOFT}
+                                style={{ backgroundColor: colors.background, marginTop: 8 }}
+                            />
+                        ) : null}
                     </View>
 
                     <PulseButton variant="violet" title="Start navigation" icon={<Navigation size={17} color="#FFFFFF" fill="#FFFFFF" />} onPress={startNavigation} style={{ marginTop: 24 }} />
