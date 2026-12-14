@@ -440,21 +440,6 @@ export function VehicleFormFields({
             {/* Bento car preview tile: hidden by default until make & model are selected */}
             {make && model ? (
                 <Tile tone="white" padded={false} style={[styles.hero, styles.cardFrame, { height: heroH, borderColor: colors.border }]}>
-                    {!carImg.hasWhiteBackground ? (
-                        <ThemedText
-                            style={[
-                                styles.ghost,
-                                {
-                                    fontSize: Math.min(80, heroW / 4.2),
-                                    color: isDark ? 'rgba(255,255,255,0.06)' : '#EFEAE2',
-                                },
-                            ]}
-                            numberOfLines={1}
-                            adjustsFontSizeToFit
-                        >
-                            {model.split(' ')[0].toUpperCase()}
-                        </ThemedText>
-                    ) : null}
                     <View style={[styles.heroStage, carImg.hasWhiteBackground && styles.heroStageWhite]}>
                         <Animated.Image
                             key={`${make}-${model}`}
@@ -820,7 +805,6 @@ export function VehicleFormFields({
 const styles = StyleSheet.create({
     stack: { gap: 16 },
     hero: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    ghost: { position: 'absolute', top: 10, left: 12, right: 12, textAlign: 'center', fontFamily: FONT_FAMILIES.extraBold, letterSpacing: -3 },
     heroStage: {
         position: 'absolute',
         top: 0,
