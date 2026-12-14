@@ -72,6 +72,12 @@ export const EV_CATALOG: Record<string, { models: string[]; defaultBattery: numb
         defaultDcRate: 270,
         defaultRange: 450,
     },
+    'No Preview': {
+        models: ['No Preview'],
+        defaultBattery: 50,
+        defaultDcRate: 60,
+        defaultRange: 300,
+    },
     'Other': {
         models: ['Custom EV Model'],
         defaultBattery: 50,

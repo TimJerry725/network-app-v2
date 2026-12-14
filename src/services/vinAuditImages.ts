@@ -68,13 +68,25 @@ function setBoundedCache(key: string, value: string | null) {
     imageCache.set(key, value);
 }
 
+const NO_PREVIEW_MAKES = new Set(['other', 'no-preview']);
+const NO_PREVIEW_MODELS = new Set(['custom ev model', 'no preview']);
+
+/** Whether this vehicle is explicitly configured without a photo preview. */
+export function isNoPreviewVehicle(make?: string, model?: string): boolean {
+    const cleanMake = make ? slugifySegment(make) : '';
+    const cleanModel = model ? model.trim().toLowerCase() : '';
+    return NO_PREVIEW_MAKES.has(cleanMake) || NO_PREVIEW_MODELS.has(cleanModel);
+}
+
 /** Build ordered candidate `year_make_model` IDs accepted by VinAudit's `id` parameter. */
 export function buildVinAuditSpecIds(make: string, model: string, year?: string): string[] {
+    if (isNoPreviewVehicle(make, model)) return [];
+
     const cleanMake = slugifySegment(make);
-    if (!cleanMake || cleanMake === 'other') return [];
+    if (!cleanMake) return [];
 
     const trimmedModel = model.trim();
-    if (!trimmedModel || trimmedModel.toLowerCase() === 'custom ev model') return [];
+    if (!trimmedModel) return [];
 
     const overrideSlugs = MODEL_SLUG_OVERRIDES[`${make.trim()}|${trimmedModel}`] ?? [];
     const primarySlug = slugifySegment(trimmedModel);
@@ -163,7 +175,7 @@ export async function fetchVinAuditCarImageUri(
     model?: string,
     year?: string
 ): Promise<string | null> {
-    if (!make || !model) return null;
+    if (!make || !model || isNoPreviewVehicle(make, model)) return null;
 
     const apiKey = getApiKey();
     if (!apiKey) return null;

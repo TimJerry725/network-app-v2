@@ -3,6 +3,7 @@ import { ImageSourcePropType } from 'react-native';
 import {
     fetchVinAuditCarImageUri,
     getCachedVinAuditCarImageUri,
+    isNoPreviewVehicle,
 } from '../services/vinAuditImages';
 
 /**
@@ -34,17 +35,18 @@ export function useCarImage(
     loading: boolean;
     onError: () => void;
 } {
-    const bundled = make && model ? MODEL_IMAGES[`${make} ${model}`] : undefined;
-    const cachedUri = !bundled ? getCachedVinAuditCarImageUri(make, model, year) : undefined;
+    const noPreview = isNoPreviewVehicle(make, model);
+    const bundled = !noPreview && make && model ? MODEL_IMAGES[`${make} ${model}`] : undefined;
+    const cachedUri = !noPreview && !bundled ? getCachedVinAuditCarImageUri(make, model, year) : undefined;
 
     const [remoteUri, setRemoteUri] = useState<string | null>(cachedUri ?? null);
-    const [loading, setLoading] = useState<boolean>(!bundled && !!make && !!model && cachedUri === undefined);
+    const [loading, setLoading] = useState<boolean>(!noPreview && !bundled && !!make && !!model && cachedUri === undefined);
     const [loadFailed, setLoadFailed] = useState<boolean>(false);
 
     useEffect(() => {
         setLoadFailed(false);
 
-        if (bundled || !make || !model) {
+        if (noPreview || bundled || !make || !model) {
             setRemoteUri(null);
             setLoading(false);
             return;
@@ -76,7 +78,7 @@ export function useCarImage(
         return () => {
             active = false;
         };
-    }, [bundled, make, model, year]);
+    }, [noPreview, bundled, make, model, year]);
 
     if (bundled) {
         return {
