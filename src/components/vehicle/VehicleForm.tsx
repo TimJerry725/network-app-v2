@@ -498,7 +498,22 @@ export function VehicleFormFields({
             {/* Liquid Glass car showcase: hidden until make & model are picked */}
             {form.make && form.model ? (
                 <Glass radius={24} style={[styles.hero, { height: heroH }]}>
-                    <View style={styles.heroStage}>
+                    {!carImg.hasWhiteBackground ? (
+                        <ThemedText
+                            style={[
+                                styles.ghost,
+                                {
+                                    fontSize: Math.min(80, heroW / 4.2),
+                                    color: isDark ? 'rgba(130,152,255,0.16)' : 'rgba(39,58,146,0.09)',
+                                },
+                            ]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                        >
+                            {form.model.split(' ')[0].toUpperCase()}
+                        </ThemedText>
+                    ) : null}
+                    <View style={[styles.heroStage, carImg.hasWhiteBackground && styles.heroStageWhite]}>
                         <Animated.Image
                             key={`${form.make}-${form.model}`}
                             source={carImg.source}
@@ -528,13 +543,37 @@ export function VehicleFormFields({
                     <View
                         style={[
                             styles.heroLabel,
-                            { backgroundColor: isDark ? 'rgba(11,11,15,0.72)' : 'rgba(255,255,255,0.88)' },
+                            carImg.hasWhiteBackground && {
+                                backgroundColor: isDark ? 'rgba(11,11,15,0.72)' : 'rgba(255,255,255,0.88)',
+                            },
                         ]}
                     >
-                        <ThemedText style={[styles.heroMake, { color: isDark ? 'rgba(255,255,255,0.74)' : '#64748B' }]}>
+                        <ThemedText
+                            style={[
+                                styles.heroMake,
+                                {
+                                    color: carImg.hasWhiteBackground
+                                        ? isDark
+                                            ? 'rgba(255,255,255,0.74)'
+                                            : '#64748B'
+                                        : colors.textMuted,
+                                },
+                            ]}
+                        >
                             {form.make}
                         </ThemedText>
-                        <ThemedText style={[styles.heroModel, { color: isDark ? '#FFFFFF' : '#0B0B0F' }]}>
+                        <ThemedText
+                            style={[
+                                styles.heroModel,
+                                {
+                                    color: carImg.hasWhiteBackground
+                                        ? isDark
+                                            ? '#FFFFFF'
+                                            : '#0B0B0F'
+                                        : colors.text,
+                                },
+                            ]}
+                        >
                             {form.model}
                         </ThemedText>
                     </View>
@@ -882,15 +921,26 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         overflow: 'hidden',
     },
+    ghost: {
+        position: 'absolute',
+        top: 10,
+        left: 12,
+        right: 12,
+        textAlign: 'center',
+        fontFamily: FONT_FAMILIES.extraBold,
+        letterSpacing: -3,
+    },
     heroStage: {
         position: 'absolute',
         top: 0,
         right: 0,
         bottom: 0,
         left: 0,
-        backgroundColor: '#FFFFFF',
         alignItems: 'center',
         justifyContent: 'center',
+    },
+    heroStageWhite: {
+        backgroundColor: '#FFFFFF',
     },
     heroLabel: { position: 'absolute', left: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
     heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5 },

@@ -94,7 +94,7 @@ export default function VehiclesScreen({ navigation }: any) {
                             </View>
                         </View>
 
-                        <View style={styles.carImageWrap}>
+                        <View style={[styles.carImageWrap, defaultCarImg.hasWhiteBackground && styles.carImageWrapWhite]}>
                             <Image
                                 source={defaultCarImg.source}
                                 onError={defaultCarImg.onError}
@@ -380,7 +380,8 @@ const styles = StyleSheet.create({
         borderRadius: 14,
     },
     plugBadgeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700' },
-    carImageWrap: { alignItems: 'center', paddingVertical: 8, marginVertical: 6, backgroundColor: '#FFFFFF', borderRadius: 18, overflow: 'hidden' },
+    carImageWrap: { alignItems: 'center', paddingVertical: 8 },
+    carImageWrapWhite: { marginVertical: 6, backgroundColor: '#FFFFFF', borderRadius: 18, overflow: 'hidden' },
     heroName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, letterSpacing: -0.5 },
     heroSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5, marginTop: 2 },
     sectionHead: {
