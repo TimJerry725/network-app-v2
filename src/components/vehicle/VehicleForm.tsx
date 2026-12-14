@@ -21,7 +21,7 @@ import { AuthClearButton, AuthError, AuthKeyboardAccessory, useAuthFieldColors, 
 import { Eyebrow, Tile, useBento } from '../bento/Bento';
 import { Vehicle } from '../../context/VehicleContext';
 import { EV_CATALOG } from '../../constants/EvCatalog';
-import { getCarImage } from '../../constants/EvImages';
+import { useCarImage } from '../../constants/EvImages';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
 export const VEHICLE_RANGE_PRESETS = [250, 350, 450, 550, 650] as const;
@@ -267,6 +267,7 @@ export function useVehicleFormState(initial?: Vehicle | null, initialDefault = t
         setIsDefault,
         batteryCapacity,
         maxDcRateKw,
+        vehicleYear: keepSourceSpecs ? sourceVehicle?.year : undefined,
         regOk,
         registrationNumber,
         valid,
@@ -431,6 +432,7 @@ export function VehicleFormFields({
     const lilac = useBento('lilac');
     const heroW = width - 48;
     const heroH = 156;
+    const carImg = useCarImage(make, model, form.vehicleYear);
     const platePlaceholderColor = isDark ? 'rgba(255,255,255,0.28)' : 'rgba(11,11,15,0.28)';
 
     return (
@@ -438,37 +440,40 @@ export function VehicleFormFields({
             {/* Bento car preview tile: hidden by default until make & model are selected */}
             {make && model ? (
                 <Tile tone="white" padded={false} style={[styles.hero, styles.cardFrame, { height: heroH, borderColor: colors.border }]}>
-                    <ThemedText
+                    <View style={styles.heroStage}>
+                        <Animated.Image
+                            key={`${make}-${model}`}
+                            source={carImg.source}
+                            onError={carImg.onError}
+                            resizeMode="contain"
+                            accessibilityLabel={
+                                carImg.isPlaceholder
+                                    ? `${make} ${model} placeholder image`
+                                    : `${make} ${model}`
+                            }
+                            style={{
+                                width: heroW - 24,
+                                height: heroH - 22,
+                                opacity: reveal.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
+                                transform: [
+                                    { translateX: reveal.interpolate({ inputRange: [0, 0.82, 1], outputRange: [heroW, -8, 0] }) },
+                                    { scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+                                ],
+                            }}
+                        />
+                    </View>
+                    <View
                         style={[
-                            styles.ghost,
-                            {
-                                fontSize: Math.min(80, heroW / 4.2),
-                                color: isDark ? 'rgba(255,255,255,0.06)' : '#EFEAE2',
-                            },
+                            styles.heroLabel,
+                            { backgroundColor: isDark ? 'rgba(11,11,15,0.72)' : 'rgba(255,255,255,0.88)' },
                         ]}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
                     >
-                        {model.split(' ')[0].toUpperCase()}
-                    </ThemedText>
-                    <Animated.Image
-                        key={`${make}-${model}`}
-                        source={getCarImage(make, model)}
-                        resizeMode="contain"
-                        accessibilityLabel={`${make} ${model}`}
-                        style={{
-                            width: heroW - 16,
-                            height: heroH - 24,
-                            opacity: reveal.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
-                            transform: [
-                                { translateX: reveal.interpolate({ inputRange: [0, 0.82, 1], outputRange: [heroW, -8, 0] }) },
-                                { scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
-                            ],
-                        }}
-                    />
-                    <View style={styles.heroLabel}>
-                        <ThemedText style={[styles.heroMake, { color: colors.textMuted }]}>{make}</ThemedText>
-                        <ThemedText style={[styles.heroModel, { color: colors.text }]}>{model}</ThemedText>
+                        <ThemedText style={[styles.heroMake, { color: isDark ? 'rgba(255,255,255,0.74)' : '#64748B' }]}>
+                            {make}
+                        </ThemedText>
+                        <ThemedText style={[styles.heroModel, { color: isDark ? '#FFFFFF' : '#0B0B0F' }]}>
+                            {model}
+                        </ThemedText>
                     </View>
                 </Tile>
             ) : null}
@@ -776,8 +781,17 @@ export function VehicleFormFields({
 const styles = StyleSheet.create({
     stack: { gap: 16 },
     hero: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    ghost: { position: 'absolute', top: 10, left: 12, right: 12, textAlign: 'center', fontFamily: FONT_FAMILIES.extraBold, letterSpacing: -3 },
-    heroLabel: { position: 'absolute', left: 16, bottom: 12 },
+    heroStage: {
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        backgroundColor: '#FFFFFF',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    heroLabel: { position: 'absolute', left: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
     heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 12 },
     heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 18, letterSpacing: -0.4 },
     specs: { flexDirection: 'row', gap: 8 },
