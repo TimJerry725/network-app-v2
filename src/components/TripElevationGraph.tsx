@@ -3,9 +3,12 @@ import { ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native
 import Svg, {
     Circle,
     Defs,
+    G,
     LinearGradient as SvgGradient,
     Line,
     Path,
+    Polygon,
+    Rect,
     Stop,
     Text as SvgText,
 } from 'react-native-svg';
@@ -124,10 +127,10 @@ export function TripElevationGraph({
         return samples;
     }, [safePoints]);
 
-    const H = 128;
+    const H = 166;
     const padL = 42;
     const padR = 14;
-    const padT = 12;
+    const padT = 48;
     const padB = 22;
     const plotW = Math.max(1, chartW - padL - padR);
     const plotH = Math.max(1, H - padT - padB);
@@ -146,6 +149,57 @@ export function TripElevationGraph({
         waypoint: s.waypoint,
     }));
     const { lineD, areaD } = buildTerrainPaths(coords, baselineY);
+
+    // Precompute non-overlapping charger marker positions above each stop point on the curve
+    const stopMarkers = useMemo(() => {
+        if (chartW <= 40) return [];
+        const rawStops = coords
+            .filter((p) => p.waypoint?.type === 'stop')
+            .map((p, idx) => ({ ...p, stopIndex: idx + 1, wp: p.waypoint! }));
+
+        const placed: {
+            id: string;
+            stopIndex: number;
+            wp: ElevationWaypoint;
+            pointX: number;
+            pointY: number;
+            badgeX: number;
+            badgeY: number;
+            badgeW: number;
+            badgeH: number;
+        }[] = [];
+
+        rawStops.forEach((item) => {
+            const badgeW = 64;
+            const badgeH = 19;
+            const idealX = item.x - badgeW / 2;
+            const badgeX = Math.max(padL, Math.min(chartW - padR - badgeW, idealX));
+            // Sit along the top band of the elevation graph and stagger into upper lane if horizontal collision occurs
+            let badgeY = 24;
+
+            for (const prev of placed) {
+                const overlapX = badgeX < prev.badgeX + prev.badgeW + 4 && badgeX + badgeW + 4 > prev.badgeX;
+                const overlapY = Math.abs(badgeY - prev.badgeY) < badgeH + 2;
+                if (overlapX && overlapY) {
+                    badgeY = prev.badgeY >= 14 ? 2 : 24;
+                }
+            }
+
+            placed.push({
+                id: `${item.wp.id}-${item.stopIndex}`,
+                stopIndex: item.stopIndex,
+                wp: item.wp,
+                pointX: item.x,
+                pointY: item.y,
+                badgeX,
+                badgeY,
+                badgeW,
+                badgeH,
+            });
+        });
+
+        return placed;
+    }, [coords, chartW, padL, padR, padT]);
 
     const gridColor = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)';
     const labelColor = colors.textMuted;
@@ -219,6 +273,22 @@ export function TripElevationGraph({
                         ))}
 
                         {areaD ? <Path d={areaD} fill={`url(#${gradId})`} /> : null}
+
+                        {/* Vertical charger guide lines from top marker down through the curve point */}
+                        {stopMarkers.map((m) => (
+                            <Line
+                                key={`stem-${m.id}`}
+                                x1={m.pointX}
+                                y1={m.badgeY + m.badgeH}
+                                x2={m.pointX}
+                                y2={baselineY}
+                                stroke={stopAccentColor}
+                                strokeOpacity={0.55}
+                                strokeWidth={1.25}
+                                strokeDasharray="3 3"
+                            />
+                        ))}
+
                         {lineD ? (
                             <Path
                                 d={lineD}
@@ -233,11 +303,30 @@ export function TripElevationGraph({
                             .filter((p) => Boolean(p.waypoint))
                             .map((p, idx) => {
                                 const wp = p.waypoint!;
+                                if (wp.type === 'stop') {
+                                    return (
+                                        <G key={`wp-dot-${wp.id}-${idx}`}>
+                                            <Circle
+                                                cx={p.x}
+                                                cy={p.y}
+                                                r={8}
+                                                fill={stopAccentColor}
+                                                fillOpacity={0.26}
+                                            />
+                                            <Circle
+                                                cx={p.x}
+                                                cy={p.y}
+                                                r={4.75}
+                                                fill={stopAccentColor}
+                                                stroke={isDark ? '#111827' : '#FFFFFF'}
+                                                strokeWidth={2}
+                                            />
+                                        </G>
+                                    );
+                                }
                                 const dotFill =
                                     wp.type === 'start'
                                         ? accentColor
-                                        : wp.type === 'stop'
-                                        ? stopAccentColor
                                         : isDark
                                         ? '#FFFFFF'
                                         : '#0F172A';
@@ -246,13 +335,51 @@ export function TripElevationGraph({
                                         key={`wp-dot-${wp.id}-${idx}`}
                                         cx={p.x}
                                         cy={p.y}
-                                        r={wp.type === 'stop' ? 4.5 : 4}
+                                        r={4}
                                         fill={dotFill}
                                         stroke={isDark ? '#111827' : '#FFFFFF'}
                                         strokeWidth={1.75}
                                     />
                                 );
                             })}
+
+                        {/* Charger marker badges anchored above each stop point on the elevation curve */}
+                        {stopMarkers.map((m) => {
+                            const boltX = m.badgeX + 8;
+                            const boltY = m.badgeY + 4;
+                            const boltPath = `M${boltX + 4.5} ${boltY} L${boltX} ${boltY + 6.5} L${boltX + 3.5} ${boltY + 6.5} L${boltX + 2.5} ${boltY + 12} L${boltX + 8} ${boltY + 5} L${boltX + 4.2} ${boltY + 5} Z`;
+                            const ptrX = Math.max(m.badgeX + 10, Math.min(m.badgeX + m.badgeW - 10, m.pointX));
+                            const ptrY = m.badgeY + m.badgeH;
+                            return (
+                                <G key={`marker-${m.id}`}>
+                                    <Polygon
+                                        points={`${ptrX - 4},${ptrY - 1} ${ptrX + 4},${ptrY - 1} ${ptrX},${ptrY + 4}`}
+                                        fill="#0B0B0F"
+                                    />
+                                    <Rect
+                                        x={m.badgeX}
+                                        y={m.badgeY}
+                                        width={m.badgeW}
+                                        height={m.badgeH}
+                                        rx={10}
+                                        fill="#0B0B0F"
+                                        stroke={stopAccentColor}
+                                        strokeWidth={1.5}
+                                    />
+                                    <Path d={boltPath} fill={stopAccentColor} />
+                                    <SvgText
+                                        x={m.badgeX + 21}
+                                        y={m.badgeY + 13.5}
+                                        fill="#FFFFFF"
+                                        fontSize={10}
+                                        fontWeight="800"
+                                        textAnchor="start"
+                                    >
+                                        {`Stop ${m.stopIndex}`}
+                                    </SvgText>
+                                </G>
+                            );
+                        })}
 
                         <SvgText x={padL} y={H - 4} fill={labelColor} fontSize={9.5} fontWeight="600" textAnchor="start">
                             0 km
@@ -307,7 +434,11 @@ export function TripElevationGraph({
                         >
                             <View style={[styles.wpDot, { backgroundColor: dotColor }]} />
                             <ThemedText style={[styles.wpLabel, { color: colors.text }]} numberOfLines={1}>
-                                {wp.type === 'start' ? 'Start' : wp.type === 'destination' ? 'End' : `Stop ${idx}`} · {Math.round(wp.altitudeM)}m
+                                {wp.type === 'start'
+                                    ? `Start · ${Math.round(wp.altitudeM)}m`
+                                    : wp.type === 'destination'
+                                    ? `End · ${Math.round(wp.altitudeM)}m`
+                                    : `Stop ${idx}: ${wp.label} · ${Math.round(wp.altitudeM)}m`}
                             </ThemedText>
                         </View>
                     );
