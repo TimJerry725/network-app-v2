@@ -134,6 +134,10 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     useEffect(() => {
         setExtraStops([]);
         setRemovedPlannedStops([]);
+        scrollYRef.current = 0;
+        if (!userDraggedSheet.current) {
+            hasInitializedSheet.current = false;
+        }
     }, [originId, destinationId, routeId]);
 
     const origin: TripLocation = useMemo(() => findTripLocationById(originId) ?? TRIP_LOCATIONS[0], [originId]);
@@ -429,13 +433,35 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
         );
     };
 
-    /* ── Draggable bottom sheet (min / mid / max) ── */
+    /* ── Draggable bottom sheet (min / mid / default-open / max) ── */
+    const bottomSafePad = Math.max(insets.bottom, 12);
     const SNAP_MIN = 138 + Math.max(insets.bottom, 10);
-    const SNAP_MID = Math.round(screenH * 0.52);
-    const SNAP_MAX = Math.round(screenH - insets.top - 70);
-    const sheetH = useRef(new Animated.Value(SNAP_MID)).current;
-    const curH = useRef(SNAP_MID);
-    const startH = useRef(SNAP_MID);
+    const SNAP_MID = Math.round(screenH * 0.48);
+    const SNAP_MAX = Math.round(screenH - insets.top - 64);
+    const fallbackOpenH = Math.min(SNAP_MAX, Math.round(screenH * 0.80));
+    const [headerH, setHeaderH] = useState(0);
+    const [defaultContentH, setDefaultContentH] = useState(0);
+    const measuredOpenH =
+        headerH > 0 && defaultContentH > 0
+            ? Math.min(SNAP_MAX, Math.max(SNAP_MID, Math.ceil(headerH + defaultContentH + bottomSafePad + 2)))
+            : fallbackOpenH;
+    const SNAP_OPEN = measuredOpenH;
+
+    const snapMinRef = useRef(SNAP_MIN);
+    const snapMidRef = useRef(SNAP_MID);
+    const snapOpenRef = useRef(SNAP_OPEN);
+    const snapMaxRef = useRef(SNAP_MAX);
+    snapMinRef.current = SNAP_MIN;
+    snapMidRef.current = SNAP_MID;
+    snapOpenRef.current = SNAP_OPEN;
+    snapMaxRef.current = SNAP_MAX;
+
+    const sheetH = useRef(new Animated.Value(fallbackOpenH)).current;
+    const curH = useRef(fallbackOpenH);
+    const startH = useRef(fallbackOpenH);
+    const scrollYRef = useRef(0);
+    const userDraggedSheet = useRef(false);
+    const hasInitializedSheet = useRef(false);
     const [expanded, setExpanded] = useState(true);
 
     useEffect(() => {
@@ -448,29 +474,79 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
     const snapTo = (target: number) => {
         Animated.spring(sheetH, { toValue: target, useNativeDriver: false, bounciness: 4, speed: 14 }).start();
         curH.current = target;
-        setExpanded(target > SNAP_MIN + 20);
+        setExpanded(target > snapMinRef.current + 20);
     };
-    const toggleSheet = () => snapTo(curH.current <= SNAP_MIN + 30 ? SNAP_MID : SNAP_MIN);
+
+    // Fit initial open height once header & default content measurements settle
+    useEffect(() => {
+        if (!hasInitializedSheet.current && headerH > 0 && defaultContentH > 0 && !userDraggedSheet.current && !showChargers && !showElevation) {
+            hasInitializedSheet.current = true;
+            curH.current = measuredOpenH;
+            sheetH.setValue(measuredOpenH);
+            setExpanded(true);
+        }
+    }, [headerH, defaultContentH, measuredOpenH, showChargers, showElevation, sheetH]);
+
+    const toggleSheet = () => {
+        userDraggedSheet.current = true;
+        snapTo(curH.current <= snapMinRef.current + 30 ? snapOpenRef.current : snapMinRef.current);
+    };
+
+    const resolveReleaseTarget = (h: number, vy: number) => {
+        const minH = snapMinRef.current;
+        const midH = snapMidRef.current;
+        const openH = snapOpenRef.current;
+        const maxH = snapMaxRef.current;
+        if (vy > 0.9) return minH;
+        if (vy > 0.3) return h > midH + 20 ? midH : minH;
+        if (vy < -0.3) {
+            if (h < midH - 20) return midH;
+            if (maxH - openH > 24 && h > openH - 20) return maxH;
+            return openH;
+        }
+        const candidates = maxH - openH > 24 ? [minH, midH, openH, maxH] : [minH, midH, openH];
+        return candidates.reduce((best, c) => (Math.abs(c - h) < Math.abs(best - h) ? c : best), openH);
+    };
 
     const pan = useRef(
         PanResponder.create({
             onStartShouldSetPanResponder: () => false,
-            onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
-            onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 4,
+            onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+            onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
             onPanResponderGrant: () => {
+                userDraggedSheet.current = true;
                 startH.current = curH.current;
             },
             onPanResponderMove: (_e, g) => {
-                sheetH.setValue(Math.max(SNAP_MIN, Math.min(SNAP_MAX, startH.current - g.dy)));
+                sheetH.setValue(Math.max(snapMinRef.current, Math.min(snapMaxRef.current, startH.current - g.dy)));
             },
             onPanResponderRelease: (_e, g) => {
-                const h = curH.current;
-                let t = SNAP_MID;
-                if (g.vy < -0.35) t = h > SNAP_MID - 20 ? SNAP_MAX : SNAP_MID;
-                else if (g.vy > 0.35) t = h < SNAP_MID + 20 ? SNAP_MIN : SNAP_MID;
-                else if (h < (SNAP_MIN + SNAP_MID) / 2) t = SNAP_MIN;
-                else if (h > (SNAP_MID + SNAP_MAX) / 2) t = SNAP_MAX;
-                snapTo(t);
+                snapTo(resolveReleaseTarget(curH.current, g.vy));
+            },
+        })
+    ).current;
+
+    const bodyPan = useRef(
+        PanResponder.create({
+            onStartShouldSetPanResponder: () => false,
+            onStartShouldSetPanResponderCapture: () => false,
+            onMoveShouldSetPanResponder: () => false,
+            onMoveShouldSetPanResponderCapture: (_e, g) => {
+                if (Math.abs(g.dy) <= 8 || Math.abs(g.dy) <= Math.abs(g.dx) * 1.4) return false;
+                if (g.dy > 8 && scrollYRef.current <= 2) return true;
+                if (g.dy < -8 && curH.current < snapOpenRef.current - 12) return true;
+                return false;
+            },
+            onPanResponderTerminationRequest: () => false,
+            onPanResponderGrant: () => {
+                userDraggedSheet.current = true;
+                startH.current = curH.current;
+            },
+            onPanResponderMove: (_e, g) => {
+                sheetH.setValue(Math.max(snapMinRef.current, Math.min(snapMaxRef.current, startH.current - g.dy)));
+            },
+            onPanResponderRelease: (_e, g) => {
+                snapTo(resolveReleaseTarget(curH.current, g.vy));
             },
         })
     ).current;
@@ -623,8 +699,17 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
 
             {/* 3. Draggable bottom sheet */}
             <Animated.View style={[styles.sheet, { height: sheetH }]}>
-                <Glass radius={32} style={[styles.sheetGlass, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-                <View {...pan.panHandlers} style={styles.headerWrap}>
+                <Glass radius={32} style={[styles.sheetGlass, { paddingBottom: bottomSafePad }]}>
+                <View
+                    {...pan.panHandlers}
+                    style={styles.headerWrap}
+                    onLayout={(e) => {
+                        if (expanded) {
+                            const h = Math.ceil(e.nativeEvent.layout.height);
+                            if (h > 0 && Math.abs(h - headerH) > 2) setHeaderH(h);
+                        }
+                    }}
+                >
                     <Pressable accessibilityRole="button" accessibilityLabel="Expand or collapse trip details" onPress={toggleSheet} style={styles.handleTouch}>
                         <View style={[styles.handle, { backgroundColor: 'rgba(60,60,67,0.3)' }]} />
                     </Pressable>
@@ -662,7 +747,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                             <Pressable
                                 accessibilityRole="button"
                                 onPress={() => {
-                                    snapTo(SNAP_MID);
+                                    snapTo(snapOpenRef.current);
                                     setShowChargers(true);
                                 }}
                                 style={[styles.peekChargers, { backgroundColor: colors.primarySoft }]}
@@ -679,7 +764,24 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                     ) : null}
                 </View>
 
-                <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+                <View style={{ flex: 1 }} {...bodyPan.panHandlers}>
+                <ScrollView
+                    style={{ flex: 1 }}
+                    bounces={false}
+                    overScrollMode="never"
+                    scrollEventThrottle={16}
+                    onScroll={(e) => {
+                        scrollYRef.current = e.nativeEvent.contentOffset.y;
+                    }}
+                    onContentSizeChange={(_w, h) => {
+                        if (!showChargers && !showElevation && h > 0 && Math.abs(h - defaultContentH) > 2) {
+                            setDefaultContentH(Math.ceil(h));
+                        }
+                    }}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.content}
+                    keyboardShouldPersistTaps="handled"
+                >
                     {/* KPI strip */}
                     <View style={[styles.kpiStrip, { backgroundColor: glassInner }]}>
                         {[
@@ -942,6 +1044,7 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                     <PulseButton variant="violet" title="Start navigation" icon={<Navigation size={17} color="#FFFFFF" fill="#FFFFFF" />} onPress={startNavigation} style={{ marginTop: 24 }} />
                     <View style={{ height: 24 }} />
                 </ScrollView>
+                </View>
                 </Glass>
             </Animated.View>
 
