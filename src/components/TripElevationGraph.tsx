@@ -89,7 +89,7 @@ export function TripElevationGraph({
         ];
     }, [waypoints, safeDist]);
 
-    const { rawMin, rawMax, axisMin, axisMax, axisMid } = useMemo(() => {
+    const { rawMin, rawMax, axisMin, axisMax, yLevels } = useMemo(() => {
         const alts = safePoints.map((w) => w.altitudeM);
         const minVal = Math.min(...alts);
         const maxVal = Math.max(...alts);
@@ -97,14 +97,15 @@ export function TripElevationGraph({
         const padBottom = Math.min(minVal, Math.max(25, Math.round(rawSpan * 0.25)));
         const padTop = Math.max(40, Math.round(rawSpan * 0.25));
         const aMin = Math.max(0, Math.floor((minVal - padBottom) / 10) * 10);
-        const aMax = Math.ceil((maxVal + padTop) / 10) * 10;
-        const ensuredMax = aMax - aMin < 80 ? aMin + 80 : aMax;
+        const rawMaxTarget = Math.ceil((maxVal + padTop) / 10) * 10;
+        const step = Math.max(20, Math.ceil((rawMaxTarget - aMin) / 4 / 10) * 10);
+        const ensuredMax = aMin + step * 4;
         return {
             rawMin: Math.round(minVal),
             rawMax: Math.round(maxVal),
             axisMin: aMin,
             axisMax: ensuredMax,
-            axisMid: Math.round((aMin + ensuredMax) / 2),
+            yLevels: [ensuredMax, aMin + step * 3, aMin + step * 2, aMin + step, aMin],
         };
     }, [safePoints]);
 
@@ -132,10 +133,10 @@ export function TripElevationGraph({
         return samples;
     }, [safePoints]);
 
-    const Y_AXIS_W = 42;
-    const H = 188;
+    const Y_AXIS_W = 46;
+    const H = 196;
     const padX = 52;
-    const padT = 46;
+    const padT = 48;
     const padB = 38;
     const scrollAreaW = Math.max(1, viewportW - Y_AXIS_W);
     const canvasW = Math.max(scrollAreaW, Math.max(540, safePoints.length * 165));
@@ -150,12 +151,26 @@ export function TripElevationGraph({
         return padT + (1 - Math.max(0, Math.min(1, frac))) * plotH;
     };
 
+    const verticalTicksKm = useMemo(() => {
+        const targetCount = Math.max(4, Math.min(18, Math.round(plotW / 72)));
+        const rawStep = safeDist / targetCount;
+        const niceSteps = [5, 10, 20, 25, 50, 75, 100, 150, 200];
+        const step = niceSteps.find((s) => s >= rawStep) ?? Math.ceil(rawStep / 50) * 50;
+        const ticks: number[] = [0];
+        for (let d = step; d < safeDist - step * 0.25; d += step) {
+            ticks.push(d);
+        }
+        ticks.push(Math.round(safeDist));
+        return ticks;
+    }, [safeDist, plotW]);
+
     const coords = curveSamples.map((s) => ({
         x: xOf(s.distanceKm),
         y: yOf(s.altitudeM),
         waypoint: s.waypoint,
     }));
     const { lineD, areaD } = buildTerrainPaths(coords, baselineY);
+    const waypointCoords = useMemo(() => coords.filter((p) => Boolean(p.waypoint)), [coords]);
 
     const stopMarkers = useMemo(() => {
         if (viewportW <= 40) return [];
@@ -206,7 +221,8 @@ export function TripElevationGraph({
         return placed;
     }, [coords, viewportW, canvasW]);
 
-    const gridColor = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)';
+    const gridColor = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.14)';
+    const axisColor = isDark ? 'rgba(255,255,255,0.32)' : 'rgba(15,23,42,0.28)';
     const labelColor = colors.textMuted;
     const climbNote =
         netDeltaM >= 250
@@ -242,25 +258,41 @@ export function TripElevationGraph({
             >
                 {viewportW > 60 ? (
                     <>
-                        {/* Fixed Left Y-Axis */}
+                        {/* Fixed Left Y-Axis with spine, ticks & altitude levels */}
                         <Svg width={Y_AXIS_W} height={H}>
-                            {[
-                                { val: axisMax, y: yOf(axisMax) },
-                                { val: axisMid, y: yOf(axisMid) },
-                                { val: axisMin, y: yOf(axisMin) },
-                            ].map((g) => (
-                                <SvgText
-                                    key={`yaxis-${g.val}`}
-                                    x={Y_AXIS_W - 6}
-                                    y={g.y + 3.5}
-                                    fill={labelColor}
-                                    fontSize={9.5}
-                                    fontWeight="600"
-                                    textAnchor="end"
-                                >
-                                    {g.val}m
-                                </SvgText>
-                            ))}
+                            <Line
+                                x1={Y_AXIS_W - 0.75}
+                                y1={padT}
+                                x2={Y_AXIS_W - 0.75}
+                                y2={baselineY}
+                                stroke={axisColor}
+                                strokeWidth={1.25}
+                            />
+                            {yLevels.map((val) => {
+                                const y = yOf(val);
+                                return (
+                                    <G key={`yaxis-${val}`}>
+                                        <Line
+                                            x1={Y_AXIS_W - 4.5}
+                                            y1={y}
+                                            x2={Y_AXIS_W}
+                                            y2={y}
+                                            stroke={axisColor}
+                                            strokeWidth={1.1}
+                                        />
+                                        <SvgText
+                                            x={Y_AXIS_W - 7}
+                                            y={y + 3.5}
+                                            fill={labelColor}
+                                            fontSize={9}
+                                            fontWeight="600"
+                                            textAnchor="end"
+                                        >
+                                            {val}m
+                                        </SvgText>
+                                    </G>
+                                );
+                            })}
                         </Svg>
 
                         {/* Horizontally Scrollable Terrain Curve & Place Markers */}
@@ -279,25 +311,81 @@ export function TripElevationGraph({
                                     </SvgGradient>
                                 </Defs>
 
-                                {[axisMax, axisMid, axisMin].map((val) => {
+                                {/* Vertical distance grid lines + X-axis ticks */}
+                                {verticalTicksKm.map((km, idx) => {
+                                    const gx = xOf(km);
+                                    const clearOfWp = waypointCoords.every((wp) => Math.abs(wp.x - gx) >= 66);
+                                    return (
+                                        <G key={`vgrid-${idx}-${km}`}>
+                                            <Line
+                                                x1={gx}
+                                                y1={padT}
+                                                x2={gx}
+                                                y2={baselineY}
+                                                stroke={gridColor}
+                                                strokeWidth={1}
+                                                strokeDasharray="3 3"
+                                            />
+                                            <Line
+                                                x1={gx}
+                                                y1={baselineY}
+                                                x2={gx}
+                                                y2={baselineY + 4}
+                                                stroke={axisColor}
+                                                strokeWidth={1}
+                                            />
+                                            {clearOfWp ? (
+                                                <SvgText
+                                                    x={gx}
+                                                    y={baselineY + 13}
+                                                    fill={labelColor}
+                                                    fontSize={8.5}
+                                                    fontWeight="600"
+                                                    textAnchor="middle"
+                                                >
+                                                    {`${Math.round(km)} km`}
+                                                </SvgText>
+                                            ) : null}
+                                        </G>
+                                    );
+                                })}
+
+                                {/* Horizontal altitude grid lines + solid X-axis baseline */}
+                                {yLevels.map((val) => {
                                     const y = yOf(val);
+                                    const isBaseline = val === axisMin;
                                     return (
                                         <Line
-                                            key={`grid-${val}`}
+                                            key={`hgrid-${val}`}
                                             x1={0}
                                             y1={y}
                                             x2={canvasW}
                                             y2={y}
-                                            stroke={gridColor}
-                                            strokeWidth={1}
-                                            strokeDasharray="3 4"
+                                            stroke={isBaseline ? axisColor : gridColor}
+                                            strokeWidth={isBaseline ? 1.25 : 1}
+                                            strokeDasharray={isBaseline ? undefined : '3 3'}
                                         />
                                     );
                                 })}
 
                                 {areaD ? <Path d={areaD} fill={`url(#${gradId})`} /> : null}
 
-                                {/* Vertical charger guide lines linking top pin -> elevation point -> place label */}
+                                {/* Vertical guide lines linking waypoints & top pins down to X-axis */}
+                                {waypointCoords
+                                    .filter((p) => p.waypoint?.type !== 'stop')
+                                    .map((p, idx) => (
+                                        <Line
+                                            key={`wpstem-${p.waypoint!.id}-${idx}`}
+                                            x1={p.x}
+                                            y1={p.y}
+                                            x2={p.x}
+                                            y2={baselineY}
+                                            stroke={accentColor}
+                                            strokeOpacity={0.4}
+                                            strokeWidth={1.1}
+                                            strokeDasharray="3 3"
+                                        />
+                                    ))}
                                 {stopMarkers.map((m) => (
                                     <Line
                                         key={`stem-${m.id}`}
@@ -306,7 +394,7 @@ export function TripElevationGraph({
                                         x2={m.pointX}
                                         y2={baselineY}
                                         stroke={stopAccentColor}
-                                        strokeOpacity={0.55}
+                                        strokeOpacity={0.65}
                                         strokeWidth={1.25}
                                         strokeDasharray="3 3"
                                     />
@@ -323,62 +411,60 @@ export function TripElevationGraph({
                                 ) : null}
 
                                 {/* Curve waypoint points & place labels underneath */}
-                                {coords
-                                    .filter((p) => Boolean(p.waypoint))
-                                    .map((p, idx) => {
-                                        const wp = p.waypoint!;
-                                        const dotFill =
-                                            wp.type === 'start'
-                                                ? accentColor
-                                                : wp.type === 'stop'
-                                                ? stopAccentColor
-                                                : isDark
-                                                ? '#FFFFFF'
-                                                : '#0F172A';
-                                        const placeText = shortPlaceName(wp.label, 16);
-                                        const metaText = `${Math.round(wp.distanceKm)} km • ${Math.round(wp.altitudeM)}m`;
-                                        return (
-                                            <G key={`wp-${wp.id}-${idx}`}>
-                                                {wp.type === 'stop' ? (
-                                                    <Circle
-                                                        cx={p.x}
-                                                        cy={p.y}
-                                                        r={8}
-                                                        fill={stopAccentColor}
-                                                        fillOpacity={0.26}
-                                                    />
-                                                ) : null}
+                                {waypointCoords.map((p, idx) => {
+                                    const wp = p.waypoint!;
+                                    const dotFill =
+                                        wp.type === 'start'
+                                            ? accentColor
+                                            : wp.type === 'stop'
+                                            ? stopAccentColor
+                                            : isDark
+                                            ? '#FFFFFF'
+                                            : '#0F172A';
+                                    const placeText = shortPlaceName(wp.label, 16);
+                                    const metaText = `${Math.round(wp.distanceKm)} km • ${Math.round(wp.altitudeM)}m`;
+                                    return (
+                                        <G key={`wp-${wp.id}-${idx}`}>
+                                            {wp.type === 'stop' ? (
                                                 <Circle
                                                     cx={p.x}
                                                     cy={p.y}
-                                                    r={wp.type === 'stop' ? 4.75 : 4}
-                                                    fill={dotFill}
-                                                    stroke={isDark ? '#111827' : '#FFFFFF'}
-                                                    strokeWidth={2}
+                                                    r={8}
+                                                    fill={stopAccentColor}
+                                                    fillOpacity={0.26}
                                                 />
-                                                <SvgText
-                                                    x={p.x}
-                                                    y={baselineY + 15}
-                                                    fill={colors.text}
-                                                    fontSize={10}
-                                                    fontWeight="700"
-                                                    textAnchor="middle"
-                                                >
-                                                    {placeText}
-                                                </SvgText>
-                                                <SvgText
-                                                    x={p.x}
-                                                    y={baselineY + 28}
-                                                    fill={labelColor}
-                                                    fontSize={9}
-                                                    fontWeight="600"
-                                                    textAnchor="middle"
-                                                >
-                                                    {metaText}
-                                                </SvgText>
-                                            </G>
-                                        );
-                                    })}
+                                            ) : null}
+                                            <Circle
+                                                cx={p.x}
+                                                cy={p.y}
+                                                r={wp.type === 'stop' ? 4.75 : 4}
+                                                fill={dotFill}
+                                                stroke={isDark ? '#111827' : '#FFFFFF'}
+                                                strokeWidth={2}
+                                            />
+                                            <SvgText
+                                                x={p.x}
+                                                y={baselineY + 16}
+                                                fill={colors.text}
+                                                fontSize={10}
+                                                fontWeight="700"
+                                                textAnchor="middle"
+                                            >
+                                                {placeText}
+                                            </SvgText>
+                                            <SvgText
+                                                x={p.x}
+                                                y={baselineY + 29}
+                                                fill={labelColor}
+                                                fontSize={9}
+                                                fontWeight="600"
+                                                textAnchor="middle"
+                                            >
+                                                {metaText}
+                                            </SvgText>
+                                        </G>
+                                    );
+                                })}
 
                                 {/* Top charger marker badges above each stop on the elevation curve */}
                                 {stopMarkers.map((m) => {
