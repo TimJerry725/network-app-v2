@@ -4,26 +4,32 @@ import {
     fetchVinAuditCarImageUri,
     getCachedVinAuditCarImageUri,
     isNoPreviewVehicle,
+    shouldSkipVinAuditLookup,
 } from '../services/vinAuditImages';
 
-/**
- * Empty-car illustration rendered whenever a vehicle photo is unavailable or fails to load.
- */
+/** Default transparent studio car artwork used for vehicles without a VinAudit/bundled render. */
+export const DEFAULT_CAR: ImageSourcePropType = require('../../assets/images/profile-car.webp');
+
+/** Empty-car placeholder artwork rendered exclusively for the "No Preview" vehicle option. */
 export const EMPTY_CAR_PLACEHOLDER: ImageSourcePropType = require('../../assets/Empty_car_Placeholder.png');
 
 const MODEL_IMAGES: Record<string, ImageSourcePropType> = {};
 
 /**
- * Synchronous car photo lookup for a make/model pair; returns bundled override or Empty_car_Placeholder.
+ * Synchronous car photo lookup for a make/model pair.
+ * Returns `EMPTY_CAR_PLACEHOLDER` only for "No Preview"; otherwise returns bundled model override or `DEFAULT_CAR`.
  */
 export function getCarImage(make?: string, model?: string): ImageSourcePropType {
-    if (!make || !model) return EMPTY_CAR_PLACEHOLDER;
-    return MODEL_IMAGES[`${make} ${model}`] ?? EMPTY_CAR_PLACEHOLDER;
+    if (isNoPreviewVehicle(make, model)) return EMPTY_CAR_PLACEHOLDER;
+    if (!make || !model) return DEFAULT_CAR;
+    return MODEL_IMAGES[`${make} ${model}`] ?? DEFAULT_CAR;
 }
 
 /**
- * Resolves vehicle artwork from local overrides or the VinAudit Vehicle Images API,
- * falling back to `EMPTY_CAR_PLACEHOLDER` whenever unavailable or missing.
+ * Resolves vehicle artwork:
+ * - `"No Preview"` -> `EMPTY_CAR_PLACEHOLDER` (`hasWhiteBackground: true`, `isPlaceholder: true`)
+ * - Bundled / VinAudit render -> `{ uri }` (`hasWhiteBackground: true` for white-bg VinAudit renders)
+ * - Other / fallback -> `DEFAULT_CAR` (`profile-car.webp`, transparent cutout)
  */
 export function useCarImage(
     make?: string,
@@ -32,21 +38,23 @@ export function useCarImage(
 ): {
     source: ImageSourcePropType;
     isPlaceholder: boolean;
+    hasWhiteBackground: boolean;
     loading: boolean;
     onError: () => void;
 } {
     const noPreview = isNoPreviewVehicle(make, model);
-    const bundled = !noPreview && make && model ? MODEL_IMAGES[`${make} ${model}`] : undefined;
-    const cachedUri = !noPreview && !bundled ? getCachedVinAuditCarImageUri(make, model, year) : undefined;
+    const skipRemote = shouldSkipVinAuditLookup(make, model);
+    const bundled = !skipRemote && make && model ? MODEL_IMAGES[`${make} ${model}`] : undefined;
+    const cachedUri = !skipRemote && !bundled ? getCachedVinAuditCarImageUri(make, model, year) : undefined;
 
     const [remoteUri, setRemoteUri] = useState<string | null>(cachedUri ?? null);
-    const [loading, setLoading] = useState<boolean>(!noPreview && !bundled && !!make && !!model && cachedUri === undefined);
+    const [loading, setLoading] = useState<boolean>(!skipRemote && !bundled && !!make && !!model && cachedUri === undefined);
     const [loadFailed, setLoadFailed] = useState<boolean>(false);
 
     useEffect(() => {
         setLoadFailed(false);
 
-        if (noPreview || bundled || !make || !model) {
+        if (skipRemote || bundled || !make || !model) {
             setRemoteUri(null);
             setLoading(false);
             return;
@@ -78,12 +86,23 @@ export function useCarImage(
         return () => {
             active = false;
         };
-    }, [noPreview, bundled, make, model, year]);
+    }, [skipRemote, bundled, make, model, year]);
+
+    if (noPreview) {
+        return {
+            source: EMPTY_CAR_PLACEHOLDER,
+            isPlaceholder: true,
+            hasWhiteBackground: true,
+            loading: false,
+            onError: () => {},
+        };
+    }
 
     if (bundled) {
         return {
             source: bundled,
             isPlaceholder: false,
+            hasWhiteBackground: false,
             loading: false,
             onError: () => {},
         };
@@ -93,14 +112,16 @@ export function useCarImage(
         return {
             source: { uri: remoteUri },
             isPlaceholder: false,
+            hasWhiteBackground: true,
             loading,
             onError: () => setLoadFailed(true),
         };
     }
 
     return {
-        source: EMPTY_CAR_PLACEHOLDER,
-        isPlaceholder: true,
+        source: DEFAULT_CAR,
+        isPlaceholder: false,
+        hasWhiteBackground: false,
         loading,
         onError: () => {},
     };

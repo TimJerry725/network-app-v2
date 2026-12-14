@@ -1,5 +1,11 @@
 // EV makes and models with sensible defaults for battery, DC rate and range
 export const EV_CATALOG: Record<string, { models: string[]; defaultBattery: number; defaultDcRate: number; defaultRange: number }> = {
+    'No Preview': {
+        models: ['No Preview'],
+        defaultBattery: 50,
+        defaultDcRate: 60,
+        defaultRange: 300,
+    },
     'Tata': {
         models: ['Nexon.ev', 'Punch.ev', 'Tiago.ev', 'Tigor.ev', 'Curvv.ev', 'Harrier.ev'],
         defaultBattery: 45,
@@ -71,12 +77,6 @@ export const EV_CATALOG: Record<string, { models: string[]; defaultBattery: numb
         defaultBattery: 93.4,
         defaultDcRate: 270,
         defaultRange: 450,
-    },
-    'No Preview': {
-        models: ['No Preview'],
-        defaultBattery: 50,
-        defaultDcRate: 60,
-        defaultRange: 300,
     },
     'Other': {
         models: ['Custom EV Model'],
