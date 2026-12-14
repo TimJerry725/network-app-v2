@@ -27,7 +27,7 @@ import {
 import { Glass } from '../glass/Glass';
 import { Vehicle } from '../../context/VehicleContext';
 import { EV_CATALOG } from '../../constants/EvCatalog';
-import { getCarImage } from '../../constants/EvImages';
+import { useCarImage } from '../../constants/EvImages';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 
 export const VEHICLE_RANGE_PRESETS = [250, 350, 450, 550, 650] as const;
@@ -286,6 +286,7 @@ export function useVehicleFormState({
         modelOptions,
         batteryDisplay,
         dcDisplay,
+        vehicleYear: matchesSource ? sourceVehicle?.year : undefined,
         regOk,
         valid,
         plateError,
@@ -480,6 +481,7 @@ export function VehicleFormFields({
 
     const heroW = width - 48;
     const heroH = 148;
+    const carImg = useCarImage(form.make, form.model, form.vehicleYear);
 
     const handleDefaultPress = () => {
         tap();
@@ -496,42 +498,45 @@ export function VehicleFormFields({
             {/* Liquid Glass car showcase: hidden until make & model are picked */}
             {form.make && form.model ? (
                 <Glass radius={24} style={[styles.hero, { height: heroH }]}>
-                    <ThemedText
+                    <View style={styles.heroStage}>
+                        <Animated.Image
+                            key={`${form.make}-${form.model}`}
+                            source={carImg.source}
+                            onError={carImg.onError}
+                            resizeMode="contain"
+                            accessibilityLabel={
+                                carImg.isPlaceholder
+                                    ? `${form.make} ${form.model} placeholder image`
+                                    : `${form.make} ${form.model}`
+                            }
+                            style={{
+                                width: heroW - 24,
+                                height: heroH - 22,
+                                opacity: form.reveal.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
+                                transform: [
+                                    {
+                                        translateX: form.reveal.interpolate({
+                                            inputRange: [0, 0.82, 1],
+                                            outputRange: [heroW, -8, 0],
+                                        }),
+                                    },
+                                    { scale: form.reveal.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+                                ],
+                            }}
+                        />
+                    </View>
+                    <View
                         style={[
-                            styles.ghost,
-                            {
-                                fontSize: Math.min(80, heroW / 4.2),
-                                color: isDark ? 'rgba(130,152,255,0.16)' : 'rgba(39,58,146,0.09)',
-                            },
+                            styles.heroLabel,
+                            { backgroundColor: isDark ? 'rgba(11,11,15,0.72)' : 'rgba(255,255,255,0.88)' },
                         ]}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
                     >
-                        {form.model.split(' ')[0].toUpperCase()}
-                    </ThemedText>
-                    <Animated.Image
-                        key={`${form.make}-${form.model}`}
-                        source={getCarImage(form.make, form.model)}
-                        resizeMode="contain"
-                        accessibilityLabel={`${form.make} ${form.model}`}
-                        style={{
-                            width: heroW - 16,
-                            height: heroH - 24,
-                            opacity: form.reveal.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
-                            transform: [
-                                {
-                                    translateX: form.reveal.interpolate({
-                                        inputRange: [0, 0.82, 1],
-                                        outputRange: [heroW, -8, 0],
-                                    }),
-                                },
-                                { scale: form.reveal.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
-                            ],
-                        }}
-                    />
-                    <View style={styles.heroLabel}>
-                        <ThemedText style={[styles.heroMake, { color: colors.textMuted }]}>{form.make}</ThemedText>
-                        <ThemedText style={[styles.heroModel, { color: colors.text }]}>{form.model}</ThemedText>
+                        <ThemedText style={[styles.heroMake, { color: isDark ? 'rgba(255,255,255,0.74)' : '#64748B' }]}>
+                            {form.make}
+                        </ThemedText>
+                        <ThemedText style={[styles.heroModel, { color: isDark ? '#FFFFFF' : '#0B0B0F' }]}>
+                            {form.model}
+                        </ThemedText>
                     </View>
                 </Glass>
             ) : null}
@@ -877,16 +882,17 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         overflow: 'hidden',
     },
-    ghost: {
+    heroStage: {
         position: 'absolute',
-        top: 10,
-        left: 12,
-        right: 12,
-        textAlign: 'center',
-        fontFamily: FONT_FAMILIES.extraBold,
-        letterSpacing: -3,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        backgroundColor: '#FFFFFF',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
-    heroLabel: { position: 'absolute', left: 14, bottom: 10 },
+    heroLabel: { position: 'absolute', left: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
     heroMake: { fontFamily: FONT_FAMILIES.bold, fontSize: 11.5 },
     heroModel: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 17, letterSpacing: -0.4 },
     specsBar: { flexDirection: 'row' },

@@ -9,8 +9,7 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { Vehicle, useVehicles } from '../../context/VehicleContext';
 import { Glass, GlassBackdrop, GlassButton } from '../../components/glass/Glass';
 import { StatGrid } from '../../components/flat/FlatKit';
-
-const CAR_IMAGE = require('../../../assets/images/profile-car.webp');
+import { useCarImage } from '../../constants/EvImages';
 
 function tap(style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) {
     if (Platform.OS !== 'web') Haptics.impactAsync(style).catch(() => {});
@@ -25,6 +24,7 @@ export default function VehiclesScreen({ navigation }: any) {
     const [pendingDefault, setPendingDefault] = useState<Vehicle | null>(null);
 
     const defaultCar = selectedVehicle ?? vehicles[0] ?? null;
+    const defaultCarImg = useCarImage(defaultCar?.make, defaultCar?.model, defaultCar?.year);
     const imgW = width - 64;
     const primaryActive = isDark ? colors.primaryStrong : colors.primary;
 
@@ -96,10 +96,15 @@ export default function VehiclesScreen({ navigation }: any) {
 
                         <View style={styles.carImageWrap}>
                             <Image
-                                source={CAR_IMAGE}
+                                source={defaultCarImg.source}
+                                onError={defaultCarImg.onError}
                                 style={{ width: imgW, height: imgW * 0.44 }}
                                 resizeMode="contain"
-                                accessibilityLabel={`${defaultCar.make} ${defaultCar.model}`}
+                                accessibilityLabel={
+                                    defaultCarImg.isPlaceholder
+                                        ? `${defaultCar.make} ${defaultCar.model} placeholder image`
+                                        : `${defaultCar.make} ${defaultCar.model}`
+                                }
                             />
                         </View>
 
@@ -375,7 +380,7 @@ const styles = StyleSheet.create({
         borderRadius: 14,
     },
     plugBadgeText: { fontFamily: FONT_FAMILIES.bold, fontSize: 12, fontWeight: '700' },
-    carImageWrap: { alignItems: 'center', paddingVertical: 8 },
+    carImageWrap: { alignItems: 'center', paddingVertical: 8, marginVertical: 6, backgroundColor: '#FFFFFF', borderRadius: 18, overflow: 'hidden' },
     heroName: { fontFamily: FONT_FAMILIES.extraBold, fontSize: 22, letterSpacing: -0.5 },
     heroSub: { fontFamily: FONT_FAMILIES.medium, fontSize: 13.5, marginTop: 2 },
     sectionHead: {
