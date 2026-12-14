@@ -40,7 +40,8 @@ import { ThemedText } from '../../components/ThemedText';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useVehicles, Vehicle } from '../../context/VehicleContext';
 import { useSavedTrips } from '../../context/SavedTripsContext';
-import { TRIP_LOCATIONS, TripLocation, TripPlan, TripStop, createTripPlan, findTripLocationById, registerTripLocation } from '../../constants/TripPlanner';
+import { TRIP_LOCATIONS, ElevationWaypoint, TripLocation, TripPlan, TripStop, createTripPlan, findTripLocationById, getStationProfile, registerTripLocation } from '../../constants/TripPlanner';
+import { TripElevationGraph } from '../../components/TripElevationGraph';
 import { FONT_FAMILIES } from '../../constants/Tokens';
 import { DEFAULT_MAP_FILTERS, MapFilterSheet, MapFilterState, countMapFilters, stationMatchesMapFilters } from '../../components/MapFilterSheet';
 import { tripPlannerService } from '../../services/api/tripPlannerService';
@@ -243,6 +244,50 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
         tap();
         setRemovedPlannedStops((prev) => prev.filter((x) => x !== stationId));
     };
+
+    const elevationData = useMemo(() => {
+        const waypoints: ElevationWaypoint[] = [
+            {
+                id: 'origin',
+                label: origin.label,
+                distanceKm: 0,
+                altitudeM: origin.altitudeM,
+                batteryPercent: vehicle.currentBattery,
+                type: 'start',
+            },
+            ...stops.map((s) => ({
+                id: s.station.id,
+                label: s.station.name,
+                distanceKm: Math.round(s.distanceFromOriginKm),
+                altitudeM: getStationProfile(s.station.id).altitudeM,
+                batteryPercent: s.arrivalBatteryPercent,
+                type: 'stop' as const,
+            })),
+            {
+                id: 'destination',
+                label: destination.label,
+                distanceKm: Math.round(plan.totalDistanceKm),
+                altitudeM: destination.altitudeM,
+                batteryPercent: tripReachability.arrivalSoc,
+                type: 'destination',
+            },
+        ];
+
+        let gainM = 0;
+        let lossM = 0;
+        for (let i = 1; i < waypoints.length; i++) {
+            const diff = waypoints[i].altitudeM - waypoints[i - 1].altitudeM;
+            if (diff > 0) gainM += diff;
+            else lossM += Math.abs(diff);
+        }
+
+        return {
+            waypoints,
+            gainM: Math.round(gainM),
+            lossM: Math.round(lossM),
+            netDeltaM: Math.round(destination.altitudeM - origin.altitudeM),
+        };
+    }, [origin, destination, stops, plan.totalDistanceKm, vehicle.currentBattery, tripReachability.arrivalSoc]);
 
     // Identify dry stretches along the active route where there is no charger for >= 60 km
     const drySegments = useMemo(() => {
@@ -644,6 +689,18 @@ export default function TripPlanScreen({ navigation, route: navRoute }: any) {
                             </View>
                         </View>
                     ) : null}
+
+                    {/* Route elevation graph */}
+                    <TripElevationGraph
+                        waypoints={elevationData.waypoints}
+                        totalDistanceKm={plan.totalDistanceKm}
+                        gainM={elevationData.gainM}
+                        lossM={elevationData.lossM}
+                        netDeltaM={elevationData.netDeltaM}
+                        accentColor={VIOLET}
+                        stopAccentColor={SOFT}
+                        style={{ backgroundColor: glassInner, marginTop: 12 }}
+                    />
 
                     {/* Chargers along the route (collapsible) */}
                     {plan.recommendedStations.length > 0 ? (
